@@ -1,0 +1,75 @@
+name: uastasi-odoo20-pos
+
+services:
+  db:
+    image: postgres:16
+    container_name: uastasi-odoo20-db
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+    networks:
+      - odoo-net
+
+  odoo:
+    image: odoo:20.0
+    container_name: uastasi-odoo20
+    restart: unless-stopped
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # Solo accesible desde esta máquina. Cambia a "0.0.0.0:8069:8069"
+    # si necesitas abrirlo a la red local (tablets, otros equipos).
+    ports:
+      - "127.0.0.1:8069:8069"
+
+    environment:
+      HOST: db
+      PORT: 5432
+      USER: ${POSTGRES_USER}
+      PASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - odoo-web-data:/var/lib/odoo
+      - ./config/odoo.conf:/etc/odoo/odoo.conf:ro
+      - ./extra-addons:/mnt/extra-addons
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8069/web/login', timeout=5)",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
+
+    networks:
+      - odoo-net
+
+volumes:
+  odoo-db-data:
+    name: odoo-db-data
+  odoo-web-data:
+    name: odoo-web-data
+
+networks:
+  odoo-net:
+    name: uastasi-odoo20-net

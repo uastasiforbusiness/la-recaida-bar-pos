@@ -1,0 +1,18 @@
+{
+    "name": "La Recaída Branding",
+    "version": "20.0.1.8.0",
+    "category": "Point of Sale",
+    "author": "La Recaída Bar",
+    "summary": "Marca de agua de La Recaída Bar en el POS",
+    "depends": ["point_of_sale", "l10n_mx"],
+    "assets": {
+        "point_of_sale._assets_pos": [
+            "la_recaida_branding/static/src/css/branding.css",
+        ],
+        "point_of_sale.customer_display_assets": [
+            "la_recaida_branding/static/src/css/branding.css",
+        ],
+    },
+    "installable": True,
+    "license": "LGPL-3",
+}

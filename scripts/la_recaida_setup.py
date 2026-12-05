@@ -1,0 +1,304 @@
+"""Configura Odoo como POS de restaurante-bar "La Recaída Bar".
+
+Idempotente: se puede volver a ejecutar sin duplicar productos ni mesas.
+Archiva (no borra) los datos demo para conservar el historial de órdenes.
+"""
+import base64
+import uuid
+
+COMPANY_NAME = "La Recaída Bar"
+LOGO_PATH = "/tmp/la-recaida-logo.jpg"
+
+MENU = {
+    "Cervezas": [
+        ("Cubeta 12 Medias", 399.0),
+        ("Cubeta 5 Medias", 199.0),
+        ("Caguama", 70.0),
+        ("Cerveza Media", 40.0),
+        ("Michelada 1 Litro", 110.0),
+        ("Michelada Medio", 60.0),
+        ("Chelada Litro", 95.0),
+        ("Chelada Medio", 55.0),
+    ],
+    "Medios Litros": [
+        ("Paloma 1/2 L", 95.0),
+        ("Mojitos 1/2 L", 95.0),
+        ("Cantarito 1/2 L", 95.0),
+        ("Gin 1/2 L", 95.0),
+        ("Clericot 1/2 L", 95.0),
+    ],
+    "Litros": [
+        ("Paloma 1 L", 180.0),
+        ("Mojitos 1 L", 180.0),
+        ("Cantarito 1 L", 180.0),
+        ("Gin 1 L", 180.0),
+        ("Clericot 1 L", 180.0),
+    ],
+}
+
+POS_CATEGORIES = [
+    ("Cervezas", 1),
+    ("Medios Litros", 2),
+    ("Litros", 3),
+    ("Alimentos", 4),
+]
+
+# ---------------------------------------------------------------- empresa/logo
+company = env.company
+company.write({"name": COMPANY_NAME})
+company.partner_id.write({"name": COMPANY_NAME})
+mx = env["res.country"].search([("code", "=", "MX")], limit=1)
+if mx:
+    company.partner_id.write({"country_id": mx.id})
+
+# ------------------------------------------- idioma español de México (es_MX)
+es_mx = env["res.lang"].with_context(active_test=False).search(
+    [("code", "=", "es_MX")], limit=1
+)
+if es_mx:
+    if not es_mx.active:
+        es_mx.write({"active": True})
+    company.partner_id.write({"lang": "es_MX"})
+    for user in env["res.users"].search([]):
+        user.write({"lang": "es_MX"})
+else:
+    print("AVISO: no se encontró el idioma es_MX; se omite el cambio de idioma")
+
+# ------------------------------------------------- moneda peso mexicano (MXN)
+mxn = env["res.currency"].with_context(active_test=False).search(
+    [("name", "=", "MXN")], limit=1
+)
+if mxn:
+    if not mxn.active:
+        mxn.write({"active": True})
+    company.write({"currency_id": mxn.id})
+else:
+    print("AVISO: no se encontró la moneda MXN; se omite el cambio de moneda")
+
+logo_b64 = False
+try:
+    with open(LOGO_PATH, "rb") as fh:
+        # Odoo 20 espera el contenido binario como cadena base64.
+        logo_b64 = base64.b64encode(fh.read()).decode("ascii")
+except OSError as exc:
+    print("AVISO: no se pudo leer el logo:", exc)
+
+if logo_b64:
+    company.write({"logo": logo_b64})
+    company.partner_id.write({"image_1920": logo_b64})
+
+# ------------------------------------------ cerrar sesiones demo abiertas
+for session in env["pos.session"].search([("state", "!=", "closed")]):
+    for order in session.order_ids.filtered(lambda o: o.state == "draft"):
+        order.write({"state": "cancel"})
+    try:
+        session.close_session_from_ui({})
+    except Exception as exc:  # datos demo: no bloquear la configuración
+        print(f"AVISO: cierre forzado de sesión {session.id}: {exc}")
+        session.write({"state": "closed"})
+
+# ------------------------------------------------- configuraciones POS demo
+for cfg in env["pos.config"].search([]):
+    if cfg.name != COMPANY_NAME:
+        cfg.write({"active": False})
+
+# ------------------------------------------------------ categorías del POS
+pos_cats = {}
+for name, sequence in POS_CATEGORIES:
+    cat = env["pos.category"].search([("name", "=", name)], limit=1)
+    if cat:
+        cat.write({"sequence": sequence, "active": True})
+    else:
+        cat = env["pos.category"].create({"name": name, "sequence": sequence})
+    pos_cats[name] = cat
+
+for cat in env["pos.category"].search([]):
+    if cat.name not in pos_cats:
+        cat.write({"active": False})
+
+# ----------------------------------------------------- categoría de producto
+goods = env["product.category"].search([("name", "=", "Goods")], limit=1)
+if not goods:
+    goods = env["product.category"].search([], limit=1)
+bebidas = env["product.category"].search([("name", "=", "Bebidas")], limit=1)
+if not bebidas:
+    bebidas = env["product.category"].create(
+        {"name": "Bebidas", "parent_id": goods.id if goods else False}
+    )
+
+# ------------------------------------------- archivar catálogo demo (muebles)
+tips = env["product.template"].search([("name", "=", "Tips")], limit=1)
+if not tips:
+    tips = env["product.template"].create(
+        {"name": "Tips", "type": "service", "sale_ok": False, "available_in_pos": False}
+    )
+tips.write({"active": True, "available_in_pos": False})
+
+for product in env["product.template"].search([]):
+    if product.id != tips.id:
+        # No se toca available_in_pos: los productos demo pueden pertenecer a
+        # combos y Odoo bloquea esa combinación. Archivado es suficiente para
+        # que no aparezcan en el POS.
+        product.write({"active": False})
+
+# ------------------------------------------------------------ menú de bebidas
+sequence = 10
+created_products = []
+for cat_name, items in MENU.items():
+    pos_cat = pos_cats[cat_name]
+    for name, price in items:
+        product = env["product.template"].search([("name", "=", name)], limit=1)
+        values = {
+            "name": name,
+            "list_price": price,
+            "available_in_pos": True,
+            "sale_ok": True,
+            "purchase_ok": False,
+            "type": "consu",
+            "is_storable": False,
+            "categ_id": bebidas.id,
+            "taxes_id": [(6, 0, [])],
+            "supplier_taxes_id": [(6, 0, [])],
+            "pos_categ_ids": [(6, 0, [pos_cat.id])],
+            "pos_sequence": sequence,
+            "active": True,
+        }
+        if product:
+            product.write(values)
+        else:
+            product = env["product.template"].create(values)
+        created_products.append(product)
+        sequence += 10
+
+# ------------------------------------------------------------ métodos de pago
+cash = env["pos.payment.method"].search(
+    [("name", "in", ["Cash", "Efectivo"])], limit=1
+) or env["pos.payment.method"].search([("type", "=", "cash")], limit=1)
+card = env["pos.payment.method"].search(
+    [("name", "in", ["Card", "Tarjeta"])], limit=1
+) or env["pos.payment.method"].search([("type", "=", "bank")], limit=1)
+
+if cash:
+    cash.write({"name": "Efectivo", "active": True})
+    if cash.journal_id:
+        cash.journal_id.write({"name": "Caja La Recaída"})
+if card:
+    card.write({"name": "Tarjeta", "active": True})
+
+for method in env["pos.payment.method"].search([]):
+    if method not in (cash | card):
+        method.write({"active": False})
+
+# --------------------------------------------------------------- POS config
+journal = env["account.journal"].search([("code", "=", "POSS")], limit=1)
+if not journal:
+    journal = env["account.journal"].search([("type", "=", "sale")], limit=1)
+closing = env["account.journal"].search([("code", "=", "POSC")], limit=1)
+
+if not journal:
+    journal = env["account.journal"].create(
+        {"name": "La Recaída Bar", "code": "POSS", "type": "bank"}
+    )
+if not closing:
+    closing = env["account.journal"].create(
+        {"name": "La Recaída Bar - Cierre", "code": "POSC", "type": "bank"}
+    )
+
+if journal:
+    journal.write({"name": "La Recaída Bar"})
+if closing:
+    closing.write({"name": "La Recaída Bar - Cierre"})
+
+config_values = {
+    "name": COMPANY_NAME,
+    "company_id": company.id,
+    "currency_id": company.currency_id.id,
+    "journal_id": journal.id if journal else False,
+    "closing_journal_id": closing.id if closing else False,
+    "payment_method_ids": [(6, 0, [m.id for m in (cash | card)])],
+    "module_pos_restaurant": True,
+    "limit_categories": True,
+    "iface_available_categ_ids": [(6, 0, [c.id for c in pos_cats.values()])],
+    "iface_group_by_categ": True,
+    "iface_tipproduct": True,
+    "tip_product_id": tips.id,
+    "show_product_images": False,
+    "receipt_header": "<div>LA RECAÍDA BAR</div><div>CANTARITOS • CERVEZAS</div>",
+    "receipt_footer": "<div>¡Gracias por su visita!</div>",
+    "custom_receipt_address": COMPANY_NAME,
+    "active": True,
+}
+if logo_b64:
+    config_values["custom_logo"] = logo_b64
+    config_values["custom_logo_name"] = "la-recaida-logo.jpg"
+
+pos_config = env["pos.config"].search([("name", "=", COMPANY_NAME)], limit=1)
+if pos_config:
+    pos_config.write(config_values)
+else:
+    pos_config = env["pos.config"].create(config_values)
+
+# ------------------------------------------------------- salón y mesas (bar)
+floor = env["restaurant.floor"].search([("name", "=", "Salón Principal")], limit=1)
+if floor:
+    floor.write(
+        {
+            "active": True,
+            "sequence": 1,
+            "floor_plan_layout": {"bgColor": "texture-wood-v"},
+        }
+    )
+else:
+    floor = env["restaurant.floor"].create(
+        {
+            "name": "Salón Principal",
+            "sequence": 1,
+            "floor_plan_layout": {"bgColor": "texture-wood-v"},
+        }
+    )
+
+for other in env["restaurant.floor"].search([]):
+    if other.id != floor.id:
+        other.write({"active": False})
+
+for number in range(1, 7):
+    table = env["restaurant.table"].search(
+        [("floor_id", "=", floor.id), ("table_number", "=", number)], limit=1
+    )
+    layout = dict(table.floor_plan_layout or {}) if table else {}
+    layout.update(
+        {
+            "uuid": layout.get("uuid") or uuid.uuid4().hex[:16],
+            "color": layout.get("color") or "green",
+            "shape": "square",
+            "width": 90,
+            "height": 90,
+            "left": 100 + ((number - 1) % 3) * 180,
+            "top": 100 + ((number - 1) // 3) * 180,
+        }
+    )
+    values = {
+        "floor_id": floor.id,
+        "table_number": number,
+        "seats": 4,
+        "active": True,
+        "floor_plan_layout": layout,
+    }
+    if table:
+        table.write(values)
+    else:
+        env["restaurant.table"].create(values)
+
+pos_config.write({"floor_ids": [(6, 0, [floor.id])]})
+
+env.cr.commit()
+
+print("RESUMEN")
+print("  Empresa:", company.name)
+print("  POS config id:", pos_config.id, "-", pos_config.name)
+print("  Categorías POS activas:", env["pos.category"].search_count([]))
+print("  Productos POS activos:", env["product.template"].search_count([("available_in_pos", "=", True)]))
+print("  Salón:", floor.name, "- mesas:", env["restaurant.table"].search_count([("floor_id", "=", floor.id)]))
+print("  Logo cargado:", bool(logo_b64))
+print("  Idioma empresa:", company.partner_id.lang)
+print("  Moneda empresa:", company.currency_id.name, "-", company.currency_id.symbol)

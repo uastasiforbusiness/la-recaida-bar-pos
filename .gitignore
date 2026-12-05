@@ -1,0 +1,13 @@
+# Secretos locales
+.env
+config/odoo.conf
+
+# Addons propios (se versionan los modulos propios)
+extra-addons/*
+!extra-addons/.gitkeep
+!extra-addons/la_recaida_branding/
+!extra-addons/la_recaida_branding/**
+
+# Python
+__pycache__/
+*.pyc

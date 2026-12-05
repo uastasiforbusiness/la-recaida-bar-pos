@@ -1,0 +1,48 @@
+/* La Recaída Bar: identidad visual del POS. */
+
+/* 1. Quitar el logo pequeño de la barra superior. */
+.pos-topheader .pos-logo {
+    display: none !important;
+}
+
+/* 2. Logo grande como marca de agua con color vivo, centrado en la pantalla.
+      pointer-events: none evita que bloquee botones o productos. */
+.pos::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image: url("/la_recaida_branding/static/src/img/logo.png");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: min(107vmin, 1150px);
+    opacity: 0.32;
+    filter: saturate(2.2) contrast(1.05) brightness(1.04);
+}
+
+/* 3. En tema oscuro se aclara para que siga siendo visible. */
+[data-bs-theme="dark"] .pos::after {
+    filter: invert(1) saturate(1.8) brightness(1.05);
+    opacity: 0.26;
+}
+
+/* 4. Misma marca de agua en la pantalla de apertura de caja. */
+.login-overlay::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: url("/la_recaida_branding/static/src/img/logo.png");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: min(96vmin, 1040px);
+    opacity: 0.3;
+    filter: saturate(2.2) contrast(1.05) brightness(1.04);
+}
+
+/* 5. Quitar el título "La Recaída Bar" de la pantalla de apertura de caja. */
+.login-overlay .fs-1.fw-bold {
+    display: none !important;
+}
