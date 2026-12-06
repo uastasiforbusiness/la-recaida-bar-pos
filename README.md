@@ -30,28 +30,40 @@ Acceso: <http://localhost:8069>
 
 ## Base configurada: La Recaída Bar
 
-La base **`odoo_pos`** ya tiene el POS de restaurante-bar **La Recaída Bar**:
+La base **`odoo_pos`** ya tiene el POS de restaurante-bar **La Recaída Bar**
+(configuracion POS real: **id 2**):
 
 - Login web: <http://localhost:8069/web/login?db=odoo_pos>
-- Usuario: `admin` / Contrasena: `admin` (**cambiala en Ajustes > Usuarios**)
-- POS directo: <http://localhost:8069/pos/web?config_id=7>
-- Menu: **Punto de Venta** > **Nueva sesion** (configuracion "La Recaída Bar")
+- POS directo: <http://localhost:8069/pos/web?config_id=2>
+- Menu: **Punto de Venta** > **Nueva sesion** (configuracion "La Recaída Bar", id 2)
 
-Contenido configurado:
+Contenido configurado (verificado en la base):
 
 - Empresa renombrada a **La Recaída Bar** con logo propio.
-- Una sola configuracion POS activa (`La Recaída Bar`, id 7, modo restaurante)
-  con salon **Salón Principal** y 6 mesas.
-- Menu de bebidas (18 productos): Cervezas, Medios Litros y Litros.
+- Una sola configuracion POS activa (`La Recaída Bar`, id 2, modo restaurante)
+  con salon **Salón Principal** y **7 mesas** (6 de 4 plazas + 1 de 1 plaza).
+- Menu de bebidas (18 productos activos en POS): Cervezas, Medios Litros y Litros.
   La categoria **Alimentos** esta creada y vacia (pendiente menu de comida).
-- Metodos de pago: Efectivo y Tarjeta.
+- Metodos de pago: Efectivo (cash) y Tarjeta (bank); otros metodos archivados.
+- Impuestos incluidos en el precio (`iface_tax_included = total`).
+- Secuencia de dispositivo POS creada (`pos.device`, prefijo `POS/`).
 - Los datos demo (tiendas, productos, sesiones) quedaron **archivados**, no
   borrados, para conservar el historial.
 - Modulo propio `extra-addons/la_recaida_branding`: quita el logo de Odoo de la
   barra superior, oculta el titulo de la pantalla de apertura y pone el logo de
   La Recaída como marca de agua centrada en el POS.
 
-Reaplicar la configuracion del bar (idempotente):
+Comandos utiles:
+
+```bash
+docker compose ps                              # estado de contenedores
+docker compose logs -f odoo                    # logs de Odoo
+docker exec uastasi-odoo20-db psql -U odoo -d odoo_pos -c "SELECT ..."
+./setup.sh                                     # regenera .env/config (idempotente)
+docker compose run --rm -T odoo odoo shell -d odoo_pos --no-http < scripts/la_recaida_setup.py
+```
+
+Reaplicar la configuracion del bar (idempotente, con logo opcional montado en /tmp):
 
 ```bash
 docker compose run --rm -T \
@@ -60,7 +72,8 @@ docker compose run --rm -T \
 ```
 
 La contrasena maestra para crear/borrar bases esta en `.env`
-(`ODOO_MASTER_PASSWORD`). No es la contrasena del usuario `admin`.
+(`ODOO_MASTER_PASSWORD`). No es la contrasena del usuario `admin`, que ya
+fue cambiada por defecto y debe mantenerse fuera del repositorio.
 
 ## Crear otra base de datos e instalar el POS
 
