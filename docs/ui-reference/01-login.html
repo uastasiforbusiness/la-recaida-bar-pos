@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar Sesión — La Recaída Bar POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0A0A',
+        'surface': '#121212',
+        'surface-panel': '#111111',
+        'surface-tile': '#161616',
+        'surface-elevated': '#181818',
+        'surface-interactive': '#1E1E1E',
+        'on-surface': '#FAFAFA',
+        'on-surface-muted': '#8E8E93',
+        'primary': '#E59A24',
+        'on-primary': '#120A00',
+        'secondary': '#DFC498',
+        'on-secondary': '#1A140A',
+        'outline': '#2A2A2A',
+        'outline-subtle': '#1C1C1C',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#FF5449',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'panel-slide': '200ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&amp;family=Geist:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased selection:bg-primary/30 selection:text-on-surface">
+
+  <main class="min-h-[1024px] w-full relative flex items-center justify-center px-6 py-12 bg-background overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Architectural Center Watermark (680px, 6% opacity monochrome emblem) -->
+    <div class="pointer-events-none select-none fixed inset-0 flex items-center justify-center z-0" aria-hidden="true">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrCkRYF2nXr_nUzD6K0g5C6_zbeN6fDSoEYkWh1sO8IalqFh33yscp9d2lJRU-Gxt-c7UaDrxhU5b2RUWRcrIsGa6BTZeDgVVqv_I7Y9VMkSzTGSHxqDzLlag5n_kc8VygNmS-qTik63opuU5sY-BQpZrgyJ72Qb4OFPT03pVeRGdlc9q7EmlhiUrkWoVNBwPUO_Flfr1y5rMusapUPcJowyOjI6HuG5EgzLWfewq41rmtBnKnp7rd3XZ6o" alt class="w-[680px] h-[680px] rounded-full object-cover grayscale contrast-125 mix-blend-screen opacity-[0.06]">
+    </div>
+
+    <!-- Centered Minimalist Auth Card -->
+    <section aria-label="Inicio de sesión" class="relative z-10 w-full max-w-[420px] p-8 flex flex-col gap-6">
+
+      <!-- Login Form -->
+      <form id="login-form" class="flex flex-col gap-4" novalidate>
+        <!-- Email / User -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="login-email" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Correo electrónico</label>
+            <button type="button" id="btn-pick-user" class="font-label text-label-sm text-secondary hover:underline">
+              <span data-design-text-token="label-sm">Elija un usuario</span>
+            </button>
+          </div>
+          <input id="login-email" type="text" value="admin" autocomplete="username" class="h-12 px-4 rounded-DEFAULT bg-surface-tile/55 border border-on-surface/[0.09] text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary/40 focus:outline-none transition-colors">
+        </div>
+
+        <!-- Password -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="login-password" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Contraseña</label>
+            <button type="button" id="btn-reset-pw" class="font-label text-label-sm text-secondary hover:underline">
+              <span data-design-text-token="label-sm">Restablecer contraseña</span>
+            </button>
+          </div>
+          <div class="relative flex items-center">
+            <input id="login-password" type="password" value="admin" autocomplete="current-password" class="w-full h-12 pl-4 pr-12 rounded-DEFAULT bg-surface-tile/55 border border-on-surface/[0.09] text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary/40 focus:outline-none transition-colors">
+            <button id="toggle-pw" type="button" aria-label="Mostrar contraseña" class="absolute right-2 w-9 h-9 rounded-DEFAULT flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors">
+              <span id="pw-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary CTA -->
+        <button id="btn-login" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="mt-2 min-h-14 w-full px-6 rounded-md bg-primary text-on-primary inline-flex items-center justify-center transition-colors duration-tap-feedback ease-tap-feedback hover:opacity-90 active:scale-[0.99]">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Iniciar sesión</span>
+        </button>
+
+        <div class="text-center">
+          <button type="button" id="btn-no-account" class="font-label text-label-sm text-secondary hover:underline">
+            <span data-design-text-token="label-sm">¿No tienes una cuenta?</span>
+          </button>
+        </div>
+
+        <!-- Subtle Divider -->
+        <div class="flex items-center gap-3 py-1" aria-hidden="true">
+          <span class="flex-1 h-px bg-on-surface/[0.07]"></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">o</span>
+          <span class="flex-1 h-px bg-on-surface/[0.07]"></span>
+        </div>
+
+        <!-- Passkey / Access Key Secondary Action -->
+        <button id="btn-passkey" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-12 w-full px-4 rounded-md bg-surface-interactive text-on-surface border border-on-surface/[0.07] inline-flex items-center justify-center gap-2.5 transition-colors duration-tap-feedback hover:bg-surface-elevated active:scale-[0.99]">
+          <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">qr_code_scanner</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Usa una llave de acceso</span>
+        </button>
+      </form>
+
+      <!-- Footer Links -->
+      <footer class="pt-4 border-t border-on-surface/[0.07] flex items-center justify-center gap-3 text-center">
+        <button type="button" class="font-label text-label-sm text-on-surface-muted hover:text-on-surface transition-colors">
+          <span data-design-text-token="label-sm">Gestionar bases de datos</span>
+        </button>
+        <span class="text-on-surface-muted/40" aria-hidden="true">•</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Con la tecnología de Odoo</span>
+      </footer>
+    </section>
+
+  </main>
+
+  <div id="pos-toast" role="status" aria-live="polite" class="hidden pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-surface-elevated border border-on-surface/[0.12] text-on-surface font-label text-label-md z-50"></div>
+
+  <script>
+    (function () {
+      const pwInput = document.getElementById('login-password');
+      const pwIcon = document.getElementById('pw-icon');
+      const togglePw = document.getElementById('toggle-pw');
+      const toastEl = document.getElementById('pos-toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(t);
+        t = setTimeout(() => toastEl.classList.add('hidden'), 2000);
+      }
+
+      togglePw.addEventListener('click', () => {
+        const isPw = pwInput.type === 'password';
+        pwInput.type = isPw ? 'text' : 'password';
+        pwIcon.textContent = isPw ? 'visibility_off' : 'visibility';
+        togglePw.setAttribute('aria-label', isPw ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      });
+
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        showToast('Iniciando sesión en La Recaída Bar POS...');
+      });
+
+      document.getElementById('btn-passkey').addEventListener('click', () => {
+        showToast('Esperando llave de acceso o código QR...');
+      });
+      document.getElementById('btn-pick-user').addEventListener('click', () => {
+        showToast('Selector rápido: Carlos, Andrea, Luis, Sofía');
+      });
+      document.getElementById('btn-reset-pw').addEventListener('click', () => {
+        showToast('Solicita restablecimiento al administrador');
+      });
+      document.getElementById('btn-no-account').addEventListener('click', () => {
+        showToast('Alta de usuarios disponible en Personal');
+      });
+    })();
+  </script>
+
+
+</body></html>
