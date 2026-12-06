@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_kds_bar" model="ir.actions.act_url">
+        <field name="name">KDS Barra</field>
+        <field name="url">/kds?station=bar</field>
+        <field name="target">new</field>
+    </record>
+    <record id="action_kds_kitchen" model="ir.actions.act_url">
+        <field name="name">KDS Cocina</field>
+        <field name="url">/kds?station=kitchen</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_kds_root" name="Barra y Cocina" parent="point_of_sale.menu_point_root" sequence="20" groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_kds_bar" name="KDS Barra" parent="menu_kds_root" action="action_kds_bar" sequence="1"/>
+    <menuitem id="menu_kds_kitchen" name="KDS Cocina" parent="menu_kds_root" action="action_kds_kitchen" sequence="2"/>
+</odoo>

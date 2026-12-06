@@ -129,8 +129,16 @@ Estado real del ecosistema (verificado en GitHub/OCA, dic-2026):
   (requiere `packaging` y `paramiko` ausentes en la imagen odoo:20.0).
 - OCA/hr-attendance 20.0: solo `hr_attendance_rfid`; nativo `hr_attendance`
   **instalado** (personal/turnos basicos).
-- Kitchen Display (KDS) / impresion de comandas: **no existe version comunitaria
-  gratuita estable para 20.0**. Opciones comerciales 20.0 en Odoo Apps Store:
+- Kitchen Display (KDS): **no existe gratis para 20.0**, por lo que se desarrollo
+  `la_recaida_kds` (propio, sin costo):
+  - Pantalla web `/kds?station=bar` y `/kds?station=kitchen` con 3 columnas
+    (Por preparar / En preparacion / Listo), reloj, contador y auto-refresco 5 s.
+  - Estacion por categoria POS (`pos.category.kds_station`: bar/kitchen).
+  - Estados en `pos.order.line` (`kds_state`): new -> preparing -> ready -> done.
+  - Solo muestra comandas enviadas (`pos.order.nb_print > 0`) o cobradas.
+  - Menu: Punto de Venta > Barra y Cocina > KDS Barra / KDS Cocina.
+- Impresion de comandas: gratis con el navegador (Ctrl+P) o impresora del sistema;
+  `printer` viene en el core de Odoo 20. Opciones comerciales 20.0 en Odoo Apps Store:
   CodeTrade KOT ($100), POS Kitchen Display ($249), abichinger KDS ($164.74),
   Aerya ($54.95), BrowseInfo ($16.49), Cybrosys POS Kitchen Screen (gratis, pero
   rama 18.0).
