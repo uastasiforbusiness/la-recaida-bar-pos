@@ -117,6 +117,24 @@ fue cambiada por defecto y debe mantenerse fuera del repositorio.
 - Tras cambiar CSS/JS hay que regenerar assets, p. ej.:
   `docker exec uastasi-odoo20-db psql -U odoo -d odoo_pos -c "DELETE FROM ir_attachment WHERE name LIKE '%_assets_pos%';" && docker compose restart odoo`
 
+## Modulos comunitarios y ecosistema Odoo 20.0
+
+Estado real del ecosistema (verificado en GitHub/OCA, dic-2026):
+
+- OCA/pos rama 20.0: solo `pos_config_logo` (el resto sigue en 19.0).
+- OCA/web 20.0: `web_dark_mode` y `web_responsive` **instalados** (tema oscuro
+  del backend y UI adaptable a tablet). `web_dark_mode` se activa por usuario
+  (menu de usuario); se activo para `admin`.
+- OCA/server-tools 20.0: `auto_backup` **descargado pero no instalado**
+  (requiere `packaging` y `paramiko` ausentes en la imagen odoo:20.0).
+- OCA/hr-attendance 20.0: solo `hr_attendance_rfid`; nativo `hr_attendance`
+  **instalado** (personal/turnos basicos).
+- Kitchen Display (KDS) / impresion de comandas: **no existe version comunitaria
+  gratuita estable para 20.0**. Opciones comerciales 20.0 en Odoo Apps Store:
+  CodeTrade KOT ($100), POS Kitchen Display ($249), abichinger KDS ($164.74),
+  Aerya ($54.95), BrowseInfo ($16.49), Cybrosys POS Kitchen Screen (gratis, pero
+  rama 18.0).
+
 ## Crear otra base de datos e instalar el POS
 
 1. Abre <http://localhost:8069/web/database/manager>.

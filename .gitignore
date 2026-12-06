@@ -9,6 +9,12 @@ extra-addons/*
 !extra-addons/la_recaida_branding/**
 !extra-addons/auditlog/
 !extra-addons/auditlog/**
+!extra-addons/web_dark_mode/
+!extra-addons/web_dark_mode/**
+!extra-addons/web_responsive/
+!extra-addons/web_responsive/**
+!extra-addons/auto_backup/
+!extra-addons/auto_backup/**
 
 # Python
 __pycache__/

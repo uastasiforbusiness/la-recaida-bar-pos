@@ -1,0 +1,23 @@
+/* La Recaída Bar — acento de marca en el backend (web_dark_mode activa el tema oscuro). */
+:root {
+    --o-brand-primary: #e59a24;
+    --o-cc1-btn-primary: #e59a24;
+}
+.o_main_navbar {
+    background-color: #121212 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+    color: #fafafa !important;
+}
+.o_main_navbar .nav-link, .o_main_navbar .dropdown-toggle { color: #d8d8d8 !important; }
+.o_main_navbar .nav-link.active, .o_main_navbar .nav-link:hover { color: #e59a24 !important; }
+.btn-primary {
+    background-color: #e59a24 !important;
+    border-color: #e59a24 !important;
+    color: #120a00 !important;
+    font-weight: 600;
+}
+.btn-primary:hover, .btn-primary:focus {
+    background-color: #dfc498 !important;
+    border-color: #dfc498 !important;
+    color: #120a00 !important;
+}

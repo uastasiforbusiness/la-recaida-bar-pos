@@ -6,6 +6,9 @@
     "summary": "Marca de agua de La Recaída Bar en el POS",
     "depends": ["point_of_sale", "pos_hr", "l10n_mx"],
     "assets": {
+        "web.assets_backend": [
+            "la_recaida_branding/static/src/css/backend.css",
+        ],
         "web.assets_frontend": [
             "la_recaida_branding/static/src/css/login.css",
         ],
