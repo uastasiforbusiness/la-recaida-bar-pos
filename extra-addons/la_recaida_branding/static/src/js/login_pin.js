@@ -1,0 +1,69 @@
+/** @odoo-module **/
+/*
+ * La Recaída Bar — pantalla de NIP del POS.
+ *
+ * 1) pos_hr solo procesa "Enter" cuando `pos.login` es true; al recargar
+ *    la página el campo queda inerte. Se añade envío por Enter propio.
+ * 2) En una tablet no hay tecla Enter: se inyecta un botón táctil
+ *    (ámbar) junto al campo para desbloquear.
+ */
+
+import { patch } from "@web/core/utils/patch";
+import { useListener, onMounted, onWillUnmount } from "@odoo/owl";
+import { LoginScreen } from "@point_of_sale/app/screens/login_screen/login_screen";
+
+function buildSubmitButton(env) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-primary px-4 lr-pin-submit";
+    btn.setAttribute("aria-label", "Desbloquear terminal");
+    btn.innerHTML = '<i class="oi oi-filled" data-icon="check" aria-hidden="true"></i>';
+    btn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const pin = env.state && env.state.pin;
+        if (pin) {
+            env.pos.selectCashier(pin, true);
+        }
+    });
+    return btn;
+}
+
+function injectButton(env) {
+    const bar = document.querySelector(".pos .login-overlay .screen-login > .d-flex");
+    if (!bar || bar.querySelector(".lr-pin-submit")) {
+        return;
+    }
+    bar.appendChild(buildSubmitButton(env));
+}
+
+patch(LoginScreen.prototype, {
+    setup() {
+        super.setup(...arguments);
+
+        if (!this.pos.config.module_pos_hr || !this.state) {
+            return;
+        }
+
+        // Envío por Enter aunque `pos.login` no esté activo.
+        useListener(window, "keypress", async (ev) => {
+            if (ev.key !== "Enter" || !this.state.pin || this.pos.login) {
+                return;
+            }
+            await this.pos.selectCashier(this.state.pin, true);
+        });
+
+        // Botón táctil: se reinyecta si OWL vuelve a pintar la barra.
+        let observer = null;
+        onMounted(() => {
+            injectButton(this);
+            observer = new MutationObserver(() => injectButton(this));
+            observer.observe(document.body, { childList: true, subtree: true });
+        });
+        onWillUnmount(() => {
+            if (observer) {
+                observer.disconnect();
+                observer = null;
+            }
+        });
+    },
+});
