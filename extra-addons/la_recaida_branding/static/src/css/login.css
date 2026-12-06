@@ -1,0 +1,203 @@
+/* La Recaída Bar — login oscuro minimalista.
+   Basado en docs/ui-reference/01-login.html.
+   Selectores reales de Odoo 20: body.o_web_login / .o_database_list / .oe_login_form */
+
+/* ---- Fondo general y paleta ------------------------------------------- */
+body.o_web_login {
+    --portal-primary-color: #e59a24;
+    --portal-text-color: #120a00;
+    background-color: #0a0a0a !important;
+    color: #fafafa !important;
+    font-family: "Geist", "Inter", system-ui, sans-serif !important;
+}
+body.o_web_login #wrapwrap,
+body.o_web_login main,
+body.o_web_login .container {
+    background: transparent !important;
+}
+
+/* ---- Marca de agua centrada (logo, 6% opacidad, sin invertir) --------- */
+body.o_web_login::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: url("/la_recaida_branding/static/src/img/logo.png");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 680px 680px;
+    opacity: 0.045;
+    filter: grayscale(1);
+}
+body.o_web_login #wrapwrap {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---- Tarjeta: sin fondo, sin borde, más ancha ------------------------- */
+body.o_web_login .o_database_list {
+    max-width: 420px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+body.o_web_login .o_database_list > .card-body {
+    background: transparent !important;
+    padding: 32px !important;
+}
+
+/* ---- Logo circular centrado ------------------------------------------- */
+body.o_web_login .o_database_list .card-body > .text-center.pb-3.border-bottom {
+    border-bottom: none !important;
+    padding-bottom: 24px !important;
+}
+body.o_web_login .o_database_list .card-body > .text-center.pb-3.border-bottom img {
+    max-height: 132px !important;
+    border-radius: 9999px !important;
+}
+
+/* ---- Separadores sutiles --------------------------------------------- */
+body.o_web_login .o_database_list .border-top,
+body.o_web_login .o_database_list .text-center.small.mt-4.pt-3 {
+    border-top: 1px solid rgba(250, 250, 250, 0.07) !important;
+}
+
+/* ---- Labels ----------------------------------------------------------- */
+body.o_web_login .oe_login_form .form-label {
+    color: #fafafa !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: 0.2px;
+    margin-bottom: 6px !important;
+}
+
+/* ---- Inputs ----------------------------------------------------------- */
+body.o_web_login .oe_login_form .form-control {
+    background-color: rgba(22, 22, 22, 0.85) !important;
+    border: 1px solid rgba(250, 250, 250, 0.09) !important;
+    border-radius: 8px !important;
+    color: #fafafa !important;
+    height: 48px !important;
+    padding: 0 16px !important;
+    font-size: 14px !important;
+    box-shadow: none !important;
+}
+body.o_web_login .oe_login_form .form-control::placeholder {
+    color: #8e8e93 !important;
+}
+body.o_web_login .oe_login_form .form-control:focus {
+    border-color: #e59a24 !important;
+    box-shadow: 0 0 0 1px rgba(229, 154, 36, 0.4) !important;
+    background-color: rgba(30, 30, 30, 0.9) !important;
+    outline: none !important;
+}
+
+/* Input de contraseña con botón de ojo integrado */
+body.o_web_login .oe_login_form .input-group {
+    border-radius: 8px;
+}
+body.o_web_login .oe_login_form .input-group .form-control {
+    border-right: none !important;
+    border-radius: 8px 0 0 8px !important;
+}
+body.o_web_login .oe_login_form .input-group .btn.o_show_password {
+    background-color: rgba(22, 22, 22, 0.85) !important;
+    border: 1px solid rgba(250, 250, 250, 0.09) !important;
+    border-left: none !important;
+    border-radius: 0 8px 8px 0 !important;
+    color: #8e8e93 !important;
+}
+body.o_web_login .oe_login_form .input-group .btn.o_show_password:hover {
+    color: #fafafa !important;
+}
+
+/* ---- Botón principal ámbar ------------------------------------------- */
+body.o_web_login .oe_login_form .btn-primary,
+body.o_web_login .oe_login_buttons .btn-primary {
+    background-color: #e59a24 !important;
+    border-color: #e59a24 !important;
+    color: #120a00 !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    border-radius: 12px !important;
+    min-height: 56px !important;
+    width: 100%;
+    box-shadow: none !important;
+    transition: opacity 100ms ease-out !important;
+}
+body.o_web_login .oe_login_form .btn-primary:hover {
+    opacity: 0.9 !important;
+    background-color: #e59a24 !important;
+}
+
+/* ---- Enlaces secundarios (arena) ------------------------------------- */
+body.o_web_login a.btn-link,
+body.o_web_login .oe_login_form a.btn-link,
+body.o_web_login .oe_login_buttons a.btn-link {
+    color: #dfc498 !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    text-decoration: none !important;
+}
+body.o_web_login a.btn-link:hover {
+    text-decoration: underline !important;
+}
+
+/* ---- Botón secundario passkey ---------------------------------------- */
+body.o_web_login .o_login_auth .list-group-item {
+    background-color: #1e1e1e !important;
+    border: 1px solid rgba(250, 250, 250, 0.07) !important;
+    border-radius: 12px !important;
+    color: #fafafa !important;
+    min-height: 48px;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+}
+body.o_web_login .o_login_auth .list-group-item i {
+    color: #dfc498 !important;
+}
+body.o_web_login .o_login_auth em.text-muted.small {
+    position: relative !important;
+    display: block !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    height: 18px;
+    margin: 12px 0 !important;
+}
+body.o_web_login .o_login_auth em.text-muted.small::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: rgba(250, 250, 250, 0.12);
+}
+body.o_web_login .o_login_auth em.text-muted.small::after {
+    content: "o";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0 10px;
+    background: #0a0a0a;
+    color: #8e8e93;
+    font-size: 12px;
+    line-height: 1;
+}
+
+/* ---- Footer (gestión de bases / Powered by) --------------------------- */
+body.o_web_login .o_database_list .text-center.small.mt-4.pt-3 {
+    margin-top: 24px !important;
+    padding-top: 16px !important;
+}
+body.o_web_login .o_database_list .text-center.small.mt-4.pt-3 a {
+    color: #8e8e93 !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    border-color: rgba(250, 250, 250, 0.12) !important;
+}
+body.o_web_login .o_database_list .text-center.small.mt-4.pt-3 a:hover {
+    color: #fafafa !important;
+}
