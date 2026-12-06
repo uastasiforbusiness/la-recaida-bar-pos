@@ -302,3 +302,392 @@
     color: inherit !important;
     font-size: 20px !important;
 }
+
+/* ======================================================================
+   10. Tema oscuro integral del POS (design system stitch)
+   ====================================================================== */
+.pos {
+    --lr-bg: #0a0a0a;
+    --lr-surface: #121212;
+    --lr-panel: #111111;
+    --lr-tile: #161616;
+    --lr-elevated: #181818;
+    --lr-interactive: #1e1e1e;
+    --lr-line: rgba(255, 255, 255, 0.07);
+    --lr-line-2: rgba(255, 255, 255, 0.12);
+    --lr-text: #fafafa;
+    --lr-muted: #8e8e93;
+    --lr-accent: #e59a24;
+    --lr-sand: #dfc498;
+    --lr-radius: 12px;
+    background: var(--lr-bg) !important;
+    color: var(--lr-text) !important;
+}
+
+/* --- Barra superior --- */
+.pos .pos-topheader {
+    background: var(--lr-surface) !important;
+    border-bottom: 1px solid var(--lr-line) !important;
+}
+.pos .pos-topheader .btn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--lr-muted) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+.pos .pos-topheader .btn:hover {
+    background: var(--lr-elevated) !important;
+    color: var(--lr-text) !important;
+}
+.pos .pos-topheader .btn.active,
+.pos .pos-topheader .btn:focus-visible {
+    background: rgba(229, 154, 36, 0.15) !important;
+    border-color: rgba(229, 154, 36, 0.35) !important;
+    color: var(--lr-accent) !important;
+}
+
+/* --- Contenido --- */
+.pos .pos-content,
+.pos .pos-content.bg-100 {
+    background: var(--lr-bg) !important;
+}
+
+/* --- Salón / mesas --- */
+.pos .floor-screen .o_fp_toolbar {
+    background: transparent !important;
+    border: none !important;
+}
+.pos .floor-screen .o_fp_canvas {
+    background: var(--lr-bg) !important;
+    background-image: none !important;
+}
+.pos .o_fp_table {
+    background: rgba(22, 22, 22, 0.85) !important;
+    border: 1px solid var(--lr-line) !important;
+    border-radius: var(--lr-radius) !important;
+    color: var(--lr-text) !important;
+    box-shadow: none !important;
+}
+.pos .o_fp_table:hover {
+    border-color: rgba(229, 154, 36, 0.55) !important;
+}
+.pos .o_fp_table.o_fp_table_selected,
+.pos .o_fp_table.table.active {
+    border-color: var(--lr-accent) !important;
+}
+.pos .o_fp_table .o_fp_table_number {
+    color: var(--lr-text) !important;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+}
+.pos .o_fp_table .table-timer-badge {
+    color: var(--lr-sand) !important;
+}
+.pos .floor-selector .btn {
+    background: var(--lr-tile) !important;
+    border: 1px solid var(--lr-line) !important;
+    color: var(--lr-muted) !important;
+    border-radius: 8px !important;
+}
+.pos .floor-selector .btn.active {
+    background: rgba(229, 154, 36, 0.15) !important;
+    color: var(--lr-accent) !important;
+    border-color: rgba(229, 154, 36, 0.35) !important;
+}
+
+/* --- Botones base del POS --- */
+.pos .btn-primary {
+    background: var(--lr-accent) !important;
+    border-color: var(--lr-accent) !important;
+    color: #120a00 !important;
+    font-weight: 600 !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+.pos .btn-primary:hover { opacity: 0.9 !important; background: var(--lr-accent) !important; }
+.pos .btn-secondary,
+.pos .btn-light {
+    background: var(--lr-interactive) !important;
+    border: 1px solid var(--lr-line) !important;
+    color: var(--lr-text) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+.pos .btn-secondary:hover,
+.pos .btn-light:hover {
+    background: var(--lr-elevated) !important;
+    color: var(--lr-text) !important;
+}
+.pos .btn-outline-secondary {
+    border-color: var(--lr-line) !important;
+    color: var(--lr-muted) !important;
+}
+
+/* --- Carta (productos) --- */
+.pos .rightpane,
+.pos .rightpane.bg-secondary {
+    background: var(--lr-bg) !important;
+}
+.pos .category-button,
+.pos .product-list.category-list .category-button {
+    background: var(--lr-tile) !important;
+    border: 1px solid var(--lr-line) !important;
+    border-radius: 10px !important;
+    color: var(--lr-muted) !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+}
+.pos .category-button:hover { color: var(--lr-text) !important; }
+.pos .category-button.active,
+.pos .category-button.btn-primary,
+.pos .category-button[aria-pressed="true"] {
+    background: rgba(229, 154, 36, 0.15) !important;
+    border-color: rgba(229, 154, 36, 0.45) !important;
+    color: var(--lr-accent) !important;
+}
+.pos .product,
+.pos .product .product-content {
+    background: rgba(22, 22, 22, 0.85) !important;
+    border: 1px solid var(--lr-line) !important;
+    border-radius: var(--lr-radius) !important;
+    color: var(--lr-text) !important;
+    box-shadow: none !important;
+}
+.pos .product:hover { border-color: rgba(229, 154, 36, 0.5) !important; }
+.pos .product .product-name,
+.pos .product .name { color: var(--lr-text) !important; }
+.pos .product .price-tag,
+.pos .product .product-price { color: var(--lr-sand) !important; font-family: "Geist Mono", ui-monospace, monospace !important; }
+
+/* --- Panel de orden --- */
+.pos .order-container,
+.pos .order,
+.pos .order-screen .order-container {
+    background: var(--lr-panel) !important;
+    border-left: 1px solid var(--lr-line) !important;
+    color: var(--lr-text) !important;
+    box-shadow: none !important;
+}
+.pos .order .orderline,
+.pos .orderline { border-bottom: 1px solid var(--lr-line) !important; }
+.pos .order .orderline .product-name,
+.pos .order .orderline .name { color: var(--lr-text) !important; }
+.pos .order .orderline .info,
+.pos .order .orderline .price { color: var(--lr-muted) !important; }
+.pos .order .total,
+.pos .order .summary .total { color: var(--lr-sand) !important; font-family: "Geist Mono", ui-monospace, monospace !important; }
+.pos .order .empty-order { color: var(--lr-muted) !important; }
+.pos .order .orderline.selected { background: rgba(229, 154, 36, 0.10) !important; }
+
+/* --- Cobro / pagos --- */
+.pos .payment-screen,
+.pos .payment-screen .paymentlines,
+.pos .paymentlines-container,
+.pos .payment-status-container {
+    background: var(--lr-bg) !important;
+    color: var(--lr-text) !important;
+}
+.pos .paymentlines .paymentline,
+.pos .paymentlines .paymentline.selected {
+    background: var(--lr-tile) !important;
+    border: 1px solid var(--lr-line) !important;
+    border-radius: 10px !important;
+    color: var(--lr-text) !important;
+}
+.pos .payment-buttons .btn,
+.pos .payment-control .btn {
+    background: var(--lr-interactive) !important;
+    border: 1px solid var(--lr-line) !important;
+    color: var(--lr-text) !important;
+    border-radius: 12px !important;
+}
+.pos .payment-buttons .btn.selected,
+.pos .payment-control .btn.selected {
+    background: rgba(229, 154, 36, 0.18) !important;
+    border-color: var(--lr-accent) !important;
+    color: var(--lr-accent) !important;
+}
+
+/* --- Numpad y teclados --- */
+.pos .numpad .btn,
+.pos .pads .btn,
+.pos .keypad .btn {
+    background: var(--lr-interactive) !important;
+    border: 1px solid var(--lr-line) !important;
+    color: var(--lr-text) !important;
+    border-radius: 10px !important;
+}
+
+/* --- Pestañas de categorías / curso --- */
+.pos .leftpane {
+    background: var(--lr-panel) !important;
+    border-right: 1px solid var(--lr-line) !important;
+    border-color: var(--lr-line) !important;
+}
+.pos .leftpane .border-end,
+.pos .product-screen .border-end { border-color: var(--lr-line) !important; }
+
+/* --- Diálogos y popups --- */
+.pos .modal-content,
+.pos .popup .modal-content {
+    background: var(--lr-surface) !important;
+    border: 1px solid var(--lr-line) !important;
+    border-radius: var(--lr-radius) !important;
+    color: var(--lr-text) !important;
+}
+.pos .modal-header, .pos .modal-footer { border-color: var(--lr-line) !important; }
+.pos .modal-content .btn-link { color: var(--lr-sand) !important; }
+
+/* --- Inputs y buscador --- */
+.pos input.form-control,
+.pos .form-control,
+.pos select.form-select {
+    background: rgba(22, 22, 22, 0.85) !important;
+    border: 1px solid var(--lr-line-2) !important;
+    color: var(--lr-text) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+.pos input.form-control::placeholder { color: var(--lr-muted) !important; }
+.pos input.form-control:focus,
+.pos .form-control:focus {
+    border-color: var(--lr-accent) !important;
+    box-shadow: 0 0 0 1px rgba(229, 154, 36, 0.4) !important;
+}
+
+/* --- Scrollbars discretas --- */
+.pos ::-webkit-scrollbar { width: 10px; height: 10px; }
+.pos ::-webkit-scrollbar-thumb { background: #262626; border-radius: 9999px; }
+.pos ::-webkit-scrollbar-track { background: transparent; }
+
+/* --- Correcciones de contraste (iteración) --- */
+.pos .orderline {
+    background: transparent !important;
+    color: var(--lr-text) !important;
+    border-bottom: 1px solid var(--lr-line) !important;
+}
+.pos .orderline.selected {
+    background: rgba(229, 154, 36, 0.12) !important;
+    color: var(--lr-text) !important;
+}
+.pos .orderline.selected .product-name,
+.pos .orderline .product-name { color: var(--lr-text) !important; }
+.pos .orderline .price { color: var(--lr-sand) !important; }
+
+/* Botón Cobrar/Pago siempre ámbar, gana a la regla del teclado */
+.pos .pads .btn.pay-order-button,
+.pos .pads .btn.pay-order-button.highlight,
+.pos .pay-order-button {
+    background: var(--lr-accent) !important;
+    border-color: var(--lr-accent) !important;
+    color: #120a00 !important;
+    font-weight: 600 !important;
+}
+
+/* Pestaña activa de orden y botón "Productos" (eran azules) */
+.pos .pos-topheader .badge.bg-info-subtle,
+.pos .pos-topheader .badge.border-info,
+.pos .badge.bg-info-subtle {
+    background: rgba(229, 154, 36, 0.15) !important;
+    border-color: rgba(229, 154, 36, 0.45) !important;
+    color: var(--lr-accent) !important;
+}
+.pos .btn-info {
+    background: rgba(229, 154, 36, 0.15) !important;
+    border-color: rgba(229, 154, 36, 0.45) !important;
+    color: var(--lr-accent) !important;
+}
+
+/* Toolbar del salón (franja que quedaba blanca) */
+.pos .floor-screen > .position-relative,
+.pos .floor-screen .o_fp_toolbar,
+.pos .floor-screen > div.border-bottom {
+    background: var(--lr-surface) !important;
+    border-color: var(--lr-line) !important;
+}
+.pos .floor-screen .border-bottom { border-color: var(--lr-line) !important; }
+.pos .pos-content .border-bottom,
+.pos .pos-content .border-top,
+.pos .pos-content .border-end,
+.pos .pos-content .border-start { border-color: var(--lr-line) !important; }
+
+/* Categoría activa en ámbar */
+.pos .category-button.active,
+.pos .product-list.category-list .category-button.active {
+    background: rgba(229, 154, 36, 0.15) !important;
+    border-color: rgba(229, 154, 36, 0.45) !important;
+    color: var(--lr-accent) !important;
+}
+
+/* --- Cobro: área central (seguía en claro) --- */
+.pos .payment-screen .main-content,
+.pos .payment-screen .center-content,
+.pos .main-content.bg-100 {
+    background: var(--lr-bg) !important;
+}
+.pos .payment-screen .total-amount,
+.pos .payment-screen .amount,
+.pos .payment-screen .due-total,
+.pos .payment-screen .payment-total,
+.pos .payment-screen .total {
+    color: var(--lr-text) !important;
+}
+.pos .payment-screen .total-amount,
+.pos .payment-screen .due-total {
+    font-family: "Geist Mono", ui-monospace, monospace !important;
+}
+
+/* --- Órdenes / comandas --- */
+.pos .bg-view,
+.pos .ticket-screen,
+.pos .orders.bg-view,
+.pos .rightpane.bg-view {
+    background: var(--lr-bg) !important;
+}
+.pos .orders .table,
+.pos .table {
+    color: var(--lr-text) !important;
+    --bs-table-color: var(--lr-text);
+    --bs-table-bg: transparent;
+    border-color: var(--lr-line) !important;
+}
+.pos .table-striped > tbody > tr:nth-of-type(odd) > * {
+    background: rgba(255, 255, 255, 0.02) !important;
+    color: var(--lr-text) !important;
+}
+.pos .table-hover > tbody > tr:hover > * {
+    background: rgba(229, 154, 36, 0.08) !important;
+    color: var(--lr-text) !important;
+}
+.pos .table > :not(caption) > * > * {
+    border-bottom-color: var(--lr-line) !important;
+}
+.pos .orders tr.selected > td,
+.pos .orders tr.highlight > td {
+    background: rgba(229, 154, 36, 0.12) !important;
+}
+.pos .orders .badge.bg-danger-subtle,
+.pos .badge.bg-danger-subtle {
+    background: rgba(255, 84, 73, 0.18) !important;
+    border-color: rgba(255, 84, 73, 0.45) !important;
+    color: #ff8b84 !important;
+}
+
+/* --- Fondos claros residuales dentro del POS --- */
+.pos .bg-100,
+.pos .bg-200,
+.pos .bg-light { background: var(--lr-bg) !important; }
+.pos .bg-white { background: var(--lr-surface) !important; }
+
+/* Texto legible en paneles que antes eran claros */
+.pos .bg-100,
+.pos .bg-200,
+.pos .bg-white,
+.pos .ticket-screen { color: var(--lr-text) !important; }
+.pos .ticket-screen .text-muted,
+.pos .orders-screen .text-muted { color: var(--lr-muted) !important; }
+
+/* Encabezados dentro del POS toman el color del tema */
+.pos h1, .pos h2, .pos h3, .pos h4, .pos h5, .pos h6 { color: var(--lr-text) !important; }
+.pos .bg-100 h3, .pos .ticket-screen h3 { color: var(--lr-text) !important; }
+.pos .bg-100 svg, .pos .bg-100 i { color: var(--lr-muted) !important; }

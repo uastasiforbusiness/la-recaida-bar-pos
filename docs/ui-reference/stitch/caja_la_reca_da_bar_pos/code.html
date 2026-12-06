@@ -1,0 +1,643 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caja — La Recaída Bar POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0A0A',
+        'surface': '#121212',
+        'surface-panel': '#111111',
+        'surface-tile': '#161616',
+        'surface-elevated': '#181818',
+        'surface-interactive': '#1E1E1E',
+        'on-surface': '#FAFAFA',
+        'on-surface-muted': '#8E8E93',
+        'primary': '#E59A24',
+        'on-primary': '#120A00',
+        'secondary': '#DFC498',
+        'on-secondary': '#1A140A',
+        'outline': '#2A2A2A',
+        'outline-subtle': '#1C1C1C',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#FF5449',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'panel-slide': '200ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&amp;family=Geist:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased selection:bg-primary/30 selection:text-on-surface">
+
+  <div class="min-h-[1024px] w-full flex bg-background text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Minimal Left Sidebar (76px icon rail, expandable to 210px) -->
+    <aside id="pos-sidebar" aria-label="Módulos del sistema" class="min-h-[1024px] w-[76px] shrink-0 bg-surface border-r border-on-surface/[0.07] flex flex-col justify-between py-4 px-3 transition-[width] duration-panel-slide ease-panel-slide z-20" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top: Logo Badge + Live Dot -->
+      <div class="flex flex-col gap-6">
+        <button id="sidebar-toggle" type="button" aria-label="Expandir menú lateral" aria-expanded="false" class="group flex items-center gap-3 p-1 rounded-md hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback text-left">
+          <div class="relative w-11 h-11 shrink-0 rounded-full overflow-hidden border border-secondary/30 bg-background">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-cXxXjZeuq9IfHRFACYdJMzuNWHimKiVKuJjK0oJh67wkUdFRjAC6tEWPCHVdNtX1JdgPKNjf2bJCL6jtasHQ5MUi5zvTWhFbaaomzt2fm5HYoH8467NpvrwsdifEFWJTmTuGbuoBDGIuaCcD2xfdGoZJUPk6sDtKdlyU7_QJ3QEKQuH3DjtyvMWuZh0Bbo1-JQTtto7mXqfY8q6doiEzwl4wTtfhi2rHWm1WHDPJwpZkwp3hF1jyVcU" alt="La Recaída Bar" class="w-full h-full object-cover scale-105">
+            <span title="Terminal en línea" class="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-success ring-2 ring-surface"></span>
+          </div>
+          <div class="sidebar-label hidden flex-col min-w-0">
+            <span data-design-text-token="label-lg" class="font-headline text-label-lg text-secondary truncate">La Recaída</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Barra POS</span>
+          </div>
+        </button>
+
+        <!-- 7 Core System Modules -->
+        <nav class="flex flex-col gap-1.5" aria-label="Navegación principal">
+          <button type="button" data-module="Mesas" title="Salón y Mesas" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">table_restaurant</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Mesas</span>
+          </button>
+
+          <button type="button" data-module="Comandas" title="Órdenes y Comandas" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Comandas</span>
+          </button>
+
+          <button type="button" data-module="Carta" title="Catálogo y Precios" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">local_bar</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Carta</span>
+          </button>
+
+          <button type="button" data-module="Impresión" title="Impresión y Rutas Barra/Cocina" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">print</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Impresión</span>
+          </button>
+
+          <button type="button" data-module="Caja" aria-current="page" title="Caja y Cobros" class="nav-item relative h-12 px-3 rounded-md flex items-center gap-3 bg-primary/15 text-primary transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-primary" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-[22px] shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">point_of_sale</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Caja</span>
+          </button>
+
+          <button type="button" data-module="Inventario" title="Control de Stock" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Inventario</span>
+          </button>
+
+          <button type="button" data-module="Personal" title="Usuarios y Turnos" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Personal</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom: Operator Pill & Discreet PIN Lock -->
+      <div class="flex flex-col gap-2 pt-4 border-t border-on-surface/[0.07]">
+        <div title="Carlos • Turno Noche" class="flex items-center gap-3 px-2 py-2 rounded-md bg-surface-elevated/85 border border-on-surface/[0.07]">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-secondary/15 text-secondary flex items-center justify-center font-label text-label-md">
+            C
+          </span>
+          <div class="sidebar-label hidden flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Carlos</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Turno Noche</span>
+          </div>
+        </div>
+
+        <button id="pin-lock-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Bloquear terminal con PIN" title="Bloquear PIN" class="h-11 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-md" class="sidebar-label hidden font-label text-label-md">PIN</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px] relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- Minimal Top Bar (52px, hairline bottom border) -->
+      <header class="h-[52px] shrink-0 px-6 border-b border-on-surface/[0.07] bg-background/95 flex items-center justify-between gap-4 z-20">
+        <!-- Left: Register Title & Status Pill -->
+        <div class="flex items-center gap-3 min-w-0 shrink-0">
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface shrink-0">Caja y Cobros</span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-elevated border border-on-surface/[0.07] text-on-surface-muted shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Caja Abierta • Turno Noche</span>
+          </span>
+        </div>
+
+        <!-- Center: Borderless Minimal Search Input -->
+        <div class="flex-1 max-w-sm flex items-center gap-2 px-3 py-1.5 rounded-DEFAULT bg-surface-elevated/60 focus-within:bg-surface-elevated transition-colors duration-tap-feedback">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">search</span>
+          <input id="order-search" type="search" placeholder="Buscar orden o mesa..." aria-label="Buscar orden o mesa" class="w-full bg-transparent border-0 p-0 text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none">
+        </div>
+
+        <!-- Right: Segmented View Control -->
+        <div role="group" aria-label="Vista de caja" class="flex items-center p-1 rounded-DEFAULT bg-surface border border-on-surface/[0.07] shrink-0">
+          <button type="button" data-view="Por Cobrar" aria-pressed="true" class="view-pill px-3 py-1 rounded-sm bg-surface-interactive text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Por Cobrar</span>
+          </button>
+          <button type="button" data-view="Cobradas" aria-pressed="false" class="view-pill px-3 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Cobradas</span>
+          </button>
+          <button type="button" data-view="Corte" aria-pressed="false" class="view-pill px-3 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Corte</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Split Workspace: 64% Orders & Register Summary | 36% Payment Terminal -->
+      <main class="flex-1 flex min-h-0">
+
+        <!-- Left/Center Orders & Shift Totals Area (64% width) -->
+        <section aria-label="Órdenes pendientes y corte de caja" class="w-[64%] relative flex flex-col px-6 pt-5 pb-6 overflow-y-auto">
+
+          <!-- Architectural Center Watermark (5%–7% opacity monochrome emblem) -->
+          <div class="pointer-events-none select-none fixed inset-y-0 left-[76px] right-[36%] flex items-center justify-center z-0 overflow-hidden" aria-hidden="true">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-cXxXjZeuq9IfHRFACYdJMzuNWHimKiVKuJjK0oJh67wkUdFRjAC6tEWPCHVdNtX1JdgPKNjf2bJCL6jtasHQ5MUi5zvTWhFbaaomzt2fm5HYoH8467NpvrwsdifEFWJTmTuGbuoBDGIuaCcD2xfdGoZJUPk6sDtKdlyU7_QJ3QEKQuH3DjtyvMWuZh0Bbo1-JQTtto7mXqfY8q6doiEzwl4wTtfhi2rHWm1WHDPJwpZkwp3hF1jyVcU" alt class="w-[680px] h-[680px] rounded-full object-cover grayscale contrast-125 mix-blend-screen opacity-[0.06]">
+          </div>
+
+          <!-- Compact Shift Register Summary Strip -->
+          <div class="relative z-10 grid grid-cols-3 gap-4 mb-6">
+            <article class="p-4 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Efectivo en caja</span>
+              <span id="shift-cash" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">$4,820.00</span>
+            </article>
+            <article class="p-4 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Cobros con tarjeta</span>
+              <span id="shift-card" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">$6,340.00</span>
+            </article>
+            <article class="p-4 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] flex flex-col gap-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Total turno</span>
+              <span id="shift-total" data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">$12,340.00</span>
+            </article>
+          </div>
+
+          <!-- Section Header -->
+          <div class="relative z-10 flex items-center justify-between pb-3 mb-4 border-b border-on-surface/[0.07]">
+            <h2 id="queue-heading" data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Cuentas por cobrar</h2>
+            <span id="queue-count" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">4 órdenes</span>
+          </div>
+
+          <!-- Airy 2-Column Orders Grid -->
+          <div id="orders-grid" class="relative z-10 grid grid-cols-2 gap-4 items-stretch">
+            <!-- Populated by script -->
+          </div>
+        </section>
+
+        <!-- Right Minimal Payment Processing Terminal (36% width, #111111, hairline left border) -->
+        <aside aria-label="Terminal de cobro" class="w-[36%] bg-surface-panel border-l border-on-surface/[0.07] flex flex-col justify-between z-20">
+
+          <!-- Header -->
+          <div class="px-6 py-4 border-b border-on-surface/[0.07] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h1 id="pay-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">Orden #108</h1>
+              <p id="pay-subtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted truncate">Mesa 04 • Carlos</p>
+            </div>
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="btn-split-pay" class="h-8 px-2.5 rounded-DEFAULT bg-surface-elevated/80 text-on-surface-muted border border-on-surface/[0.07] inline-flex items-center gap-1.5 shrink-0 hover:text-on-surface hover:bg-surface-interactive transition-colors duration-tap-feedback">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">call_split</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Dividir</span>
+            </button>
+          </div>
+
+          <!-- Payment Method & Interactive Keypad -->
+          <div class="flex-1 overflow-y-auto px-6 py-4 flex flex-col gap-5">
+
+            <!-- Payment Method Segmented Control -->
+            <div role="group" aria-label="Método de pago" class="grid grid-cols-3 gap-2 p-1 rounded-DEFAULT bg-surface border border-on-surface/[0.07]">
+              <button type="button" data-method="Efectivo" aria-pressed="true" class="method-pill py-2 rounded-sm bg-surface-interactive text-on-surface font-label text-label-md transition-colors duration-tap-feedback">
+                <span data-design-text-token="label-md">Efectivo</span>
+              </button>
+              <button type="button" data-method="Tarjeta" aria-pressed="false" class="method-pill py-2 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback">
+                <span data-design-text-token="label-md">Tarjeta</span>
+              </button>
+              <button type="button" data-method="Transferencia" aria-pressed="false" class="method-pill py-2 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback">
+                <span data-design-text-token="label-md">SPEI</span>
+              </button>
+            </div>
+
+            <!-- Cash Keypad Area -->
+            <div id="cash-panel" class="flex flex-col gap-3">
+              <!-- Quick Tender Pills -->
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-tender="exact" class="tender-pill py-2 px-2 rounded-DEFAULT bg-surface-elevated border border-on-surface/[0.07] text-on-surface-muted hover:text-on-surface font-mono text-label-sm tabular-nums transition-colors">
+                  <span data-design-text-token="label-sm">Exacto</span>
+                </button>
+                <button type="button" data-tender="1000" class="tender-pill py-2 px-2 rounded-DEFAULT bg-surface-elevated border border-on-surface/[0.07] text-on-surface-muted hover:text-on-surface font-mono text-label-sm tabular-nums transition-colors">
+                  <span data-design-text-token="label-sm">$1,000</span>
+                </button>
+                <button type="button" data-tender="1500" class="tender-pill py-2 px-2 rounded-DEFAULT bg-surface-elevated border border-on-surface/[0.07] text-on-surface-muted hover:text-on-surface font-mono text-label-sm tabular-nums transition-colors">
+                  <span data-design-text-token="label-sm">$1,500</span>
+                </button>
+                <button type="button" data-tender="2000" class="tender-pill py-2 px-2 rounded-DEFAULT bg-surface-elevated border border-on-surface/[0.07] text-on-surface-muted hover:text-on-surface font-mono text-label-sm tabular-nums transition-colors">
+                  <span data-design-text-token="label-sm">$2,000</span>
+                </button>
+              </div>
+
+              <!-- Numeric Keypad -->
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-key="1" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">1</button>
+                <button type="button" data-key="2" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">2</button>
+                <button type="button" data-key="3" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">3</button>
+                <button type="button" data-key="4" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">4</button>
+                <button type="button" data-key="5" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">5</button>
+                <button type="button" data-key="6" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">6</button>
+                <button type="button" data-key="7" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">7</button>
+                <button type="button" data-key="8" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">8</button>
+                <button type="button" data-key="9" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">9</button>
+                <button type="button" data-key="00" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">00</button>
+                <button type="button" data-key="0" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] font-mono text-mono-md text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors">0</button>
+                <button type="button" data-key="back" aria-label="Borrar dígito" class="keypad-btn h-12 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated active:scale-[0.98] transition-colors flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">backspace</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Card / SPEI Panel -->
+            <div id="digital-panel" class="hidden p-5 rounded-md bg-surface-tile/85 border border-on-surface/[0.07] flex flex-col gap-2">
+              <div class="flex items-center gap-2 text-on-surface">
+                <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">contactless</span>
+                <span id="digital-title" data-design-text-token="title-md" class="font-headline text-title-md">Terminal bancaria lista</span>
+              </div>
+              <p id="digital-desc" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">
+                Presenta o inserta la tarjeta en la terminal para procesar el cobro exacto.
+              </p>
+            </div>
+          </div>
+
+          <!-- Bottom Totals & Dual Action Row -->
+          <div class="px-6 pt-4 pb-6 border-t border-on-surface/[0.07] bg-surface-panel flex flex-col gap-4">
+            <div class="flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-3">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Propina</span>
+                <div role="group" aria-label="Selector de propina" class="flex items-center gap-1.5">
+                  <button type="button" data-tip="0" aria-pressed="true" class="tip-pill px-3 py-1 rounded-full bg-surface-interactive text-on-surface border border-on-surface/[0.07] font-label text-label-sm transition-colors">
+                    <span data-design-text-token="label-sm">Sin propina</span>
+                  </button>
+                  <button type="button" data-tip="0.10" aria-pressed="false" class="tip-pill px-3 py-1 rounded-full bg-transparent text-on-surface-muted border border-on-surface/[0.07] hover:text-on-surface font-label text-label-sm transition-colors">
+                    <span data-design-text-token="label-sm">10%</span>
+                  </button>
+                  <button type="button" data-tip="0.15" aria-pressed="false" class="tip-pill px-3 py-1 rounded-full bg-transparent text-on-surface-muted border border-on-surface/[0.07] hover:text-on-surface font-label text-label-sm transition-colors">
+                    <span data-design-text-token="label-sm">15%</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="tender-row" class="flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Recibido</span>
+                <span id="tender-amount" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">$1,000.00</span>
+              </div>
+
+              <div id="change-row" class="flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Cambio</span>
+                <span id="change-amount" data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">$131.00</span>
+              </div>
+
+              <div class="pt-3 border-t border-on-surface/[0.07] flex items-baseline justify-between">
+                <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Total a cobrar</span>
+                <span id="pay-total" data-design-text-token="mono-lg" class="font-mono text-mono-lg text-secondary tabular-nums">$869.00</span>
+              </div>
+            </div>
+
+            <!-- Bottom Dual Action Row (Clean 56px buttons) -->
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btn-print-receipt" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-14 px-4 rounded-md bg-surface-interactive text-on-surface border border-on-surface/[0.07] inline-flex items-center justify-center gap-2 transition-colors duration-tap-feedback ease-tap-feedback hover:bg-surface-elevated active:scale-[0.99]">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Imprimir Ticket</span>
+              </button>
+
+              <button id="btn-confirm-pay" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-14 px-4 rounded-md bg-primary text-on-primary inline-flex items-center justify-center gap-2 transition-colors duration-tap-feedback ease-tap-feedback hover:opacity-90 active:scale-[0.99]">
+                <span id="confirm-pay-label" data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Cobrar $869</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Discreet Live Feedback Toast -->
+  <div id="pos-toast" role="status" aria-live="polite" class="hidden pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-surface-elevated border border-on-surface/[0.12] text-on-surface font-label text-label-md z-50"></div>
+
+  <script>
+    (function () {
+      const ORDERS = [
+        { id: '#108', table: 'Mesa 04', zone: 'Salón Principal', waiter: 'Carlos', subtotal: 869, itemsCount: 4, elapsed: '42m', status: 'Por Cobrar', method: null },
+        { id: '#102', table: 'Mesa 03', zone: 'Salón Principal', waiter: 'Andrea', subtotal: 1240, itemsCount: 5, elapsed: '1h 15m', status: 'Por Cobrar', method: null },
+        { id: '#101', table: 'Mesa 09', zone: 'Terraza', waiter: 'Luis', subtotal: 915, itemsCount: 5, elapsed: '1h 32m', status: 'Por Cobrar', method: null },
+        { id: '#107', table: 'Barra 01', zone: 'Barra', waiter: 'Carlos', subtotal: 220, itemsCount: 2, elapsed: '34m', status: 'Por Cobrar', method: null },
+        { id: '#100', table: 'Mesa 02', zone: 'Salón Principal', waiter: 'Andrea', subtotal: 640, itemsCount: 3, elapsed: 'Pagada 15:10', status: 'Cobradas', method: 'Tarjeta' },
+        { id: '#099', table: 'Mesa 08', zone: 'Terraza', waiter: 'Luis', subtotal: 540, itemsCount: 3, elapsed: 'Pagada 14:48', status: 'Cobradas', method: 'Efectivo' }
+      ];
+
+      let selectedOrderId = '#108';
+      let activeView = 'Por Cobrar';
+      let searchQuery = '';
+      let paymentMethod = 'Efectivo';
+      let tipRate = 0;
+      let cashInput = '1000';
+
+      const ordersGrid = document.getElementById('orders-grid');
+      const queueHeading = document.getElementById('queue-heading');
+      const queueCount = document.getElementById('queue-count');
+      const searchInput = document.getElementById('order-search');
+      const toastEl = document.getElementById('pos-toast');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 2000);
+      }
+
+      function formatMXN(amount, decimals = true) {
+        return '$' + amount.toLocaleString('es-MX', {
+          minimumFractionDigits: decimals ? 2 : 0,
+          maximumFractionDigits: decimals ? 2 : 0
+        });
+      }
+
+      function renderOrders() {
+        const q = searchQuery.trim().toLowerCase();
+        const viewFilter = activeView === 'Cobradas' ? 'Cobradas' : 'Por Cobrar';
+        const filtered = ORDERS.filter(o => {
+          const matchStatus = o.status === viewFilter;
+          const matchQuery = !q || o.id.toLowerCase().includes(q) || o.table.toLowerCase().includes(q) || o.waiter.toLowerCase().includes(q);
+          return matchStatus && matchQuery;
+        });
+
+        queueHeading.textContent = activeView === 'Cobradas' ? 'Órdenes cobradas' : activeView === 'Corte' ? 'Corte de caja parcial' : 'Cuentas por cobrar';
+        queueCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'orden' : 'órdenes'}`;
+
+        ordersGrid.innerHTML = '';
+        filtered.forEach(o => {
+          const isSelected = o.id === selectedOrderId;
+          const card = document.createElement('div');
+          card.setAttribute('role', 'button');
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('data-component-id', 'card-interactive-2');
+          card.setAttribute('data-component-type', 'card');
+          card.setAttribute('data-component-variant', 'interactive');
+
+          const borderClass = isSelected
+            ? 'border-primary ring-1 ring-primary/40 bg-surface-tile/85'
+            : 'border-on-surface/[0.07] bg-surface-tile/85 hover:bg-surface-elevated hover:border-on-surface/[0.14]';
+
+          card.className = `min-h-[120px] p-5 rounded-md border flex flex-col justify-between gap-4 cursor-pointer select-none transition-colors duration-tap-feedback ease-tap-feedback active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${borderClass}`;
+
+          card.innerHTML = `
+            <header class="flex items-center justify-between gap-2 min-w-0">
+              <div class="flex items-baseline gap-2 min-w-0">
+                <h3 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface truncate">${o.table}</h3>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted shrink-0">${o.id}</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted shrink-0">${o.method || o.zone}</span>
+            </header>
+            <div class="flex items-baseline justify-between gap-2 min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums shrink-0">${formatMXN(o.subtotal, false)}</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted truncate tabular-nums">${o.itemsCount} arts • ${o.elapsed}</span>
+            </div>
+          `;
+
+          const selectHandler = () => {
+            selectedOrderId = o.id;
+            const total = Math.round(o.subtotal * (1 + tipRate));
+            cashInput = String(Math.ceil(total / 100) * 100);
+            renderOrders();
+            renderTerminal();
+          };
+          card.addEventListener('click', selectHandler);
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectHandler();
+            }
+          });
+          ordersGrid.appendChild(card);
+        });
+      }
+
+      function renderTerminal() {
+        const o = ORDERS.find(x => x.id === selectedOrderId) || ORDERS[0];
+        document.getElementById('pay-title').textContent = `Orden ${o.id}`;
+        document.getElementById('pay-subtitle').textContent = `${o.table} • ${o.waiter}`;
+
+        const total = Math.round(o.subtotal * (1 + tipRate));
+        document.getElementById('pay-total').textContent = formatMXN(total, true);
+        document.getElementById('confirm-pay-label').textContent = `Cobrar ${formatMXN(total, false)}`;
+
+        const cashPanel = document.getElementById('cash-panel');
+        const digitalPanel = document.getElementById('digital-panel');
+        const tenderRow = document.getElementById('tender-row');
+        const changeRow = document.getElementById('change-row');
+
+        if (paymentMethod === 'Efectivo') {
+          cashPanel.classList.remove('hidden');
+          digitalPanel.classList.add('hidden');
+          tenderRow.classList.remove('hidden');
+          changeRow.classList.remove('hidden');
+
+          const tendered = Number(cashInput || 0);
+          const change = Math.max(0, tendered - total);
+          document.getElementById('tender-amount').textContent = formatMXN(tendered, true);
+          document.getElementById('change-amount').textContent = formatMXN(change, true);
+        } else {
+          cashPanel.classList.add('hidden');
+          digitalPanel.classList.remove('hidden');
+          tenderRow.classList.add('hidden');
+          changeRow.classList.add('hidden');
+
+          document.getElementById('digital-title').textContent = paymentMethod === 'Tarjeta' ? 'Terminal bancaria lista' : 'Transferencia SPEI';
+          document.getElementById('digital-desc').textContent = paymentMethod === 'Tarjeta'
+            ? 'Presenta o inserta la tarjeta en la terminal para procesar el cobro exacto.'
+            : 'Verifica la referencia bancaria en caja antes de confirmar el pago.';
+        }
+      }
+
+      document.querySelectorAll('.method-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          paymentMethod = pill.dataset.method;
+          document.querySelectorAll('.method-pill').forEach(p => {
+            const active = p === pill;
+            p.setAttribute('aria-pressed', active ? 'true' : 'false');
+            p.classList.toggle('bg-surface-interactive', active);
+            p.classList.toggle('text-on-surface', active);
+            p.classList.toggle('text-on-surface-muted', !active);
+          });
+          renderTerminal();
+        });
+      });
+
+      document.querySelectorAll('.tender-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          const o = ORDERS.find(x => x.id === selectedOrderId) || ORDERS[0];
+          const total = Math.round(o.subtotal * (1 + tipRate));
+          cashInput = pill.dataset.tender === 'exact' ? String(total) : pill.dataset.tender;
+          renderTerminal();
+        });
+      });
+
+      document.querySelectorAll('.keypad-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.key;
+          if (k === 'back') {
+            cashInput = cashInput.slice(0, -1) || '0';
+          } else {
+            cashInput = cashInput === '0' ? (k === '00' ? '0' : k) : cashInput + k;
+            if (cashInput.length > 6) cashInput = cashInput.slice(0, 6);
+          }
+          renderTerminal();
+        });
+      });
+
+      document.querySelectorAll('.tip-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          tipRate = Number(pill.dataset.tip);
+          document.querySelectorAll('.tip-pill').forEach(p => {
+            const active = p === pill;
+            p.setAttribute('aria-pressed', active ? 'true' : 'false');
+            p.classList.toggle('bg-surface-interactive', active);
+            p.classList.toggle('text-on-surface', active);
+            p.classList.toggle('bg-transparent', !active);
+            p.classList.toggle('text-on-surface-muted', !active);
+          });
+          renderTerminal();
+        });
+      });
+
+      document.querySelectorAll('.view-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          activeView = pill.dataset.view;
+          document.querySelectorAll('.view-pill').forEach(p => {
+            const active = p === pill;
+            p.setAttribute('aria-pressed', active ? 'true' : 'false');
+            p.classList.toggle('bg-surface-interactive', active);
+            p.classList.toggle('text-on-surface', active);
+            p.classList.toggle('text-on-surface-muted', !active);
+          });
+          renderOrders();
+        });
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderOrders();
+      });
+
+      // Sidebar expand/collapse
+      const sidebar = document.getElementById('pos-sidebar');
+      const sidebarToggle = document.getElementById('sidebar-toggle');
+      const sidebarLabels = document.querySelectorAll('.sidebar-label');
+      let sidebarExpanded = false;
+
+      sidebarToggle.addEventListener('click', () => {
+        sidebarExpanded = !sidebarExpanded;
+        sidebar.classList.toggle('w-[76px]', !sidebarExpanded);
+        sidebar.classList.toggle('w-[210px]', sidebarExpanded);
+        sidebarToggle.setAttribute('aria-expanded', sidebarExpanded ? 'true' : 'false');
+        sidebarLabels.forEach(el => {
+          el.classList.toggle('hidden', !sidebarExpanded);
+          if (el.tagName === 'DIV') el.classList.toggle('flex', sidebarExpanded);
+        });
+      });
+
+      document.getElementById('btn-print-receipt').addEventListener('click', () => {
+        showToast(`Ticket ${selectedOrderId} enviado a impresora`);
+      });
+
+      document.getElementById('btn-confirm-pay').addEventListener('click', () => {
+        const o = ORDERS.find(x => x.id === selectedOrderId);
+        if (!o) return;
+        o.status = 'Cobradas';
+        o.method = paymentMethod;
+        o.elapsed = 'Pagada ahora';
+        showToast(`Cobro confirmado • Orden ${o.id} (${paymentMethod})`);
+        const nextPending = ORDERS.find(x => x.status === 'Por Cobrar');
+        if (nextPending) selectedOrderId = nextPending.id;
+        renderOrders();
+        renderTerminal();
+      });
+
+      renderOrders();
+      renderTerminal();
+    })();
+  </script>
+
+
+</body></html>

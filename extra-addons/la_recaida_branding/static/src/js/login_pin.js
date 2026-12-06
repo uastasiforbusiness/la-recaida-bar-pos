@@ -29,11 +29,16 @@ function buildSubmitButton(env) {
 }
 
 function injectButton(env) {
-    const bar = document.querySelector(".pos .login-overlay .screen-login > .d-flex");
-    if (!bar || bar.querySelector(".lr-pin-submit")) {
+    if (!env.pos.login) {
         return;
     }
-    bar.appendChild(buildSubmitButton(env));
+    const bars = document.querySelectorAll(".pos .login-overlay .screen-login > .d-flex");
+    for (const bar of bars) {
+        if (!bar.querySelector("input.form-control") || bar.querySelector(".lr-pin-submit")) {
+            continue;
+        }
+        bar.appendChild(buildSubmitButton(env));
+    }
 }
 
 patch(LoginScreen.prototype, {

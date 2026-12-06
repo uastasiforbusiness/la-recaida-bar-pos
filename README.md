@@ -96,6 +96,22 @@ La contrasena maestra para crear/borrar bases esta en `.env`
 (`ODOO_MASTER_PASSWORD`). No es la contrasena del usuario `admin`, que ya
 fue cambiada por defecto y debe mantenerse fuera del repositorio.
 
+## Interfaz (Fase UI)
+
+- Referencias de diseno: `docs/ui-reference/` (login, PIN) y
+  `docs/ui-reference/stitch/` (design system completo: mesas, carta,
+  comandas, caja, inventario, personal, impresion).
+- Paleta: fondo `#0A0A0A`, superficies `#121212/#161616/#1E1E1E`,
+  ambar `#E59A24` (acciones), arena `#DFC498` (precios), lineas
+  `rgba(255,255,255,0.07)`, texto `#FAFAFA` / `#8E8E93`.
+- Implementado en `la_recaida_branding`:
+  - `static/src/css/login.css` — login web oscuro.
+  - `static/src/css/branding.css` — POS completo (barra, mesas, carta,
+    orden, cobro, ordenes, dialogos) + pantalla de NIP.
+  - `static/src/js/login_pin.js` — boton tactil de desbloqueo por NIP.
+- Tras cambiar CSS/JS hay que regenerar assets, p. ej.:
+  `docker exec uastasi-odoo20-db psql -U odoo -d odoo_pos -c "DELETE FROM ir_attachment WHERE name LIKE '%_assets_pos%';" && docker compose restart odoo`
+
 ## Crear otra base de datos e instalar el POS
 
 1. Abre <http://localhost:8069/web/database/manager>.

@@ -1,0 +1,653 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mesas — La Recaída Bar POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0A0A',
+        'surface': '#121212',
+        'surface-panel': '#111111',
+        'surface-tile': '#161616',
+        'surface-elevated': '#181818',
+        'surface-interactive': '#1E1E1E',
+        'on-surface': '#FAFAFA',
+        'on-surface-muted': '#8E8E93',
+        'primary': '#E59A24',
+        'on-primary': '#120A00',
+        'secondary': '#DFC498',
+        'on-secondary': '#1A140A',
+        'outline': '#2A2A2A',
+        'outline-subtle': '#1C1C1C',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#FF5449',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'panel-slide': '200ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&amp;family=Geist:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased selection:bg-primary/30 selection:text-on-surface">
+
+  <div class="min-h-[1024px] w-full flex bg-background text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Minimal Left Sidebar (76px icon rail, expandable to 210px) -->
+    <aside id="pos-sidebar" aria-label="Módulos del sistema" class="min-h-[1024px] w-[76px] shrink-0 bg-surface border-r border-on-surface/[0.07] flex flex-col justify-between py-4 px-3 transition-[width] duration-panel-slide ease-panel-slide z-20" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top: Logo Badge + Live Dot -->
+      <div class="flex flex-col gap-6">
+        <button id="sidebar-toggle" type="button" aria-label="Expandir menú lateral" aria-expanded="false" class="group flex items-center gap-3 p-1 rounded-md hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback text-left">
+          <div class="relative w-11 h-11 shrink-0 rounded-full overflow-hidden border border-secondary/30 bg-background">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-cXxXjZeuq9IfHRFACYdJMzuNWHimKiVKuJjK0oJh67wkUdFRjAC6tEWPCHVdNtX1JdgPKNjf2bJCL6jtasHQ5MUi5zvTWhFbaaomzt2fm5HYoH8467NpvrwsdifEFWJTmTuGbuoBDGIuaCcD2xfdGoZJUPk6sDtKdlyU7_QJ3QEKQuH3DjtyvMWuZh0Bbo1-JQTtto7mXqfY8q6doiEzwl4wTtfhi2rHWm1WHDPJwpZkwp3hF1jyVcU" alt="La Recaída Bar" class="w-full h-full object-cover scale-105">
+            <span title="Terminal en línea" class="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-success ring-2 ring-surface"></span>
+          </div>
+          <div class="sidebar-label hidden flex-col min-w-0">
+            <span data-design-text-token="label-lg" class="font-headline text-label-lg text-secondary truncate">La Recaída</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Barra POS</span>
+          </div>
+        </button>
+
+        <!-- 7 Core System Modules -->
+        <nav class="flex flex-col gap-1.5" aria-label="Navegación principal">
+          <button type="button" data-module="Mesas" aria-current="page" title="Salón y Mesas" class="nav-item relative h-12 px-3 rounded-md flex items-center gap-3 bg-primary/15 text-primary transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-primary" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-[22px] shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">table_restaurant</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Mesas</span>
+          </button>
+
+          <button type="button" data-module="Comandas" title="Órdenes y Comandas" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Comandas</span>
+          </button>
+
+          <button type="button" data-module="Carta" title="Catálogo y Precios" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">local_bar</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Carta</span>
+          </button>
+
+          <button type="button" data-module="Impresión" title="Impresión y Rutas Barra/Cocina" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">print</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Impresión</span>
+          </button>
+
+          <button type="button" data-module="Caja" title="Caja y Cobros" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">point_of_sale</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Caja</span>
+          </button>
+
+          <button type="button" data-module="Inventario" title="Control de Stock" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Inventario</span>
+          </button>
+
+          <button type="button" data-module="Personal" title="Usuarios y Turnos" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Personal</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom: Operator Pill & Discreet PIN Lock -->
+      <div class="flex flex-col gap-2 pt-4 border-t border-on-surface/[0.07]">
+        <div title="Carlos • Turno Noche" class="flex items-center gap-3 px-2 py-2 rounded-md bg-surface-elevated/85 border border-on-surface/[0.07]">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-secondary/15 text-secondary flex items-center justify-center font-label text-label-md">
+            C
+          </span>
+          <div class="sidebar-label hidden flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Carlos</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Turno Noche</span>
+          </div>
+        </div>
+
+        <button id="pin-lock-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Bloquear terminal con PIN" title="Bloquear PIN" class="h-11 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-md" class="sidebar-label hidden font-label text-label-md">PIN</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px] relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- Minimal Top Bar (52px, hairline bottom border) -->
+      <header class="h-[52px] shrink-0 px-6 border-b border-on-surface/[0.07] bg-background/95 flex items-center justify-between gap-4 z-20">
+        <!-- Left: Area & Occupancy Pill -->
+        <div class="flex items-center gap-3 min-w-0 shrink-0">
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface shrink-0">Salón y Mesas</span>
+          <span id="occupancy-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-elevated border border-on-surface/[0.07] text-on-surface-muted shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">8 de 12 ocupadas</span>
+          </span>
+        </div>
+
+        <!-- Center: Borderless Minimal Search Input -->
+        <div class="flex-1 max-w-sm flex items-center gap-2 px-3 py-1.5 rounded-DEFAULT bg-surface-elevated/60 focus-within:bg-surface-elevated transition-colors duration-tap-feedback">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">search</span>
+          <input id="table-search" type="search" placeholder="Buscar mesa o mesero..." aria-label="Buscar mesa o mesero" class="w-full bg-transparent border-0 p-0 text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none">
+        </div>
+
+        <!-- Right: Segmented Zone Control -->
+        <div role="group" aria-label="Zona del salón" class="flex items-center p-1 rounded-DEFAULT bg-surface border border-on-surface/[0.07] shrink-0">
+          <button type="button" data-zone="Todas" aria-pressed="true" class="zone-pill px-3 py-1 rounded-sm bg-surface-interactive text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Todas</span>
+          </button>
+          <button type="button" data-zone="Salón Principal" aria-pressed="false" class="zone-pill px-3 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Salón</span>
+          </button>
+          <button type="button" data-zone="Terraza" aria-pressed="false" class="zone-pill px-3 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Terraza</span>
+          </button>
+          <button type="button" data-zone="Barra" aria-pressed="false" class="zone-pill px-3 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Barra</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Split Workspace: 64% Floor Plan | 36% Table Status Panel -->
+      <main class="flex-1 flex min-h-0">
+
+        <!-- Left/Center Floor Plan Area (64% width) -->
+        <section aria-label="Plano de mesas" class="w-[64%] relative flex flex-col px-6 pt-5 pb-6 overflow-y-auto">
+
+          <!-- Architectural Center Watermark (5%–7% opacity monochrome emblem) -->
+          <div class="pointer-events-none select-none fixed inset-y-0 left-[76px] right-[36%] flex items-center justify-center z-0 overflow-hidden" aria-hidden="true">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-cXxXjZeuq9IfHRFACYdJMzuNWHimKiVKuJjK0oJh67wkUdFRjAC6tEWPCHVdNtX1JdgPKNjf2bJCL6jtasHQ5MUi5zvTWhFbaaomzt2fm5HYoH8467NpvrwsdifEFWJTmTuGbuoBDGIuaCcD2xfdGoZJUPk6sDtKdlyU7_QJ3QEKQuH3DjtyvMWuZh0Bbo1-JQTtto7mXqfY8q6doiEzwl4wTtfhi2rHWm1WHDPJwpZkwp3hF1jyVcU" alt class="w-[680px] h-[680px] rounded-full object-cover grayscale contrast-125 mix-blend-screen opacity-[0.06]">
+          </div>
+
+          <!-- Minimal Status Filter Tabs -->
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="relative z-10 mb-6">
+            <div role="tablist" aria-label="Estado de mesas" class="flex items-center gap-7 border-b border-on-surface/[0.07]">
+              <button role="tab" data-status="Todas" aria-selected="true" class="status-tab pb-3 border-b-2 border-primary text-on-surface transition-colors duration-tap-feedback ease-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Todas (12)</span>
+              </button>
+              <button role="tab" data-status="Disponible" aria-selected="false" class="status-tab pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-tap-feedback ease-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Disponibles (4)</span>
+              </button>
+              <button role="tab" data-status="Ocupada" aria-selected="false" class="status-tab pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-tap-feedback ease-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Ocupadas (6)</span>
+              </button>
+              <button role="tab" data-status="Por Cobrar" aria-selected="false" class="status-tab pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-tap-feedback ease-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">Por Cobrar (2)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Airy 3-Column Floor Plan Grid -->
+          <div id="table-grid" class="relative z-10 grid grid-cols-3 gap-4 items-stretch">
+            <!-- Populated by script -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-tables" class="hidden relative z-10 flex-1 flex flex-col items-center justify-center py-16 text-center">
+            <span class="material-symbols-outlined text-[32px] text-on-surface-muted mb-2" aria-hidden="true">table_restaurant</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Sin mesas que coincidan con el filtro.</p>
+          </div>
+        </section>
+
+        <!-- Right Minimal Table Status & Quick Actions Panel (36% width, #111111, hairline left border) -->
+        <aside aria-label="Detalle de mesa" class="w-[36%] bg-surface-panel border-l border-on-surface/[0.07] flex flex-col justify-between z-20">
+
+          <!-- Selected Table Header -->
+          <div class="px-6 py-4 border-b border-on-surface/[0.07] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <h1 id="detail-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">Mesa 04</h1>
+              <p id="detail-zone" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted truncate">Salón Principal</p>
+            </div>
+            <span id="detail-status-pill" class="px-3 py-1 rounded-full bg-primary/15 text-primary font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">Ocupada</span>
+            </span>
+          </div>
+
+          <!-- Table Metadata & Current Order Preview -->
+          <div class="flex-1 overflow-y-auto px-6 divide-y divide-on-surface/[0.07]">
+            <!-- Guests Stepper -->
+            <div class="py-4 flex items-center justify-between gap-3">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Comensales</span>
+              <div class="flex items-center rounded-DEFAULT bg-surface-elevated border border-on-surface/[0.07]">
+                <button id="guest-dec" type="button" aria-label="Disminuir comensales" class="w-8 h-8 flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+                </button>
+                <span id="detail-guests" data-design-text-token="mono-sm" class="w-10 text-center font-mono text-mono-sm text-on-surface tabular-nums">4</span>
+                <button id="guest-inc" type="button" aria-label="Aumentar comensales" class="w-8 h-8 flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Assigned Waiter & Time -->
+            <div class="py-4 flex items-center justify-between gap-3">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Mesero</span>
+              <span id="detail-waiter" data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Carlos • Turno Noche</span>
+            </div>
+
+            <div class="py-4 flex items-center justify-between gap-3">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Orden activa</span>
+              <span id="detail-order-meta" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">Orden #108 • 42m</span>
+            </div>
+
+            <!-- Active Items Preview -->
+            <div class="py-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Consumo actual</span>
+                <span id="detail-total" data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">$869.00</span>
+              </div>
+              <div id="detail-items" class="flex flex-col gap-2 pt-1">
+                <!-- Populated by script -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Switcher & Bottom Dual Action Row -->
+          <div class="px-6 pt-4 pb-6 border-t border-on-surface/[0.07] bg-surface-panel flex flex-col gap-5">
+            <div class="flex items-center justify-between gap-2">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Estado</span>
+              <div role="group" aria-label="Cambiar estado de mesa" class="flex items-center gap-1.5">
+                <button type="button" data-set-status="Disponible" class="detail-status-btn px-3 py-1 rounded-full bg-transparent text-on-surface-muted border border-on-surface/[0.07] hover:text-on-surface font-label text-label-sm transition-colors duration-tap-feedback">
+                  <span data-design-text-token="label-sm">Disponible</span>
+                </button>
+                <button type="button" data-set-status="Ocupada" class="detail-status-btn px-3 py-1 rounded-full bg-surface-interactive text-on-surface border border-on-surface/[0.07] font-label text-label-sm transition-colors duration-tap-feedback">
+                  <span data-design-text-token="label-sm">Ocupada</span>
+                </button>
+                <button type="button" data-set-status="Por Cobrar" class="detail-status-btn px-3 py-1 rounded-full bg-transparent text-on-surface-muted border border-on-surface/[0.07] hover:text-on-surface font-label text-label-sm transition-colors duration-tap-feedback">
+                  <span data-design-text-token="label-sm">Por Cobrar</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bottom Dual Action Row (Clean 56px buttons) -->
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btn-secondary-table" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-14 px-4 rounded-md bg-surface-interactive text-on-surface border border-on-surface/[0.07] inline-flex items-center justify-center gap-2 transition-colors duration-tap-feedback ease-tap-feedback hover:bg-surface-elevated active:scale-[0.99]">
+                <span id="secondary-btn-label" data-design-text-token="label-lg" class="font-label text-label-lg">Cambiar Mesa</span>
+              </button>
+
+              <button id="btn-primary-table" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-14 px-4 rounded-md bg-primary text-on-primary inline-flex items-center justify-center gap-2 transition-colors duration-tap-feedback ease-tap-feedback hover:opacity-90 active:scale-[0.99]">
+                <span id="primary-btn-label" data-design-text-token="label-lg" class="font-label text-label-lg">Abrir Comanda</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Discreet Live Feedback Toast -->
+  <div id="pos-toast" role="status" aria-live="polite" class="hidden pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-surface-elevated border border-on-surface/[0.12] text-on-surface font-label text-label-md z-50"></div>
+
+  <script>
+    (function () {
+      const TABLES = [
+        { id: 'M01', name: 'Mesa 01', zone: 'Salón Principal', capacity: 4, guests: 2, status: 'Ocupada', orderId: '#104', elapsed: '28m', waiter: 'Carlos', total: 360, items: ['2× Cantarito 1L'] },
+        { id: 'M02', name: 'Mesa 02', zone: 'Salón Principal', capacity: 4, guests: 0, status: 'Disponible', orderId: '—', elapsed: '—', waiter: 'Sin asignar', total: 0, items: [] },
+        { id: 'M03', name: 'Mesa 03', zone: 'Salón Principal', capacity: 6, guests: 5, status: 'Por Cobrar', orderId: '#102', elapsed: '1h 15m', waiter: 'Andrea', total: 1240, items: ['2× Cubeta 12 medias', '2× Cantarito 1L', '1× Chicharrón Preparado'] },
+        { id: 'M04', name: 'Mesa 04', zone: 'Salón Principal', capacity: 4, guests: 4, status: 'Ocupada', orderId: '#108', elapsed: '42m', waiter: 'Carlos', total: 869, items: ['2× Cantarito 1L', '1× Cubeta 12 medias', '1× Michelada 1 litro'] },
+        { id: 'M05', name: 'Mesa 05', zone: 'Salón Principal', capacity: 4, guests: 0, status: 'Disponible', orderId: '—', elapsed: '—', waiter: 'Sin asignar', total: 0, items: [] },
+        { id: 'M06', name: 'Mesa 06', zone: 'Salón Principal', capacity: 8, guests: 6, status: 'Ocupada', orderId: '#109', elapsed: '19m', waiter: 'Andrea', total: 758, items: ['1× Cubeta 12 medias', '1× Cubeta 5 medias', '2× Chelada litro'] },
+        { id: 'M07', name: 'Mesa 07', zone: 'Terraza', capacity: 4, guests: 4, status: 'Ocupada', orderId: '#105', elapsed: '51m', waiter: 'Luis', total: 540, items: ['3× Paloma 1L'] },
+        { id: 'M08', name: 'Mesa 08', zone: 'Terraza', capacity: 4, guests: 0, status: 'Disponible', orderId: '—', elapsed: '—', waiter: 'Sin asignar', total: 0, items: [] },
+        { id: 'M09', name: 'Mesa 09', zone: 'Terraza', capacity: 6, guests: 4, status: 'Por Cobrar', orderId: '#101', elapsed: '1h 32m', waiter: 'Luis', total: 915, items: ['1× Cubeta 12 medias', '2× Mojito 1L', '2× Papas Preparadas'] },
+        { id: 'M10', name: 'Mesa 10', zone: 'Terraza', capacity: 2, guests: 2, status: 'Ocupada', orderId: '#110', elapsed: '12m', waiter: 'Carlos', total: 190, items: ['2× Cantarito ½L'] },
+        { id: 'B01', name: 'Barra 01', zone: 'Barra', capacity: 2, guests: 2, status: 'Ocupada', orderId: '#107', elapsed: '34m', waiter: 'Carlos', total: 220, items: ['2× Michelada 1 litro'] },
+        { id: 'B02', name: 'Barra 02', zone: 'Barra', capacity: 2, guests: 0, status: 'Disponible', orderId: '—', elapsed: '—', waiter: 'Sin asignar', total: 0, items: [] }
+      ];
+
+      let selectedId = 'M04';
+      let activeZone = 'Todas';
+      let activeStatus = 'Todas';
+      let searchQuery = '';
+
+      const tableGrid = document.getElementById('table-grid');
+      const emptyTables = document.getElementById('empty-tables');
+      const occupancyPill = document.getElementById('occupancy-pill');
+      const searchInput = document.getElementById('table-search');
+      const toastEl = document.getElementById('pos-toast');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 2000);
+      }
+
+      function formatMXN(amount, decimals = true) {
+        return '$' + amount.toLocaleString('es-MX', {
+          minimumFractionDigits: decimals ? 2 : 0,
+          maximumFractionDigits: decimals ? 2 : 0
+        });
+      }
+
+      function updateStatusCounts() {
+        const occupiedCount = TABLES.filter(t => t.status !== 'Disponible').length;
+        occupancyPill.querySelector('span:last-child').textContent = `${occupiedCount} de ${TABLES.length} ocupadas`;
+
+        const counts = {
+          'Todas': TABLES.length,
+          'Disponible': TABLES.filter(t => t.status === 'Disponible').length,
+          'Ocupada': TABLES.filter(t => t.status === 'Ocupada').length,
+          'Por Cobrar': TABLES.filter(t => t.status === 'Por Cobrar').length
+        };
+        document.querySelectorAll('.status-tab').forEach(tab => {
+          const st = tab.dataset.status;
+          const labelMap = {
+            'Todas': `Todas (${counts['Todas']})`,
+            'Disponible': `Disponibles (${counts['Disponible']})`,
+            'Ocupada': `Ocupadas (${counts['Ocupada']})`,
+            'Por Cobrar': `Por Cobrar (${counts['Por Cobrar']})`
+          };
+          tab.querySelector('span').textContent = labelMap[st];
+        });
+      }
+
+      function renderTables() {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = TABLES.filter(t => {
+          const matchZone = activeZone === 'Todas' || t.zone === activeZone;
+          const matchStatus = activeStatus === 'Todas' || t.status === activeStatus;
+          const matchQuery = !q || t.name.toLowerCase().includes(q) || t.waiter.toLowerCase().includes(q);
+          return matchZone && matchStatus && matchQuery;
+        });
+
+        tableGrid.innerHTML = '';
+        if (filtered.length === 0) {
+          emptyTables.classList.remove('hidden');
+          return;
+        }
+        emptyTables.classList.add('hidden');
+
+        filtered.forEach(t => {
+          const isSelected = t.id === selectedId;
+          const card = document.createElement('div');
+          card.setAttribute('role', 'button');
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('data-component-id', 'card-interactive-2');
+          card.setAttribute('data-component-type', 'card');
+          card.setAttribute('data-component-variant', 'interactive');
+
+          const borderClass = isSelected
+            ? 'border-primary ring-1 ring-primary/40 bg-surface-tile/85'
+            : t.status === 'Por Cobrar'
+              ? 'border-primary/40 bg-surface-tile/85 hover:bg-surface-elevated'
+              : 'border-on-surface/[0.07] bg-surface-tile/85 hover:bg-surface-elevated hover:border-on-surface/[0.14]';
+
+          card.className = `min-h-[132px] p-5 rounded-md border flex flex-col justify-between gap-4 cursor-pointer select-none transition-colors duration-tap-feedback ease-tap-feedback active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${borderClass}`;
+
+          const dotColor = t.status === 'Disponible'
+            ? 'bg-on-surface-muted/50'
+            : t.status === 'Por Cobrar'
+              ? 'bg-primary'
+              : 'bg-secondary';
+
+          const statusTextColor = t.status === 'Por Cobrar'
+            ? 'text-primary'
+            : t.status === 'Ocupada'
+              ? 'text-on-surface'
+              : 'text-on-surface-muted';
+
+          card.innerHTML = `
+            <header class="flex items-center justify-between gap-2 min-w-0">
+              <h3 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface truncate">${t.name}</h3>
+              <span class="inline-flex items-center gap-1.5 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full ${dotColor}" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm ${statusTextColor}">${t.status}</span>
+              </span>
+            </header>
+            <div class="flex items-baseline justify-between gap-2 min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md ${t.total > 0 ? 'text-secondary' : 'text-on-surface-muted'} tabular-nums shrink-0">
+                ${t.total > 0 ? formatMXN(t.total, false) : 'Libre'}
+              </span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted truncate tabular-nums">
+                ${t.status === 'Disponible' ? `Cap. ${t.capacity}p` : `${t.guests}p • ${t.elapsed}`}
+              </span>
+            </div>
+          `;
+
+          const selectHandler = () => {
+            selectedId = t.id;
+            renderTables();
+            renderDetail();
+          };
+          card.addEventListener('click', selectHandler);
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectHandler();
+            }
+          });
+          tableGrid.appendChild(card);
+        });
+      }
+
+      function renderDetail() {
+        const t = TABLES.find(x => x.id === selectedId) || TABLES[0];
+        document.getElementById('detail-title').textContent = t.name;
+        document.getElementById('detail-zone').textContent = t.zone;
+        document.getElementById('detail-guests').textContent = t.guests;
+        document.getElementById('detail-waiter').textContent = t.waiter === 'Sin asignar' ? 'Sin asignar' : `${t.waiter} • Turno Noche`;
+        document.getElementById('detail-order-meta').textContent = t.orderId === '—' ? 'Sin orden activa' : `Orden ${t.orderId} • ${t.elapsed}`;
+        document.getElementById('detail-total').textContent = formatMXN(t.total, true);
+
+        const pill = document.getElementById('detail-status-pill');
+        pill.querySelector('span').textContent = t.status;
+        if (t.status === 'Disponible') {
+          pill.className = 'px-3 py-1 rounded-full bg-surface-elevated text-on-surface-muted font-label text-label-sm shrink-0';
+        } else if (t.status === 'Por Cobrar') {
+          pill.className = 'px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0';
+        } else {
+          pill.className = 'px-3 py-1 rounded-full bg-primary/15 text-primary font-label text-label-sm shrink-0';
+        }
+
+        const itemsEl = document.getElementById('detail-items');
+        if (t.items.length === 0) {
+          itemsEl.innerHTML = `<p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Mesa lista para recibir comensales.</p>`;
+        } else {
+          itemsEl.innerHTML = t.items.map(line => `
+            <div class="flex items-center justify-between text-body-sm text-on-surface-muted">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm truncate">${line}</span>
+            </div>
+          `).join('');
+        }
+
+        document.querySelectorAll('.detail-status-btn').forEach(btn => {
+          const active = btn.dataset.setStatus === t.status;
+          btn.classList.toggle('bg-surface-interactive', active);
+          btn.classList.toggle('text-on-surface', active);
+          btn.classList.toggle('bg-transparent', !active);
+          btn.classList.toggle('text-on-surface-muted', !active);
+        });
+
+        document.getElementById('secondary-btn-label').textContent = t.status === 'Disponible' ? 'Reservar Mesa' : 'Cambiar Mesa';
+        document.getElementById('primary-btn-label').textContent = t.status === 'Disponible' ? 'Nueva Comanda' : t.status === 'Por Cobrar' ? `Cobrar ${formatMXN(t.total, false)}` : 'Abrir Comanda';
+      }
+
+      document.getElementById('guest-inc').addEventListener('click', () => {
+        const t = TABLES.find(x => x.id === selectedId);
+        if (!t) return;
+        t.guests = Math.min(12, t.guests + 1);
+        renderDetail();
+        renderTables();
+      });
+
+      document.getElementById('guest-dec').addEventListener('click', () => {
+        const t = TABLES.find(x => x.id === selectedId);
+        if (!t) return;
+        t.guests = Math.max(0, t.guests - 1);
+        renderDetail();
+        renderTables();
+      });
+
+      document.querySelectorAll('.detail-status-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = TABLES.find(x => x.id === selectedId);
+          if (!t) return;
+          t.status = btn.dataset.setStatus;
+          if (t.status === 'Disponible') {
+            t.guests = 0;
+            t.total = 0;
+            t.items = [];
+            t.orderId = '—';
+            t.elapsed = '—';
+            t.waiter = 'Sin asignar';
+          } else if (t.waiter === 'Sin asignar') {
+            t.waiter = 'Carlos';
+            t.guests = Math.max(2, t.guests);
+            t.elapsed = '1m';
+            t.orderId = '#111';
+          }
+          updateStatusCounts();
+          renderTables();
+          renderDetail();
+          showToast(`${t.name} marcada como ${t.status}`);
+        });
+      });
+
+      document.querySelectorAll('.status-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          activeStatus = tab.dataset.status;
+          document.querySelectorAll('.status-tab').forEach(t => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('border-primary', active);
+            t.classList.toggle('text-on-surface', active);
+            t.classList.toggle('border-transparent', !active);
+            t.classList.toggle('text-on-surface-muted', !active);
+          });
+          renderTables();
+        });
+      });
+
+      document.querySelectorAll('.zone-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          activeZone = pill.dataset.zone;
+          document.querySelectorAll('.zone-pill').forEach(p => {
+            const active = p === pill;
+            p.setAttribute('aria-pressed', active ? 'true' : 'false');
+            p.classList.toggle('bg-surface-interactive', active);
+            p.classList.toggle('text-on-surface', active);
+            p.classList.toggle('text-on-surface-muted', !active);
+          });
+          renderTables();
+        });
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderTables();
+      });
+
+      // Sidebar expand/collapse
+      const sidebar = document.getElementById('pos-sidebar');
+      const sidebarToggle = document.getElementById('sidebar-toggle');
+      const sidebarLabels = document.querySelectorAll('.sidebar-label');
+      let sidebarExpanded = false;
+
+      sidebarToggle.addEventListener('click', () => {
+        sidebarExpanded = !sidebarExpanded;
+        sidebar.classList.toggle('w-[76px]', !sidebarExpanded);
+        sidebar.classList.toggle('w-[210px]', sidebarExpanded);
+        sidebarToggle.setAttribute('aria-expanded', sidebarExpanded ? 'true' : 'false');
+        sidebarLabels.forEach(el => {
+          el.classList.toggle('hidden', !sidebarExpanded);
+          if (el.tagName === 'DIV') el.classList.toggle('flex', sidebarExpanded);
+        });
+      });
+
+      document.getElementById('btn-secondary-table').addEventListener('click', () => {
+        const t = TABLES.find(x => x.id === selectedId);
+        showToast(`${document.getElementById('secondary-btn-label').textContent} • ${t.name}`);
+      });
+
+      document.getElementById('btn-primary-table').addEventListener('click', () => {
+        const t = TABLES.find(x => x.id === selectedId);
+        showToast(`${document.getElementById('primary-btn-label').textContent} • ${t.name}`);
+      });
+
+      updateStatusCounts();
+      renderTables();
+      renderDetail();
+    })();
+  </script>
+
+
+</body></html>

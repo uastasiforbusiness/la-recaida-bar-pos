@@ -1,0 +1,438 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carta — La Recaída Bar POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0A0A',
+        'surface': '#121212',
+        'surface-panel': '#111111',
+        'surface-tile': '#161616',
+        'surface-elevated': '#181818',
+        'surface-interactive': '#1E1E1E',
+        'on-surface': '#FAFAFA',
+        'on-surface-muted': '#8E8E93',
+        'primary': '#E59A24',
+        'on-primary': '#120A00',
+        'secondary': '#DFC498',
+        'on-secondary': '#1A140A',
+        'outline': '#2A2A2A',
+        'outline-subtle': '#1C1C1C',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#FF5449',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'panel-slide': '200ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&amp;family=Geist:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased selection:bg-primary/30 selection:text-on-surface">
+
+  <div class="min-h-[1024px] w-full flex bg-background text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Minimal Left Sidebar (76px icon rail, expandable to 210px) -->
+    <aside id="pos-sidebar" aria-label="Módulos del sistema" class="min-h-[1024px] w-[76px] shrink-0 bg-surface border-r border-on-surface/[0.07] flex flex-col justify-between py-4 px-3 transition-[width] duration-panel-slide ease-panel-slide z-20" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <button id="sidebar-toggle" type="button" aria-label="Expandir menú lateral" aria-expanded="false" class="group flex items-center gap-3 p-1 rounded-md hover:bg-surface-elevated transition-colors duration-tap-feedback ease-tap-feedback text-left">
+          <div class="relative w-11 h-11 shrink-0 rounded-full overflow-hidden border border-secondary/30 bg-background">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-cXxXjZeuq9IfHRFACYdJMzuNWHimKiVKuJjK0oJh67wkUdFRjAC6tEWPCHVdNtX1JdgPKNjf2bJCL6jtasHQ5MUi5zvTWhFbaaomzt2fm5HYoH8467NpvrwsdifEFWJTmTuGbuoBDGIuaCcD2xfdGoZJUPk6sDtKdlyU7_QJ3QEKQuH3DjtyvMWuZh0Bbo1-JQTtto7mXqfY8q6doiEzwl4wTtfhi2rHWm1WHDPJwpZkwp3hF1jyVcU" alt="La Recaída Bar" class="w-full h-full object-cover scale-105">
+            <span title="Terminal en línea" class="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-success ring-2 ring-surface"></span>
+          </div>
+          <div class="sidebar-label hidden flex-col min-w-0">
+            <span data-design-text-token="label-lg" class="font-headline text-label-lg text-secondary truncate">La Recaída</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Barra POS</span>
+          </div>
+        </button>
+
+        <nav class="flex flex-col gap-1.5" aria-label="Navegación principal">
+          <button type="button" data-module="Mesas" title="Salón y Mesas" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">table_restaurant</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Mesas</span>
+          </button>
+          <button type="button" data-module="Comandas" title="Órdenes y Comandas" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Comandas</span>
+          </button>
+          <button type="button" data-module="Carta" aria-current="page" title="Catálogo y Precios" class="nav-item relative h-12 px-3 rounded-md flex items-center gap-3 bg-primary/15 text-primary transition-colors duration-tap-feedback">
+            <span class="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-primary" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-[22px] shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_bar</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Carta</span>
+          </button>
+          <button type="button" data-module="Impresión" title="Impresión y Rutas Barra/Cocina" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">print</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Impresión</span>
+          </button>
+          <button type="button" data-module="Caja" title="Caja y Cobros" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">point_of_sale</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Caja</span>
+          </button>
+          <button type="button" data-module="Inventario" title="Control de Stock" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Inventario</span>
+          </button>
+          <button type="button" data-module="Personal" title="Usuarios y Turnos" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Personal</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-4 border-t border-on-surface/[0.07]">
+        <div title="Carlos • Turno Noche" class="flex items-center gap-3 px-2 py-2 rounded-md bg-surface-elevated/85 border border-on-surface/[0.07]">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-secondary/15 text-secondary flex items-center justify-center font-label text-label-md">C</span>
+          <div class="sidebar-label hidden flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Carlos</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Turno Noche</span>
+          </div>
+        </div>
+        <button id="pin-lock-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Bloquear terminal con PIN" title="Bloquear PIN" class="h-11 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-md" class="sidebar-label hidden font-label text-label-md">PIN</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px] relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="h-[52px] shrink-0 px-6 border-b border-on-surface/[0.07] bg-background/95 flex items-center justify-between gap-4 z-20">
+        <div class="flex items-center gap-3 min-w-0 shrink-0">
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface shrink-0">Catálogo y Precios</span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-elevated border border-on-surface/[0.07] text-on-surface-muted shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">21 productos</span>
+          </span>
+        </div>
+
+        <div class="flex-1 max-w-sm flex items-center gap-2 px-3 py-1.5 rounded-DEFAULT bg-surface-elevated/60 focus-within:bg-surface-elevated transition-colors duration-tap-feedback">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">search</span>
+          <input id="catalog-search" type="search" placeholder="Buscar producto o precio..." aria-label="Buscar producto o precio" class="w-full bg-transparent border-0 p-0 text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none">
+        </div>
+
+        <div role="group" aria-label="Disponibilidad" class="flex items-center p-1 rounded-DEFAULT bg-surface border border-on-surface/[0.07] shrink-0">
+          <button type="button" data-avail="Todos" aria-pressed="true" class="avail-pill px-3 py-1 rounded-sm bg-surface-interactive text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Todos</span>
+          </button>
+          <button type="button" data-avail="Activos" aria-pressed="false" class="avail-pill px-3 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Activos</span>
+          </button>
+          <button type="button" data-avail="Agotados" aria-pressed="false" class="avail-pill px-3 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-tap-feedback shrink-0">
+            <span data-design-text-token="label-md">Agotados</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 flex min-h-0">
+        <!-- Left/Center Catalog Area (64% width) -->
+        <section aria-label="Productos de la carta" class="w-[64%] relative flex flex-col px-6 pt-5 pb-6 overflow-y-auto">
+          <div class="pointer-events-none select-none fixed inset-y-0 left-[76px] right-[36%] flex items-center justify-center z-0 overflow-hidden" aria-hidden="true">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-cXxXjZeuq9IfHRFACYdJMzuNWHimKiVKuJjK0oJh67wkUdFRjAC6tEWPCHVdNtX1JdgPKNjf2bJCL6jtasHQ5MUi5zvTWhFbaaomzt2fm5HYoH8467NpvrwsdifEFWJTmTuGbuoBDGIuaCcD2xfdGoZJUPk6sDtKdlyU7_QJ3QEKQuH3DjtyvMWuZh0Bbo1-JQTtto7mXqfY8q6doiEzwl4wTtfhi2rHWm1WHDPJwpZkwp3hF1jyVcU" alt class="w-[680px] h-[680px] rounded-full object-cover grayscale contrast-125 mix-blend-screen opacity-[0.06]">
+          </div>
+
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="relative z-10 mb-6">
+            <div role="tablist" aria-label="Categorías de carta" class="flex items-center gap-7 border-b border-on-surface/[0.07]">
+              <button role="tab" data-category="Todo" aria-selected="true" class="cat-tab pb-3 border-b-2 border-primary text-on-surface transition-colors duration-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Todo</span>
+              </button>
+              <button role="tab" data-category="Cervezas" aria-selected="false" class="cat-tab pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Cervezas</span>
+              </button>
+              <button role="tab" data-category="Litros" aria-selected="false" class="cat-tab pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Litros ($180)</span>
+              </button>
+              <button role="tab" data-category="Medios" aria-selected="false" class="cat-tab pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Medios Litros ($95)</span>
+              </button>
+              <button role="tab" data-category="Botanas" aria-selected="false" class="cat-tab pb-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface transition-colors duration-tap-feedback">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Botanas</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="catalog-grid" class="relative z-10 grid grid-cols-3 gap-4 items-stretch"></div>
+        </section>
+
+        <!-- Right Minimal Product Editor Panel (36% width) -->
+        <aside aria-label="Editor de producto" class="w-[36%] bg-surface-panel border-l border-on-surface/[0.07] flex flex-col justify-between z-20">
+          <div class="px-6 py-4 border-b border-on-surface/[0.07] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h1 id="edit-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">Cantarito 1L</h1>
+              <p id="edit-category" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted truncate">Litros • Ruta: Barra Principal</p>
+            </div>
+            <span id="edit-status-pill" class="px-3 py-1 rounded-full bg-primary/15 text-primary font-label text-label-sm shrink-0">
+              <span data-design-text-token="label-sm">Activo</span>
+            </span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-6 divide-y divide-on-surface/[0.07]">
+            <div class="py-4 flex items-center justify-between gap-3">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Precio de venta</span>
+              <div class="flex items-center gap-2">
+                <button id="price-dec" type="button" aria-label="Reducir precio 5 pesos" class="w-8 h-8 rounded-DEFAULT bg-surface-elevated border border-on-surface/[0.07] flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+                </button>
+                <span id="edit-price" data-design-text-token="mono-md" class="w-20 text-center font-mono text-mono-md text-secondary tabular-nums">$180</span>
+                <button id="price-inc" type="button" aria-label="Aumentar precio 5 pesos" class="w-8 h-8 rounded-DEFAULT bg-surface-elevated border border-on-surface/[0.07] flex items-center justify-center text-on-surface-muted hover:text-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="py-4 flex items-center justify-between gap-3">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Ruta de impresión</span>
+              <span id="edit-route" data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Barra Principal</span>
+            </div>
+
+            <div class="py-4 flex items-center justify-between gap-3">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Disponibilidad en carta</span>
+              <button id="toggle-avail-btn" type="button" class="px-3 py-1.5 rounded-full bg-surface-elevated border border-on-surface/[0.07] font-label text-label-sm text-on-surface hover:bg-surface-interactive transition-colors">
+                <span data-design-text-token="label-sm">Marcar agotado</span>
+              </button>
+            </div>
+
+            <div class="py-4 flex flex-col gap-2">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Modificadores rápidos</span>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <span class="px-3 py-1 rounded-full bg-surface-elevated border border-on-surface/[0.07] font-label text-label-sm text-on-surface">Escarchado Tajín</span>
+                <span class="px-3 py-1 rounded-full bg-surface-elevated border border-on-surface/[0.07] font-label text-label-sm text-on-surface">Sin hielo</span>
+                <span class="px-3 py-1 rounded-full bg-surface-elevated border border-on-surface/[0.07] font-label text-label-sm text-on-surface">Extra limón</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-6 pt-4 pb-6 border-t border-on-surface/[0.07] bg-surface-panel grid grid-cols-2 gap-3">
+            <button id="btn-new-item" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-14 px-4 rounded-md bg-surface-interactive text-on-surface border border-on-surface/[0.07] inline-flex items-center justify-center hover:bg-surface-elevated active:scale-[0.99]">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Nuevo Producto</span>
+            </button>
+            <button id="btn-save-item" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-14 px-4 rounded-md bg-primary text-on-primary inline-flex items-center justify-center hover:opacity-90 active:scale-[0.99]">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Guardar Cambios</span>
+            </button>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <div id="pos-toast" role="status" aria-live="polite" class="hidden pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-surface-elevated border border-on-surface/[0.12] text-on-surface font-label text-label-md z-50"></div>
+
+  <script>
+    (function () {
+      const ITEMS = [
+        { id: 'cubeta-12', name: 'Cubeta 12 medias', price: 399, category: 'Cervezas', route: 'Barra Principal', active: true },
+        { id: 'cubeta-5', name: 'Cubeta 5 medias', price: 199, category: 'Cervezas', route: 'Barra Principal', active: true },
+        { id: 'caguama', name: 'Caguama', price: 70, category: 'Cervezas', route: 'Barra Principal', active: true },
+        { id: 'cerveza-media', name: 'Cerveza media', price: 40, category: 'Cervezas', route: 'Barra Principal', active: true },
+        { id: 'michelada-1l', name: 'Michelada 1 litro', price: 110, category: 'Cervezas', route: 'Barra Principal', active: true },
+        { id: 'michelada-medio', name: 'Michelada medio', price: 60, category: 'Cervezas', route: 'Barra Principal', active: true },
+        { id: 'chelada-1l', name: 'Chelada litro', price: 95, category: 'Cervezas', route: 'Barra Principal', active: true },
+        { id: 'chelada-medio', name: 'Chelada medio', price: 55, category: 'Cervezas', route: 'Barra Principal', active: true },
+        { id: 'cantarito-1l', name: 'Cantarito 1L', price: 180, category: 'Litros', route: 'Barra Principal', active: true },
+        { id: 'paloma-1l', name: 'Paloma 1L', price: 180, category: 'Litros', route: 'Barra Principal', active: true },
+        { id: 'mojito-1l', name: 'Mojito 1L', price: 180, category: 'Litros', route: 'Barra Principal', active: true },
+        { id: 'gin-1l', name: 'Gin 1L', price: 180, category: 'Litros', route: 'Barra Principal', active: true },
+        { id: 'clericot-1l', name: 'Clericot 1L', price: 180, category: 'Litros', route: 'Barra Principal', active: true },
+        { id: 'cantarito-half', name: 'Cantarito ½L', price: 95, category: 'Medios', route: 'Barra Principal', active: true },
+        { id: 'paloma-half', name: 'Paloma ½L', price: 95, category: 'Medios', route: 'Barra Principal', active: true },
+        { id: 'mojito-half', name: 'Mojito ½L', price: 95, category: 'Medios', route: 'Barra Principal', active: true },
+        { id: 'gin-half', name: 'Gin ½L', price: 95, category: 'Medios', route: 'Barra Principal', active: false },
+        { id: 'clericot-half', name: 'Clericot ½L', price: 95, category: 'Medios', route: 'Barra Principal', active: true },
+        { id: 'papas', name: 'Papas Preparadas', price: 65, category: 'Botanas', route: 'Cocina / Botanas', active: true },
+        { id: 'chicharron', name: 'Chicharrón Preparado', price: 75, category: 'Botanas', route: 'Cocina / Botanas', active: true },
+        { id: 'cacahuates', name: 'Cacahuates Locos', price: 55, category: 'Botanas', route: 'Cocina / Botanas', active: true }
+      ];
+
+      let selectedId = 'cantarito-1l';
+      let activeCategory = 'Todo';
+      let availFilter = 'Todos';
+      let query = '';
+      const grid = document.getElementById('catalog-grid');
+      const toastEl = document.getElementById('pos-toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2000);
+      }
+
+      function renderGrid() {
+        const q = query.trim().toLowerCase();
+        const filtered = ITEMS.filter(it => {
+          const mCat = activeCategory === 'Todo' || it.category === activeCategory;
+          const mAvail = availFilter === 'Todos' || (availFilter === 'Activos' ? it.active : !it.active);
+          const mQ = !q || it.name.toLowerCase().includes(q);
+          return mCat && mAvail && mQ;
+        });
+
+        grid.innerHTML = '';
+        filtered.forEach(it => {
+          const isSel = it.id === selectedId;
+          const card = document.createElement('div');
+          card.setAttribute('role', 'button');
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('data-component-id', 'card-interactive-2');
+          card.setAttribute('data-component-type', 'card');
+          card.setAttribute('data-component-variant', 'interactive');
+          card.className = `min-h-[108px] p-5 rounded-md border bg-surface-tile/85 flex flex-col justify-between gap-4 cursor-pointer select-none transition-colors duration-tap-feedback ${isSel ? 'border-primary ring-1 ring-primary/40' : 'border-on-surface/[0.07] hover:bg-surface-elevated'}`;
+          card.innerHTML = `
+            <header class="min-w-0">
+              <h3 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface truncate">${it.name}</h3>
+            </header>
+            <div class="flex items-baseline justify-between gap-2 min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums shrink-0">$${it.price}</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm ${it.active ? 'text-on-surface-muted' : 'text-error'} truncate">${it.active ? it.category : 'Agotado'}</span>
+            </div>
+          `;
+          card.addEventListener('click', () => { selectedId = it.id; renderGrid(); renderDetail(); });
+          grid.appendChild(card);
+        });
+      }
+
+      function renderDetail() {
+        const it = ITEMS.find(x => x.id === selectedId) || ITEMS[0];
+        document.getElementById('edit-title').textContent = it.name;
+        document.getElementById('edit-category').textContent = `${it.category} • Ruta: ${it.route}`;
+        document.getElementById('edit-price').textContent = `$${it.price}`;
+        document.getElementById('edit-route').textContent = it.route;
+        const pill = document.getElementById('edit-status-pill');
+        pill.querySelector('span').textContent = it.active ? 'Activo' : 'Agotado';
+        pill.className = it.active
+          ? 'px-3 py-1 rounded-full bg-primary/15 text-primary font-label text-label-sm shrink-0'
+          : 'px-3 py-1 rounded-full bg-surface-elevated text-error font-label text-label-sm shrink-0';
+        document.getElementById('toggle-avail-btn').querySelector('span').textContent = it.active ? 'Marcar agotado' : 'Reactivar producto';
+      }
+
+      document.getElementById('price-inc').addEventListener('click', () => {
+        const it = ITEMS.find(x => x.id === selectedId);
+        if (it) { it.price += 5; renderGrid(); renderDetail(); }
+      });
+      document.getElementById('price-dec').addEventListener('click', () => {
+        const it = ITEMS.find(x => x.id === selectedId);
+        if (it && it.price > 5) { it.price -= 5; renderGrid(); renderDetail(); }
+      });
+      document.getElementById('toggle-avail-btn').addEventListener('click', () => {
+        const it = ITEMS.find(x => x.id === selectedId);
+        if (it) { it.active = !it.active; renderGrid(); renderDetail(); }
+      });
+
+      document.querySelectorAll('.cat-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          activeCategory = tab.dataset.category;
+          document.querySelectorAll('.cat-tab').forEach(t => {
+            const a = t === tab;
+            t.setAttribute('aria-selected', a ? 'true' : 'false');
+            t.classList.toggle('border-primary', a); t.classList.toggle('text-on-surface', a);
+            t.classList.toggle('border-transparent', !a); t.classList.toggle('text-on-surface-muted', !a);
+          });
+          renderGrid();
+        });
+      });
+
+      document.querySelectorAll('.avail-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          availFilter = pill.dataset.avail;
+          document.querySelectorAll('.avail-pill').forEach(p => {
+            const a = p === pill;
+            p.setAttribute('aria-pressed', a ? 'true' : 'false');
+            p.classList.toggle('bg-surface-interactive', a); p.classList.toggle('text-on-surface', a);
+            p.classList.toggle('text-on-surface-muted', !a);
+          });
+          renderGrid();
+        });
+      });
+
+      document.getElementById('catalog-search').addEventListener('input', e => { query = e.target.value; renderGrid(); });
+      document.getElementById('btn-save-item').addEventListener('click', () => showToast('Cambios guardados en la carta'));
+      document.getElementById('btn-new-item').addEventListener('click', () => showToast('Formulario de nuevo producto'));
+
+      const sidebar = document.getElementById('pos-sidebar');
+      const sidebarToggle = document.getElementById('sidebar-toggle');
+      const sidebarLabels = document.querySelectorAll('.sidebar-label');
+      let expanded = false;
+      sidebarToggle.addEventListener('click', () => {
+        expanded = !expanded;
+        sidebar.classList.toggle('w-[76px]', !expanded); sidebar.classList.toggle('w-[210px]', expanded);
+        sidebarToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        sidebarLabels.forEach(el => { el.classList.toggle('hidden', !expanded); if (el.tagName === 'DIV') el.classList.toggle('flex', expanded); });
+      });
+
+      renderGrid();
+      renderDetail();
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Impresión — La Recaída Bar POS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0A0A',
+        'surface': '#121212',
+        'surface-panel': '#111111',
+        'surface-tile': '#161616',
+        'surface-elevated': '#181818',
+        'surface-interactive': '#1E1E1E',
+        'on-surface': '#FAFAFA',
+        'on-surface-muted': '#8E8E93',
+        'primary': '#E59A24',
+        'on-primary': '#120A00',
+        'secondary': '#DFC498',
+        'on-secondary': '#1A140A',
+        'outline': '#2A2A2A',
+        'outline-subtle': '#1C1C1C',
+        'success': '#22C55E',
+        'on-success': '#052E16',
+        'error': '#FF5449',
+        'on-error': '#410002',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'tap-feedback': '100ms',
+        'panel-slide': '200ms',
+      },
+      transitionDelay: {
+        'tap-feedback': '0ms',
+        'panel-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'tap-feedback': 'ease-out',
+        'panel-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600&amp;family=Geist:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased selection:bg-primary/30 selection:text-on-surface">
+
+  <div class="min-h-[1024px] w-full flex bg-background text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside id="pos-sidebar" aria-label="Módulos del sistema" class="min-h-[1024px] w-[76px] shrink-0 bg-surface border-r border-on-surface/[0.07] flex flex-col justify-between py-4 px-3 transition-[width] duration-panel-slide ease-panel-slide z-20" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <button id="sidebar-toggle" type="button" aria-label="Expandir menú lateral" aria-expanded="false" class="group flex items-center gap-3 p-1 rounded-md hover:bg-surface-elevated transition-colors duration-tap-feedback text-left">
+          <div class="relative w-11 h-11 shrink-0 rounded-full overflow-hidden border border-secondary/30 bg-background">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-cXxXjZeuq9IfHRFACYdJMzuNWHimKiVKuJjK0oJh67wkUdFRjAC6tEWPCHVdNtX1JdgPKNjf2bJCL6jtasHQ5MUi5zvTWhFbaaomzt2fm5HYoH8467NpvrwsdifEFWJTmTuGbuoBDGIuaCcD2xfdGoZJUPk6sDtKdlyU7_QJ3QEKQuH3DjtyvMWuZh0Bbo1-JQTtto7mXqfY8q6doiEzwl4wTtfhi2rHWm1WHDPJwpZkwp3hF1jyVcU" alt="La Recaída Bar" class="w-full h-full object-cover scale-105">
+            <span title="Terminal en línea" class="absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-success ring-2 ring-surface"></span>
+          </div>
+          <div class="sidebar-label hidden flex-col min-w-0">
+            <span data-design-text-token="label-lg" class="font-headline text-label-lg text-secondary truncate">La Recaída</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Barra POS</span>
+          </div>
+        </button>
+
+        <nav class="flex flex-col gap-1.5" aria-label="Navegación principal">
+          <button type="button" data-module="Mesas" title="Salón y Mesas" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">table_restaurant</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Mesas</span>
+          </button>
+          <button type="button" data-module="Comandas" title="Órdenes y Comandas" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Comandas</span>
+          </button>
+          <button type="button" data-module="Carta" title="Catálogo y Precios" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">local_bar</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Carta</span>
+          </button>
+          <button type="button" data-module="Impresión" aria-current="page" title="Impresión y Rutas Barra/Cocina" class="nav-item relative h-12 px-3 rounded-md flex items-center gap-3 bg-primary/15 text-primary transition-colors duration-tap-feedback">
+            <span class="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-primary" aria-hidden="true"></span>
+            <span class="material-symbols-outlined text-[22px] shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">print</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Impresión</span>
+          </button>
+          <button type="button" data-module="Caja" title="Caja y Cobros" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">point_of_sale</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Caja</span>
+          </button>
+          <button type="button" data-module="Inventario" title="Control de Stock" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Inventario</span>
+          </button>
+          <button type="button" data-module="Personal" title="Usuarios y Turnos" class="nav-item h-12 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg" class="sidebar-label hidden font-label text-label-lg truncate">Personal</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-4 border-t border-on-surface/[0.07]">
+        <div title="Carlos • Turno Noche" class="flex items-center gap-3 px-2 py-2 rounded-md bg-surface-elevated/85 border border-on-surface/[0.07]">
+          <span class="w-8 h-8 shrink-0 rounded-full bg-secondary/15 text-secondary flex items-center justify-center font-label text-label-md">C</span>
+          <div class="sidebar-label hidden flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Carlos</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Turno Noche</span>
+          </div>
+        </div>
+        <button id="pin-lock-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Bloquear terminal con PIN" title="Bloquear PIN" class="h-11 px-3 rounded-md flex items-center gap-3 text-on-surface-muted hover:text-on-surface hover:bg-surface-elevated transition-colors duration-tap-feedback">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-md" class="sidebar-label hidden font-label text-label-md">PIN</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px] relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="h-[52px] shrink-0 px-6 border-b border-on-surface/[0.07] bg-background/95 flex items-center justify-between gap-4 z-20">
+        <div class="flex items-center gap-3 min-w-0 shrink-0">
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface shrink-0">Impresión y Rutas</span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-elevated border border-on-surface/[0.07] text-on-surface-muted shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">3 estaciones en línea</span>
+          </span>
+        </div>
+
+        <div class="flex-1 max-w-sm flex items-center gap-2 px-3 py-1.5 rounded-DEFAULT bg-surface-elevated/60">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">search</span>
+          <input id="print-search" type="search" placeholder="Buscar impresora o comanda..." aria-label="Buscar impresora o comanda" class="w-full bg-transparent border-0 p-0 text-body-md text-on-surface placeholder:text-on-surface-muted focus:ring-0 focus:outline-none">
+        </div>
+
+        <div role="group" aria-label="Filtro de impresión" class="flex items-center p-1 rounded-DEFAULT bg-surface border border-on-surface/[0.07] shrink-0">
+          <button type="button" data-pview="Estaciones" aria-pressed="true" class="pview-pill px-3 py-1 rounded-sm bg-surface-interactive text-on-surface font-label text-label-md transition-colors">
+            <span data-design-text-token="label-md">Estaciones</span>
+          </button>
+          <button type="button" data-pview="Cola" aria-pressed="false" class="pview-pill px-3 py-1 rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-md transition-colors">
+            <span data-design-text-token="label-md">Cola de Impresión</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 flex min-h-0">
+        <!-- Left/Center Printer Stations & Queue (64%) -->
+        <section aria-label="Estaciones de impresión" class="w-[64%] relative flex flex-col px-6 pt-5 pb-6 overflow-y-auto">
+          <div class="pointer-events-none select-none fixed inset-y-0 left-[76px] right-[36%] flex items-center justify-center z-0 overflow-hidden" aria-hidden="true">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-cXxXjZeuq9IfHRFACYdJMzuNWHimKiVKuJjK0oJh67wkUdFRjAC6tEWPCHVdNtX1JdgPKNjf2bJCL6jtasHQ5MUi5zvTWhFbaaomzt2fm5HYoH8467NpvrwsdifEFWJTmTuGbuoBDGIuaCcD2xfdGoZJUPk6sDtKdlyU7_QJ3QEKQuH3DjtyvMWuZh0Bbo1-JQTtto7mXqfY8q6doiEzwl4wTtfhi2rHWm1WHDPJwpZkwp3hF1jyVcU" alt class="w-[680px] h-[680px] rounded-full object-cover grayscale contrast-125 mix-blend-screen opacity-[0.06]">
+          </div>
+
+          <div class="relative z-10 grid grid-cols-3 gap-4 mb-6">
+            <article role="button" tabindex="0" data-printer="Barra Principal" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="printer-card min-h-[120px] p-5 rounded-md border border-primary ring-1 ring-primary/40 bg-surface-tile/85 flex flex-col justify-between gap-3 cursor-pointer">
+              <header class="flex items-center justify-between gap-2">
+                <h3 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface truncate">Barra Principal</h3>
+                <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+              </header>
+              <div class="flex items-baseline justify-between gap-2">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">192.168.1.41</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">80mm Térmica</span>
+              </div>
+            </article>
+
+            <article role="button" tabindex="0" data-printer="Cocina / Botanas" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="printer-card min-h-[120px] p-5 rounded-md border border-on-surface/[0.07] bg-surface-tile/85 hover:bg-surface-elevated flex flex-col justify-between gap-3 cursor-pointer">
+              <header class="flex items-center justify-between gap-2">
+                <h3 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface truncate">Cocina / Botanas</h3>
+                <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+              </header>
+              <div class="flex items-baseline justify-between gap-2">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">192.168.1.42</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">80mm Térmica</span>
+              </div>
+            </article>
+
+            <article role="button" tabindex="0" data-printer="Caja Tickets" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="printer-card min-h-[120px] p-5 rounded-md border border-on-surface/[0.07] bg-surface-tile/85 hover:bg-surface-elevated flex flex-col justify-between gap-3 cursor-pointer">
+              <header class="flex items-center justify-between gap-2">
+                <h3 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface truncate">Caja Tickets</h3>
+                <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+              </header>
+              <div class="flex items-baseline justify-between gap-2">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">USB Local</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Cajón + Ticket</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="relative z-10 flex items-center justify-between pb-3 mb-4 border-b border-on-surface/[0.07]">
+            <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Últimas comandas enviadas</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Tiempo real</span>
+          </div>
+
+          <div class="relative z-10 flex flex-col divide-y divide-on-surface/[0.07] rounded-md bg-surface-tile/85 border border-on-surface/[0.07] px-5">
+            <div class="py-4 flex items-center justify-between gap-4">
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Orden #108 • Mesa 04</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">2× Cantarito 1L, 1× Cubeta 12 medias, 1× Michelada 1 litro</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary">Barra Principal</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">16:01</span>
+              </div>
+            </div>
+            <div class="py-4 flex items-center justify-between gap-4">
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Orden #109 • Mesa 06</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">1× Cubeta 12 medias, 1× Cubeta 5 medias, 2× Chelada litro</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary">Barra Principal</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">15:54</span>
+              </div>
+            </div>
+            <div class="py-4 flex items-center justify-between gap-4">
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Orden #101 • Mesa 09</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">2× Papas Preparadas</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary">Cocina / Botanas</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted tabular-nums">15:42</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Station Config Panel (36%) -->
+        <aside aria-label="Configuración de estación" class="w-[36%] bg-surface-panel border-l border-on-surface/[0.07] flex flex-col justify-between z-20">
+          <div class="px-6 py-4 border-b border-on-surface/[0.07] flex items-center justify-between gap-2">
+            <div>
+              <h1 id="printer-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Barra Principal</h1>
+              <p id="printer-sub" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Estación de bebidas • Red local</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-primary/15 text-primary font-label text-label-sm">En línea</span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-6 divide-y divide-on-surface/[0.07]">
+            <div class="py-4 flex items-center justify-between">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Categorías asignadas</span>
+              <span id="printer-cats" data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Cervezas, Litros, Medios</span>
+            </div>
+            <div class="py-4 flex items-center justify-between">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Copias por comanda</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">1 copia</span>
+            </div>
+            <div class="py-4 flex items-center justify-between">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Corte automático de papel</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-secondary">Activado</span>
+            </div>
+            <div class="py-4 flex items-center justify-between">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Timbre de barra</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Activado</span>
+            </div>
+          </div>
+
+          <div class="px-6 pt-4 pb-6 border-t border-on-surface/[0.07] bg-surface-panel grid grid-cols-2 gap-3">
+            <button id="btn-reprint" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-14 px-4 rounded-md bg-surface-interactive text-on-surface border border-on-surface/[0.07] inline-flex items-center justify-center hover:bg-surface-elevated active:scale-[0.99]">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Reimprimir Última</span>
+            </button>
+            <button id="btn-test-print" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-14 px-4 rounded-md bg-primary text-on-primary inline-flex items-center justify-center hover:opacity-90 active:scale-[0.99]">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Prueba de Impresión</span>
+            </button>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <div id="pos-toast" role="status" aria-live="polite" class="hidden pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-surface-elevated border border-on-surface/[0.12] text-on-surface font-label text-label-md z-50"></div>
+
+  <script>
+    (function () {
+      const toastEl = document.getElementById('pos-toast');
+      let t = null;
+      function showToast(msg) {
+        toastEl.textContent = msg; toastEl.classList.remove('hidden');
+        clearTimeout(t); t = setTimeout(() => toastEl.classList.add('hidden'), 2000);
+      }
+
+      document.querySelectorAll('.printer-card').forEach(card => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.printer-card').forEach(c => {
+            const a = c === card;
+            c.classList.toggle('border-primary', a); c.classList.toggle('ring-1', a); c.classList.toggle('ring-primary/40', a);
+            c.classList.toggle('border-on-surface/[0.07]', !a);
+          });
+          const name = card.dataset.printer;
+          document.getElementById('printer-title').textContent = name;
+          document.getElementById('printer-cats').textContent = name === 'Cocina / Botanas' ? 'Botanas' : name === 'Caja Tickets' ? 'Tickets y Cortes' : 'Cervezas, Litros, Medios';
+        });
+      });
+
+      document.getElementById('btn-test-print').addEventListener('click', () => showToast(`Prueba enviada a ${document.getElementById('printer-title').textContent}`));
+      document.getElementById('btn-reprint').addEventListener('click', () => showToast('Última comanda reimpresa'));
+
+      const sidebar = document.getElementById('pos-sidebar');
+      const sidebarToggle = document.getElementById('sidebar-toggle');
+      const sidebarLabels = document.querySelectorAll('.sidebar-label');
+      let expanded = false;
+      sidebarToggle.addEventListener('click', () => {
+        expanded = !expanded;
+        sidebar.classList.toggle('w-[76px]', !expanded); sidebar.classList.toggle('w-[210px]', expanded);
+        sidebarToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        sidebarLabels.forEach(el => { el.classList.toggle('hidden', !expanded); if (el.tagName === 'DIV') el.classList.toggle('flex', expanded); });
+      });
+    })();
+  </script>
+
+
+</body></html>
