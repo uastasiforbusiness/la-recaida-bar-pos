@@ -7,6 +7,8 @@ extra-addons/*
 !extra-addons/.gitkeep
 !extra-addons/la_recaida_branding/
 !extra-addons/la_recaida_branding/**
+!extra-addons/auditlog/
+!extra-addons/auditlog/**
 
 # Python
 __pycache__/
