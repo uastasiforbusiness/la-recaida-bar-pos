@@ -225,6 +225,10 @@ if journal:
 if closing:
     closing.write({"name": "La Recaída Bar - Cierre"})
 
+# En Odoo 20 el asiento de venta/cierre exige journal de tipo "sale":
+# asegurar que journal_id y closing_journal_id de la config sean de venta.
+sale_journal = env["account.journal"].search([("type", "=", "sale")], limit=1)
+
 if not cash:
     cash_journal = env["account.journal"].search([("type", "=", "cash")], limit=1)
     if not cash_journal:
@@ -254,8 +258,8 @@ config_values = {
     "name": COMPANY_NAME,
     "company_id": company.id,
     "currency_id": company.currency_id.id,
-    "journal_id": journal.id,
-    "closing_journal_id": closing.id,
+    "journal_id": sale_journal.id if sale_journal else journal.id,
+    "closing_journal_id": sale_journal.id if sale_journal else closing.id,
     "payment_method_ids": [(6, 0, [m.id for m in (cash | card)])],
     "iface_tax_included": "total",
     "device_seq_id": device_seq.id,

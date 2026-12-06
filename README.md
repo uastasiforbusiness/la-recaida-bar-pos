@@ -80,6 +80,18 @@ docker compose run --rm -T \
   odoo odoo shell -d odoo_pos --no-http < scripts/la_recaida_setup.py
 ```
 
+## Estado tras Fase 4 (flujo operativo verificado)
+
+- Flujo POS probado de punta a punta en `odoo_pos` (config id 2): apertura de
+  sesion, orden con bebidas + alimentos, pago mixto (Efectivo + Tarjeta) y
+  cierre/arqueo de sesion. Ordenes y sesiones de prueba quedaron cerradas.
+- `stock` instalado (sin movimientos aun: los productos POS son `consu` sin
+  rastreo de stock). `auditlog` registra create/write de `pos.order`,
+  `pos.session` y `product.template`.
+- Correccion aplicada: `journal_id` y `closing_journal_id` de la config POS
+  apuntan al journal de venta (`INV`, type=sale), requerido por Odoo 20.
+- Respaldos `pg_dump` en `/tmp/odoo_pos_backup_*.dump`.
+
 La contrasena maestra para crear/borrar bases esta en `.env`
 (`ODOO_MASTER_PASSWORD`). No es la contrasena del usuario `admin`, que ya
 fue cambiada por defecto y debe mantenerse fuera del repositorio.
