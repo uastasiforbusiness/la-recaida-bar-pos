@@ -66,6 +66,20 @@ function rpc(url, params) {
     .then(r => r.json()).then(j => j.result);
 }
 
+let lastNew = -1;
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    o.start(); o.stop(ctx.currentTime + 0.36);
+  } catch (e) {}
+}
+
 function tick() {
   const d = new Date();
   document.getElementById("clock").textContent =
@@ -106,6 +120,14 @@ async function load() {
       continue;
     }
     items.forEach(l => list.appendChild(card(l)));
+
+    if (state === "new") {
+      document.title = (items.length ? "(" + items.length + ") " : "") + "KDS " + (STATION === "bar" ? "Barra" : "Cocina");
+      if (lastNew >= 0 && items.length > lastNew) {
+        beep();
+      }
+      lastNew = items.length;
+    }
   }
 }
 load();
@@ -145,7 +167,7 @@ class KdsController(http.Controller):
                 ("kds_state", "in", ["new", "preparing", "ready"]),
                 ("order_id.state", "in", ["draft", "paid", "done"]),
                 "|",
-                ("order_id.nb_print", ">", 0),
+                ("kds_sent_at", "!=", False),
                 ("order_id.state", "in", ["paid", "done"]),
             ],
             order="id asc",
