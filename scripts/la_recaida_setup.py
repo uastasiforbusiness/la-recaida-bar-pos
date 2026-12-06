@@ -8,6 +8,9 @@ import uuid
 
 COMPANY_NAME = "La Recaída Bar"
 LOGO_PATH = "/tmp/la-recaida-logo.jpg"
+LOGO_PATH_MODULE = (
+    "/mnt/extra-addons/la_recaida_branding/static/src/img/logo.png"
+)
 
 MENU = {
     "Cervezas": [
@@ -76,12 +79,18 @@ else:
     print("AVISO: no se encontró la moneda MXN; se omite el cambio de moneda")
 
 logo_b64 = False
-try:
-    with open(LOGO_PATH, "rb") as fh:
-        # Odoo 20 espera el contenido binario como cadena base64.
-        logo_b64 = base64.b64encode(fh.read()).decode("ascii")
-except OSError as exc:
-    print("AVISO: no se pudo leer el logo:", exc)
+logo_name = None
+for path, name in ((LOGO_PATH, "la-recaida-logo.jpg"), (LOGO_PATH_MODULE, "logo.png")):
+    try:
+        with open(path, "rb") as fh:
+            # Odoo 20 espera el contenido binario como cadena base64.
+            logo_b64 = base64.b64encode(fh.read()).decode("ascii")
+            logo_name = name
+            break
+    except OSError:
+        continue
+if not logo_b64:
+    print("AVISO: no se encontro logo ni en", LOGO_PATH, "ni en", LOGO_PATH_MODULE)
 
 if logo_b64:
     company.write({"logo": logo_b64})
@@ -257,7 +266,7 @@ config_values = {
 }
 if logo_b64:
     config_values["custom_logo"] = logo_b64
-    config_values["custom_logo_name"] = "la-recaida-logo.jpg"
+    config_values["custom_logo_name"] = logo_name
 
 pos_config = env["pos.config"].search([("name", "=", COMPANY_NAME)], limit=1)
 if pos_config:
