@@ -209,13 +209,40 @@ if journal:
 if closing:
     closing.write({"name": "La Recaída Bar - Cierre"})
 
+if not cash:
+    cash_journal = env["account.journal"].search([("type", "=", "cash")], limit=1)
+    if not cash_journal:
+        cash_journal = env["account.journal"].create(
+            {"name": "Caja La Recaída", "code": "CSH1", "type": "cash"}
+        )
+    cash = env["pos.payment.method"].create(
+        {"name": "Efectivo", "type": "cash", "journal_id": cash_journal.id}
+    )
+if not card:
+    card_journal = env["account.journal"].search([("type", "=", "bank")], limit=1)
+    card = env["pos.payment.method"].create(
+        {"name": "Tarjeta", "type": "bank", "journal_id": card_journal.id}
+    )
+
+for method in env["pos.payment.method"].search([]):
+    if method not in (cash | card):
+        method.write({"active": False})
+
+device_seq = env["ir.sequence"].search([("code", "=", "pos.device")], limit=1)
+if not device_seq:
+    device_seq = env["ir.sequence"].create(
+        {"name": "POS Device", "code": "pos.device", "prefix": "POS/"}
+    )
+
 config_values = {
     "name": COMPANY_NAME,
     "company_id": company.id,
     "currency_id": company.currency_id.id,
-    "journal_id": journal.id if journal else False,
-    "closing_journal_id": closing.id if closing else False,
+    "journal_id": journal.id,
+    "closing_journal_id": closing.id,
     "payment_method_ids": [(6, 0, [m.id for m in (cash | card)])],
+    "iface_tax_included": "total",
+    "device_seq_id": device_seq.id,
     "module_pos_restaurant": True,
     "limit_categories": True,
     "iface_available_categ_ids": [(6, 0, [c.id for c in pos_cats.values()])],
