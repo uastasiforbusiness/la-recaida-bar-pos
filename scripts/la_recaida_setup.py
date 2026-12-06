@@ -37,6 +37,13 @@ MENU = {
         ("Gin 1 L", 180.0),
         ("Clericot 1 L", 180.0),
     ],
+    "Alimentos": [
+        ("Alitas", 145.0),
+        ("Hamburguesa", 165.0),
+        ("Quesadilla", 85.0),
+        ("Salmón", 260.0),
+        ("T-Bone", 320.0),
+    ],
 }
 
 POS_CATEGORIES = [

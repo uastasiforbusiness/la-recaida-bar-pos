@@ -48,8 +48,11 @@ Contenido configurado (verificado en la base):
 - Empresa renombrada a **La Recaída Bar** con logo propio.
 - Una sola configuracion POS activa (`La Recaída Bar`, id 2, modo restaurante)
   con salon **Salón Principal** y **7 mesas** (6 de 4 plazas + 1 de 1 plaza).
-- Menu de bebidas (18 productos activos en POS): Cervezas, Medios Litros y Litros.
-  La categoria **Alimentos** esta creada y vacia (pendiente menu de comida).
+- Carta completa (23 productos activos en POS, precios con IVA incluido):
+  - **Cervezas** (8), **Medios Litros** (5 a $95) y **Litros** (5 a $180).
+  - **Alimentos** (5): Alitas $145, Hamburguesa $165, Quesadilla $85,
+    Salmón $260, T-Bone $320.
+  Las 4 categorias estan incluidas en el filtro de la config POS (id 2).
 - Metodos de pago: Efectivo (cash) y Tarjeta (bank); otros metodos archivados.
 - Impuestos incluidos en el precio (`iface_tax_included = total`).
 - Secuencia de dispositivo POS creada (`pos.device`, prefijo `POS/`).
