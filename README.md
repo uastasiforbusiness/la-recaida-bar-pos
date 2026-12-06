@@ -39,6 +39,12 @@ La base **`odoo_pos`** ya tiene el POS de restaurante-bar **La Recaída Bar**
 
 Contenido configurado (verificado en la base):
 
+- Modulos operativos instalados: `point_of_sale`, `pos_restaurant`, `stock`,
+  `pos_hr` (empleados con PIN en POS) y `auditlog` (OCA, auditoria sobre
+  `pos.order`, `pos.session` y `product.template`).
+- Empleado de prueba: usuario `mesero` (empleado "Mesero Prueba") con PIN
+  configurado; `module_pos_hr` activo en la config POS id 2.
+
 - Empresa renombrada a **La Recaída Bar** con logo propio.
 - Una sola configuracion POS activa (`La Recaída Bar`, id 2, modo restaurante)
   con salon **Salón Principal** y **7 mesas** (6 de 4 plazas + 1 de 1 plaza).
