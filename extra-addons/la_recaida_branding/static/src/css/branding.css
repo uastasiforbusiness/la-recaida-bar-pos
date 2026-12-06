@@ -1,33 +1,91 @@
-/* La Recaída Bar: identidad visual del POS. */
+/* La Recaída Bar: identidad visual del POS (tema oscuro minimalista).
+   Reglas limitadas al frontend del POS (.pos / .login-overlay):
+   no afectan el backend de Odoo ni otros modulos. */
 
-/* 1. Quitar el logo pequeño de la barra superior. */
+/* Paleta: superficies oscuras, acentos ambar y arena. */
+.pos {
+    --lr-bg: #14100c;
+    --lr-surface: #1e1813;
+    --lr-surface-2: #262019;
+    --lr-border: rgba(223, 196, 152, 0.14);
+    --lr-text: #f2e9dd;
+    --lr-muted: #a89a88;
+    --lr-accent: #e59a24;
+    --lr-accent-soft: #dfc498;
+    background-color: var(--lr-bg);
+    color: var(--lr-text);
+}
+
+/* 1. Quitar el logo pequeno de Odoo en la barra superior. */
 .pos-topheader .pos-logo {
     display: none !important;
 }
 
-/* 2. Logo grande como marca de agua con color vivo, centrado en la pantalla.
-      pointer-events: none evita que bloquee botones o productos. */
+/* 2. Barra superior limpia: superficie oscura y divisor sutil. */
+.pos-topheader {
+    background-color: var(--lr-surface);
+    border-bottom: 1px solid var(--lr-border);
+}
+
+/* 3. Acentos en botones principales (pagar, acciones destacadas). */
+.pos .btn-primary,
+.pos .btn-success,
+.pos .payment-button.selected,
+.pos .control-button.highlight {
+    background-color: var(--lr-accent);
+    border-color: var(--lr-accent);
+    color: #14100c;
+    font-weight: 600;
+}
+.pos .btn-primary:hover,
+.pos .btn-success:hover {
+    background-color: var(--lr-accent-soft);
+    border-color: var(--lr-accent-soft);
+    color: #14100c;
+}
+
+/* 4. Tarjetas de producto: superficie oscura, borde fino, sin sombras fuertes. */
+.pos .product {
+    background-color: var(--lr-surface);
+    border: 1px solid var(--lr-border);
+    border-radius: 10px;
+    color: var(--lr-text);
+}
+.pos .product:hover {
+    border-color: var(--lr-accent);
+}
+.pos .product .price-tag {
+    color: var(--lr-accent);
+}
+
+/* 5. Divisores y textos secundarios sutiles. */
+.pos .order-container,
+.pos .order {
+    border-color: var(--lr-border);
+}
+.pos .order .orderline .info {
+    color: var(--lr-muted);
+}
+
+/* 6. Marca de agua: logo fiel (sin filtros de color ni invert),
+      centrada y sutil en el area de trabajo. */
 .pos::after {
     content: "";
     position: fixed;
     inset: 0;
-    z-index: 1;
+    z-index: 0;
     pointer-events: none;
     background-image: url("/la_recaida_branding/static/src/img/logo.png");
     background-repeat: no-repeat;
     background-position: center;
-    background-size: min(107vmin, 1150px);
-    opacity: 0.32;
-    filter: saturate(2.2) contrast(1.05) brightness(1.04);
+    background-size: min(52vmin, 520px);
+    opacity: 0.07;
 }
 
-/* 3. En tema oscuro se aclara para que siga siendo visible. */
-[data-bs-theme="dark"] .pos::after {
-    filter: invert(1) saturate(1.8) brightness(1.05);
-    opacity: 0.26;
+/* 7. Pantalla de apertura de caja: misma marca de agua, fondo oscuro. */
+.login-overlay {
+    background-color: var(--lr-bg);
 }
-
-/* 4. Misma marca de agua en la pantalla de apertura de caja. */
 .login-overlay::after {
     content: "";
     position: fixed;
@@ -37,12 +95,11 @@
     background-image: url("/la_recaida_branding/static/src/img/logo.png");
     background-repeat: no-repeat;
     background-position: center;
-    background-size: min(96vmin, 1040px);
-    opacity: 0.3;
-    filter: saturate(2.2) contrast(1.05) brightness(1.04);
+    background-size: min(40vmin, 380px);
+    opacity: 0.08;
 }
 
-/* 5. Quitar el título "La Recaída Bar" de la pantalla de apertura de caja. */
+/* 8. Quitar el titulo "La Recaída Bar" de la pantalla de apertura. */
 .login-overlay .fs-1.fw-bold {
     display: none !important;
 }
