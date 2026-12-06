@@ -11,6 +11,7 @@
         ],
         "point_of_sale._assets_pos": [
             "la_recaida_branding/static/src/js/login_pin.js",
+            "la_recaida_branding/static/src/css/fonts.css",
             "la_recaida_branding/static/src/css/branding.css",
         ],
         "point_of_sale.customer_display_assets": [

@@ -1,0 +1,26 @@
+/* Fuentes locales del design system — La Recaída Bar POS.
+   Empaquetadas para funcionar sin conexión. */
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("/la_recaida_branding/static/src/fonts/plus-jakarta-sans.woff2") format("woff2");
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Geist";
+    src: url("/la_recaida_branding/static/src/fonts/geist.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Geist Mono";
+    src: url("/la_recaida_branding/static/src/fonts/geist-mono.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}

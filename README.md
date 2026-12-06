@@ -109,6 +109,11 @@ fue cambiada por defecto y debe mantenerse fuera del repositorio.
   - `static/src/css/branding.css` — POS completo (barra, mesas, carta,
     orden, cobro, ordenes, dialogos) + pantalla de NIP.
   - `static/src/js/login_pin.js` — boton tactil de desbloqueo por NIP.
+- Fuentes empaquetadas localmente (`static/src/fonts/`, `fonts.css`):
+  Plus Jakarta Sans, Geist y Geist Mono.
+- Layout: carta a la izquierda (64%) y panel de orden a la derecha (36%),
+  como en la maqueta; navegacion nativa de Odoo (Mesas/Caja/Ordenes) en la
+  barra superior en lugar del rail de 7 modulos del diseno.
 - Tras cambiar CSS/JS hay que regenerar assets, p. ej.:
   `docker exec uastasi-odoo20-db psql -U odoo -d odoo_pos -c "DELETE FROM ir_attachment WHERE name LIKE '%_assets_pos%';" && docker compose restart odoo`
 

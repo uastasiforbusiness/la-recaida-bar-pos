@@ -691,3 +691,45 @@
 .pos h1, .pos h2, .pos h3, .pos h4, .pos h5, .pos h6 { color: var(--lr-text) !important; }
 .pos .bg-100 h3, .pos .ticket-screen h3 { color: var(--lr-text) !important; }
 .pos .bg-100 svg, .pos .bg-100 i { color: var(--lr-muted) !important; }
+
+/* ======================================================================
+   11. Tipografía del design system + panel de orden a la derecha
+   ====================================================================== */
+.pos,
+.pos .btn,
+.pos input,
+.pos select,
+.pos textarea,
+.pos .form-control {
+    font-family: "Geist", system-ui, -apple-system, sans-serif !important;
+}
+.pos h1, .pos h2, .pos h3, .pos h4, .pos h5, .pos h6,
+.pos .pos-topheader .btn,
+.pos .category-button,
+.pos .product .product-name {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+}
+.pos .price,
+.pos .price-tag,
+.pos .total,
+.pos .payment-screen .due-total,
+.pos .payment-screen .total-amount,
+.pos .o_fp_table_number {
+    font-family: "Geist Mono", ui-monospace, monospace !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Panel de orden (leftpane en Odoo restaurante) a la derecha, 36% */
+.pos .product-screen {
+    flex-direction: row-reverse !important;
+}
+.pos .product-screen .leftpane {
+    width: 36% !important;
+    flex: 0 0 36% !important;
+    border-right: 0 !important;
+    border-left: 1px solid var(--lr-line) !important;
+}
+.pos .product-screen .rightpane {
+    flex: 1 1 auto !important;
+    border-right: 0 !important;
+}
