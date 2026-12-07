@@ -19,6 +19,17 @@ class PosOrder(models.Model):
         return super()._get_open_order(order)
 
     def write(self, vals):
+        if vals.get("state") == "cancel":
+            protected = self.filtered(
+                lambda order: not order.lr_is_split_child
+                and order.lines
+                and self.search_count(
+                    [("lr_split_root_id", "=", order.id), ("state", "=", "draft")]
+                )
+            )
+            if protected:
+                vals = dict(vals)
+                vals.pop("state", None)
         if self.env.context.get("lr_skip_pos_write"):
             return super().write(vals)
         res = super().write(vals)

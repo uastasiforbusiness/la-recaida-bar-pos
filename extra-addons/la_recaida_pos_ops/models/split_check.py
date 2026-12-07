@@ -1,9 +1,11 @@
-from odoo import api, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 
 class PosConfig(models.Model):
     _inherit = "pos.config"
+
+    lr_split_enabled = fields.Boolean(string="Split check habilitado", default=False)
 
     def _lr_split_config(self, config_id):
         config = self.browse(int(config_id or 0)).exists()

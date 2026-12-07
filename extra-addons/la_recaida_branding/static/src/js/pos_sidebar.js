@@ -228,7 +228,8 @@ export class LrOrderHeader extends Component {
             this.order &&
             this.order.lines &&
             this.order.lines.reduce((sum, line) => sum + (line.qty || 0), 0) >= 2 &&
-            this.pos.accessRight?.canSplitOrder
+            this.pos.accessRight?.canSplitOrder &&
+            this.pos.config?.lr_split_enabled
         );
     }
 
