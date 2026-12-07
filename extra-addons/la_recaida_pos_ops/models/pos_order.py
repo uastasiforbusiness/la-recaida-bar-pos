@@ -9,6 +9,56 @@ class PosOrder(models.Model):
     lr_check_label = fields.Char(string="Etiqueta de cuenta")
     lr_is_split_child = fields.Boolean(string="Cuenta hija")
 
+    def _get_open_order(self, order):
+        # Split checks stay on the same table but must not be merged into the
+        # table's root check during POS sync.
+        if order.get("lr_is_split_child") or order.get("lr_split_parent_id"):
+            return self.search(
+                [("uuid", "=", order.get("uuid"))], limit=1, order="id desc"
+            )
+        return super()._get_open_order(order)
+
+    def write(self, vals):
+        if self.env.context.get("lr_skip_pos_write"):
+            return super().write(vals)
+        res = super().write(vals)
+        for order in self:
+            if order.state != "draft" or not order.table_id:
+                continue
+            covers = order.customer_count or 0
+            root = self.search(
+                [
+                    ("config_id", "=", order.config_id.id),
+                    ("table_id", "=", order.table_id.id),
+                    ("state", "=", "draft"),
+                    ("id", "<", order.id),
+                ],
+                order="id asc",
+                limit=1,
+            )
+            if root:
+                if (
+                    not order.lr_is_split_child
+                    or order.lr_split_root_id != root
+                    or order.lr_split_parent_id != root
+                    or order.customer_count
+                ):
+                    super(PosOrder, order).write(
+                        {
+                            "lr_split_root_id": root.id,
+                            "lr_split_parent_id": root.id,
+                            "lr_is_split_child": True,
+                            "lr_check_label": order.lr_check_label
+                            or order.floating_order_name
+                            or f"{order.table_id.table_number}-{order.id}",
+                            "customer_count": 0,
+                        }
+                    )
+                if (root.customer_count or 0) < covers:
+                    super(PosOrder, root).write({"customer_count": covers})
+            order.with_context(lr_skip_pos_write=True)._compute_prices()
+        return res
+
     @api.model_create_multi
     def create(self, vals_list):
         orders = super().create(vals_list)
@@ -35,12 +85,42 @@ class PosOrder(models.Model):
                 source_order_id=order.id,
                 payload=f"Mesa {order.table_id.table_number}",
             )
-        for order in orders:
-            if order.lr_split_parent_id:
-                self.env["lr.pos.operation"].log(
-                    "split_check",
-                    source_order_id=order.lr_split_parent_id.id,
-                    target_order_id=order.id,
-                    payload=order.lr_check_label or "",
+        # POS sync may receive the split child before the root. Reconcile all
+        # open checks of each table by creation order; the oldest is the root.
+        logged = set()
+        for table in orders.mapped("table_id"):
+            drafts = self.search(
+                [
+                    ("config_id", "=", orders[0].config_id.id),
+                    ("table_id", "=", table.id),
+                    ("state", "=", "draft"),
+                ],
+                order="id asc",
+            )
+            if len(drafts) < 2:
+                continue
+            root = drafts[0]
+            for child in drafts[1:]:
+                covers = child.customer_count or 0
+                child.write(
+                    {
+                        "lr_split_root_id": root.id,
+                        "lr_split_parent_id": root.id,
+                        "lr_is_split_child": True,
+                        "lr_check_label": child.lr_check_label
+                        or child.floating_order_name
+                        or f"{table.table_number}-{child.id}",
+                        "customer_count": 0,
+                    }
                 )
+                if (root.customer_count or 0) < covers:
+                    root.customer_count = covers
+                if child.id not in logged:
+                    logged.add(child.id)
+                    self.env["lr.pos.operation"].log(
+                        "split_check",
+                        source_order_id=root.id,
+                        target_order_id=child.id,
+                        payload=child.lr_check_label or "",
+                    )
         return orders
