@@ -52,6 +52,7 @@ export class LrCatalogScreen extends Component {
             standard_price: 0,
             barcode: "",
             available_in_pos: true,
+            active: true,
             categoryIds: [],
             taxIds: [],
             image: false,
@@ -120,6 +121,14 @@ export class LrCatalogScreen extends Component {
             const matchCategory =
                 this.state.activeCategoryId === 0 ||
                 categoryIds.includes(this.state.activeCategoryId);
+            const archived = !product.active;
+            if (this.state.availFilter === "archived") {
+                if (!archived) {
+                    return false;
+                }
+            } else if (archived) {
+                return false;
+            }
             const matchAvailability =
                 this.state.availFilter === "all" ||
                 (this.state.availFilter === "active"
@@ -192,6 +201,7 @@ export class LrCatalogScreen extends Component {
             standard_price: Number(product.standard_price || 0),
             barcode: product.barcode || "",
             available_in_pos: Boolean(product.available_in_pos),
+            active: Boolean(product.active),
             categoryIds: [...(product.pos_categ_ids || [])],
             taxIds: [...(product.taxes_id || [])],
             image: product.image || false,
@@ -334,20 +344,25 @@ export class LrCatalogScreen extends Component {
             return;
         }
         const productId = this.state.draft.id;
+        const archiving = Boolean(this.state.draft.active);
         this.pos.dialog.add(ConfirmationDialog, {
-            title: "Archivar producto",
-            body: "El producto saldrá de la carta. No se borra su historial.",
-            confirmLabel: "Archivar",
+            title: archiving ? "Archivar producto" : "Reactivar producto",
+            body: archiving
+                ? "El producto saldrá de la carta. No se borra su historial."
+                : "El producto volverá a estar disponible en la carta.",
+            confirmLabel: archiving ? "Archivar" : "Reactivar",
             confirm: async () => {
                 try {
                     await this.orm.call("pos.config", "lr_catalog_archive", [
                         this.pos.config.id,
                         productId,
-                        true,
+                        archiving,
                     ]);
                     this.state.selectedId = null;
                     await this.loadCatalog();
-                    this.showToast("Producto archivado.");
+                    this.showToast(
+                        archiving ? "Producto archivado." : "Producto reactivado."
+                    );
                 } catch (error) {
                     this.showToast(this.errorMessage(error));
                 }

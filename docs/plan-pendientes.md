@@ -29,6 +29,8 @@ Objetivo: cerrar riesgos operativos y dejar el POS listo para uso diario, sin vo
 
 ## P1 — Estabilización (1–2 semanas)
 
+> **Estado 2026-12-07:** 7, 8, 11 y 13 hechos. Pendientes: 9 (aviso auditlog), 10 (IVA histórico) y 12 (tests automatizados).
+
 | # | Pendiente | Detalle | Prioridad |
 |---|---|---|---|
 | 7 | Productos archivados | No hay vista/reactivación en Carta; hoy se archiva y desaparece. Añadir filtro “Archivados” y botón Reactivar | Alta |

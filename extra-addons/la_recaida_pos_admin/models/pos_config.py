@@ -736,8 +736,23 @@ class PosConfig(models.Model):
         selection = field.selection
         if callable(selection):
             selection = selection(self.env["pos.config"])
+        labels = {
+            "session_closing_mode": {"daily": "Diario", "closing": "Al cierre"},
+            "iface_tax_included": {
+                "subtotal": "Precio sin impuestos",
+                "total": "Precio con impuestos",
+            },
+            "lr_theme": {"dark": "Oscuro", "light": "Claro"},
+            "lr_floor_view": {
+                "kanban": "Tarjetas (Kanban)",
+                "grid": "Cuadrícula",
+            },
+        }
         return [
-            {"value": value, "label": label}
+            {
+                "value": value,
+                "label": labels.get(field_name, {}).get(value, label),
+            }
             for value, label in (selection or [])
         ]
 

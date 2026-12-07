@@ -24,6 +24,9 @@
                         <button type="button"
                                 t-att-class="{'lr-active': this.state.availFilter === 'out'}"
                                 t-on-click="() => this.setAvailFilter('out')">Agotados</button>
+                        <button type="button"
+                                t-att-class="{'lr-active': this.state.availFilter === 'archived'}"
+                                t-on-click="() => this.setAvailFilter('archived')">Archivados</button>
                     </div>
                 </div>
 
@@ -60,8 +63,8 @@
                         <div class="lr-catalog-card-meta">
                             <span class="lr-catalog-card-price" t-out="this.formatPrice(prod.list_price)"/>
                             <span class="lr-catalog-card-status"
-                                  t-att-class="{'lr-is-out': !prod.available_in_pos}"
-                                  t-out="prod.available_in_pos ? this.getCategoryName(prod) : 'Agotado'"/>
+                                  t-att-class="{'lr-is-out': !prod.active or !prod.available_in_pos}"
+                                  t-out="!prod.active ? 'Archivado' : (prod.available_in_pos ? this.getCategoryName(prod) : 'Agotado')"/>
                         </div>
                     </button>
                 </div>
@@ -76,8 +79,8 @@
                     <div class="lr-editor-head-badges">
                         <span class="lr-editor-pill" t-if="!this.state.canEdit">Solo lectura</span>
                         <span class="lr-editor-pill"
-                              t-att-class="this.state.draft.available_in_pos ? 'lr-pill-active' : 'lr-pill-out'"
-                              t-out="this.state.draft.available_in_pos ? 'Activo' : 'Agotado'"/>
+                              t-att-class="!this.state.draft.active ? 'lr-pill-out' : (this.state.draft.available_in_pos ? 'lr-pill-active' : 'lr-pill-out')"
+                              t-out="!this.state.draft.active ? 'Archivado' : (this.state.draft.available_in_pos ? 'Activo' : 'Agotado')"/>
                     </div>
                 </div>
 
@@ -189,7 +192,8 @@
                             t-on-click="() => this.startNewProduct()">Nuevo Producto</button>
                     <button type="button" class="lr-btn-danger"
                             t-if="this.state.draft.id"
-                            t-on-click="() => this.archiveProduct()">Archivar</button>
+                            t-on-click="() => this.archiveProduct()"
+                            t-out="this.state.draft.active ? 'Archivar' : 'Reactivar'"/>
                     <button type="button" class="lr-btn-primary"
                             t-att-disabled="this.state.saving"
                             t-on-click="() => this.saveDraft()"

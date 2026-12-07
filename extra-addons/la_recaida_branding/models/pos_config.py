@@ -87,12 +87,15 @@ class PosConfig(models.Model):
             .with_context(active_test=False)
             .search(
                 [
-                    ("active", "=", True),
                     ("sale_ok", "=", True),
                     ("type", "!=", "service"),
                     "|",
+                    "&",
+                    ("active", "=", True),
+                    "|",
                     ("available_in_pos", "=", True),
                     ("pos_categ_ids", "!=", False),
+                    ("lr_pos_archived", "=", True),
                 ],
                 order="name, id",
                 limit=500,
@@ -106,6 +109,7 @@ class PosConfig(models.Model):
                 "barcode",
                 "available_in_pos",
                 "active",
+                "lr_pos_archived",
                 "pos_categ_ids",
                 "taxes_id",
                 "image_128",
@@ -120,6 +124,7 @@ class PosConfig(models.Model):
                 "barcode": row["barcode"] or "",
                 "available_in_pos": row["available_in_pos"],
                 "active": row["active"],
+                "lr_pos_archived": row["lr_pos_archived"],
                 "pos_categ_ids": row["pos_categ_ids"] or [],
                 "taxes_id": row["taxes_id"] or [],
                 "image": self._lr_catalog_image(row["image_128"]),
@@ -291,7 +296,13 @@ class PosConfig(models.Model):
                         "No puedes archivar un producto con una orden abierta."
                     )
                 )
-            product.write({"active": False, "available_in_pos": False})
+            product.write(
+                {
+                    "active": False,
+                    "available_in_pos": False,
+                    "lr_pos_archived": True,
+                }
+            )
         else:
-            product.write({"active": True})
+            product.write({"active": True, "lr_pos_archived": False})
         return True
