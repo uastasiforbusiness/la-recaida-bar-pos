@@ -29,16 +29,16 @@ Objetivo: cerrar riesgos operativos y dejar el POS listo para uso diario, sin vo
 
 ## P1 — Estabilización (1–2 semanas)
 
-> **Estado 2026-12-07:** 7, 8, 11 y 13 hechos. Pendientes: 9 (aviso auditlog), 10 (IVA histórico) y 12 (tests automatizados).
+> **Estado 2026-12-07:** 7, 8, 9, 11, 12 y 13 hechos. Pendiente: 10 (decisión contable sobre IVA histórico).
 
 | # | Pendiente | Detalle | Prioridad |
 |---|---|---|---|
 | 7 | Productos archivados | No hay vista/reactivación en Carta; hoy se archiva y desaparece. Añadir filtro “Archivados” y botón Reactivar | Alta |
 | 8 | Etiquetas en inglés | `Daily`, `At closing`, `Tax-Included Price` vienen de Odoo; mapear a español en la consola | Media |
-| 9 | Aviso auditlog | `Model auditlog.log.line.view has no table` al arrancar; revisar versión OCA o silenciar el modelo | Media |
+| 9 | Aviso auditlog | **Hecho:** modelo migrado a `_table_sql`; vista operativa y sin aviso | Media |
 | 10 | IVA histórico | Ventas anteriores al ajuste tienen impuesto $0; decidir si se corrigen/reportan aparte. No tocar documentos históricos sin contador | Media |
 | 11 | 86 inmediato al vender | Hoy se recalcula al ajustar y por cron cada 5 min; evaluar hook al pagar la orden | Media |
-| 12 | Pruebas automatizadas | Añadir `TransactionCase` de permisos/servicios y E2E Playwright de venta, KDS, inventario y configuración | Alta |
+| 12 | Pruebas automatizadas | **Hecho parcial:** 6 `TransactionCase` de servicios/permisos pasan; falta E2E Playwright formal | Alta |
 | 13 | Prueba de restauración | Restaurar el `.dump` más reciente en una base temporal y validar login/POS | Alta |
 
 ---

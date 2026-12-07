@@ -1,0 +1,79 @@
+from unittest import SkipTest
+
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import TransactionCase, new_test_user, tagged
+
+
+@tagged("post_install", "-at_install")
+class TestAdminServices(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.config = cls.env["pos.config"].search([], limit=1)
+        if not cls.config:
+            raise SkipTest("No POS configuration in the test database")
+        cls.cashier = new_test_user(
+            cls.env,
+            login="qa_admin_f9",
+            groups="base.group_user,point_of_sale.group_pos_user",
+            company_id=cls.config.company_id.id,
+            company_ids=[(6, 0, [cls.config.company_id.id])],
+        )
+
+    def test_read_surfaces(self):
+        config = self.config
+        self.assertTrue(config.lr_admin_snapshot(config.id)["config"]["id"])
+        self.assertTrue(config.lr_catalog_data(config.id)["products"])
+        self.assertTrue(config.lr_inventory_data(config.id)["products"])
+        self.assertIn("totals", config.lr_reports_data(config.id, "today"))
+        self.assertIn("system", config.lr_system_data(config.id))
+        self.assertIn("values", config.lr_config_data(config.id))
+
+    def test_cashier_denied_on_manager_methods(self):
+        config = self.config.with_user(self.cashier)
+        for method, args in (
+            ("lr_admin_snapshot", (self.config.id,)),
+            ("lr_catalog_save", (self.config.id, False, {"name": "X"})),
+            ("lr_inventory_save", (self.config.id, 1, {"min_stock": 1})),
+            ("lr_config_save", (self.config.id, {})),
+            ("lr_reports_data", (self.config.id, "today")),
+            ("lr_system_data", (self.config.id,)),
+        ):
+            with self.assertRaises(AccessError, msg=method):
+                getattr(config, method)(*args)
+
+    def test_cashier_can_read_inventory(self):
+        data = self.config.with_user(self.cashier).lr_inventory_data(self.config.id)
+        self.assertIn("products", data)
+        self.assertFalse(data["can_edit"])
+
+    def test_spanish_config_labels(self):
+        selections = self.config.lr_config_data(self.config.id)["selections"]
+        self.assertEqual(
+            {item["value"]: item["label"] for item in selections["session_closing_mode"]},
+            {"daily": "Diario", "closing": "Al cierre"},
+        )
+        self.assertEqual(
+            {item["value"]: item["label"] for item in selections["iface_tax_included"]},
+            {"subtotal": "Precio sin impuestos", "total": "Precio con impuestos"},
+        )
+
+    def test_tax_16_included(self):
+        tax = self.config.company_id.account_sale_tax_id
+        self.assertEqual(tax.amount, 16.0)
+        self.assertTrue(tax.price_include)
+        computed = tax.compute_all(100.0, self.config.currency_id, 1)
+        self.assertAlmostEqual(computed["total_included"], 100.0)
+        self.assertAlmostEqual(computed["total_excluded"], 86.21, places=2)
+
+    def test_invalid_printer_ip_rejected(self):
+        with self.assertRaises(UserError):
+            self.config.lr_admin_printer_save(
+                False,
+                {
+                    "name": "QA printer",
+                    "station": "bar",
+                    "ip": "999.999.999.999",
+                    "port": 9100,
+                },
+            )

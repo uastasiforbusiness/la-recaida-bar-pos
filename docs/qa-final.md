@@ -48,8 +48,8 @@ Cajero denegado en:
 
 ## Observaciones
 
-1. `auditlog 20.0.2.0.2` registra `Model auditlog.log.line.view has no table` al arrancar. Es un aviso de la versión OCA; no impide operar.
+1. `auditlog 20.0.2.0.2` fue adaptado a `_table_sql` de Odoo 20; el aviso de tabla desapareció y la vista funciona.
 2. El respaldo automático aún depende de programar `scripts/backup_odoo.sh` en cron; el script y el estado ya están listos.
 3. Las etiquetas de algunas selecciones de configuración salen en inglés porque provienen del campo estándar de Odoo (`Daily`, `Tax-Included Price`).
 4. Las ventas históricas anteriores al ajuste de IVA muestran impuesto $0; las nuevas ya calculan 16 %.
-5. Las pruebas fueron manuales/asistidas (shell Odoo + navegador real), no una suite automatizada formal; no se añadieron tests al repositorio.
+5. Se añadieron 6 pruebas Odoo (`TestAdminServices`) y pasan: 0 fallos, 0 errores. El resto sigue siendo QA manual/asistida en navegador.
