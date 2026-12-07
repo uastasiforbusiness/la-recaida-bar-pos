@@ -223,6 +223,21 @@ export class LrOrderHeader extends Component {
         return Boolean(this.order && this.order.lines && this.order.lines.length);
     }
 
+    get canSplit() {
+        return Boolean(
+            this.order &&
+            this.order.lines &&
+            this.order.lines.reduce((sum, line) => sum + (line.qty || 0), 0) >= 2 &&
+            this.pos.accessRight?.canSplitOrder
+        );
+    }
+
+    openSplit() {
+        if (this.canSplit) {
+            this.pos.navigate("SplitBillScreen", { orderUuid: this.order.uuid });
+        }
+    }
+
     async sendComanda() {
         const order = this.order;
         if (!this.canSend || this.state.sending) {

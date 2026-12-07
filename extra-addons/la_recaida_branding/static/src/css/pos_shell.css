@@ -1542,3 +1542,18 @@ body.lr-sidebar-expanded .lr-operator-text {
     opacity: 0.55;
     cursor: not-allowed;
 }
+/* Split check: acceso directo desde la cabecera de la orden */
+.pos .lr-orderhead-split {
+    border: 1px solid var(--lr-line);
+    background: transparent;
+    color: var(--lr-text);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.pos .lr-orderhead-split:hover {
+    border-color: var(--lr-accent);
+    color: var(--lr-accent);
+}

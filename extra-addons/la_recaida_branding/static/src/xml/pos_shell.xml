@@ -113,6 +113,10 @@
             </div>
             <div class="lr-orderhead-actions">
                 <span class="lr-orderhead-pill" t-if="this.guests" t-out="this.guests + 'p'"/>
+                <button type="button" class="lr-orderhead-split" t-if="this.canSplit"
+                        t-on-click="() => this.openSplit()">
+                    Dividir
+                </button>
                 <button type="button" class="lr-orderhead-send"
                         t-att-disabled="this.state.sending or !this.canSend"
                         t-on-click="() => this.sendComanda()">

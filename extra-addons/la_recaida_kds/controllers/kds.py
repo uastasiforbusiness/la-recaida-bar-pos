@@ -167,10 +167,12 @@ function card(t) {
   div.className = "card " + t.state;
   const late = t.minutes >= 10 ? " late" : "";
   const items = t.lines.map(lineHtml).join("");
+  const multi = (t.order_ids || []).length > 1;
+  const checks = multi ? '<span class="course">' + esc((t.order_ids || []).length) + " cuentas</span>" : "";
   const paid = t.paid ? '<span class="paid">Pagada</span>' : "";
   const orderNote = t.order_note ? '<div class="order-note">' + esc(t.order_note) + "</div>" : "";
   div.innerHTML =
-    '<div class="row"><span class="tbl">' + esc(t.table) + "</span>" +
+    '<div class="row"><span class="tbl">' + esc(t.table) + checks + "</span>" +
     '<span class="row">' + paid + '<span class="mins' + late + '">' + esc(t.minutes) + " min</span></span></div>" +
     items + orderNote;
   div.querySelectorAll("button.item").forEach(btn => {
@@ -207,11 +209,15 @@ function card(t) {
   const p = document.createElement("button");
   p.textContent = "Imprimir";
   p.style.flex = "0 0 auto";
+  p.disabled = multi;
+  p.title = multi ? "Imprime la comanda desde el POS: la mesa tiene varias cuentas" : "";
   p.onclick = () => window.open("/kds/ticket?order_id=" + t.order_id + "&station=" + STATION, "_blank", "width=380,height=640");
   actions.appendChild(p);
   const c = document.createElement("button");
   c.textContent = "Cuenta";
   c.style.flex = "0 0 auto";
+  c.disabled = multi;
+  c.title = multi ? "Cobra desde el POS: la mesa tiene varias cuentas" : "";
   c.onclick = () => window.open("/kds/cuenta?order_id=" + t.order_id, "_blank", "width=380,height=640");
   actions.appendChild(c);
   div.appendChild(actions);
@@ -349,18 +355,28 @@ class KdsController(http.Controller):
         tickets = {}
         for line in lines:
             order = line.order_id
+            # One kitchen ticket per table + course, regardless of how many checks
+            # the table has. Bar tabs (no table) stay grouped by order.
+            table_key = f"t{order.table_id.id}" if order.table_id else f"o{order.id}"
+            ticket_key = (table_key, line.course_id.id or 0)
             ticket = tickets.setdefault(
-                order.id,
+                ticket_key,
                 {
                     "order_id": order.id,
+                    "order_ids": [],
                     "table": _order_label(order),
                     "state": "ready",
                     "minutes": 0,
-                    "paid": order.state in ("paid", "done"),
-                    "order_note": order.general_customer_note or "",
+                    "paid": True,
+                    "order_note": "",
                     "lines": [],
                 },
             )
+            if order.id not in ticket["order_ids"]:
+                ticket["order_ids"].append(order.id)
+            ticket["paid"] = ticket["paid"] and order.state in ("paid", "done")
+            if not ticket["order_note"] and order.general_customer_note:
+                ticket["order_note"] = order.general_customer_note
             sent = line.kds_sent_at or line.create_date
             minutes = int((now - sent).total_seconds() // 60) if sent else 0
             ticket["minutes"] = max(ticket["minutes"], minutes)
@@ -376,17 +392,21 @@ class KdsController(http.Controller):
                     "modifiers": _line_modifiers(line),
                     "customer_note": line.customer_note or "",
                     "note": line.note or "",
-                    "sent_at": fields.Datetime.to_string(
-                        line.kds_sent_at or line.create_date
-                    )
-                    if (line.kds_sent_at or line.create_date)
-                    else "",
-                    "started_at": fields.Datetime.to_string(line.kds_started_at)
-                    if line.kds_started_at
-                    else "",
-                    "ready_at": fields.Datetime.to_string(line.kds_ready_at)
-                    if line.kds_ready_at
-                    else "",
+                    "sent_at": (
+                        fields.Datetime.to_string(line.kds_sent_at)
+                        if line.kds_sent_at
+                        else ""
+                    ),
+                    "started_at": (
+                        fields.Datetime.to_string(line.kds_started_at)
+                        if line.kds_started_at
+                        else ""
+                    ),
+                    "ready_at": (
+                        fields.Datetime.to_string(line.kds_ready_at)
+                        if line.kds_ready_at
+                        else ""
+                    ),
                 }
             )
         return sorted(tickets.values(), key=lambda t: (-t["minutes"]))

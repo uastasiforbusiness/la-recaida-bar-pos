@@ -45,7 +45,7 @@ patch(FloorPlan.prototype, {
                   ? `Cap. ${seats}p`
                   : "";
         }
-        const covers = orders.find((order) => order.customer_count)?.customer_count;
+        const covers = orders.reduce((sum, order) => sum + Number(order.customer_count || 0), 0);
         const duration = table.orderDuration ? table.orderDuration() : false;
         return [
             orders.length > 1 ? `${orders.length} cuentas` : null,
