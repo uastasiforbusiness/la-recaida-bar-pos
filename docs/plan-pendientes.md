@@ -47,14 +47,10 @@ Objetivo: cerrar riesgos operativos y dejar el POS listo para uso diario, sin vo
 
 | # | Pendiente | Nota |
 |---|---|---|
-| 14 | CFDI / timbrado SAT | `l10n_mx` no timbra; requiere PAC o proveedor externo. Proyecto separado |
-| 15 | Autopedido QR / pago online | `pos_self_order` está instalado pero apagado; definir alcance y flujo |
-| 16 | Reportes exportables | CSV/PDF de ventas y Z; hoy solo consulta e impresión |
-| 17 | Multi-terminal y roles finos | Validar tablets, supervisores y límites por caja |
-| 18 | Pantalla cliente | Tema ya aplicado; falta flujo y contenido |
-| 19 | KDS con tiempos/reportes | Hoy muestra tiempos en tooltip; faltan métricas de preparación |
-
----
+| 14 | Reportes exportables CSV/PDF | Exportar ventas, pagos, productos y corte Z |
+| 15 | Multi-terminal y roles finos | Validar tablets, supervisores y límites por caja |
+| 16 | Pantalla cliente | Tema ya aplicado; falta flujo y contenido |
+| 17 | Métricas KDS | Tiempos de preparación y reportes operativos |
 
 ## Seguridad y operación
 
