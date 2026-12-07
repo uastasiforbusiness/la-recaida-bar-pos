@@ -8,6 +8,8 @@ Objetivo: cerrar riesgos operativos y dejar el POS listo para uso diario, sin vo
 
 ## P0 — Antes de operar con clientes reales (1–2 días)
 
+> **Estado 2026-12-07:** 1–4 hechos (master password rotada, `list_db=False`, 8069 solo localhost, cron de respaldo instalado). 5–6 dependen de conteo físico de stock y de la IP de la impresora; la pantalla para capturarlos ya existe.
+
 | # | Pendiente | Acción | Aceptación |
 |---|---|---|---|
 | 1 | Contraseña maestra débil | Cambiar `admin_passwd = admin` en `config/odoo.conf` por un secreto fuerte; regenerar con `setup.sh` o editar `.env` | `/web/database/manager` no acepta `admin` |

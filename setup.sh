@@ -61,12 +61,16 @@ db_password = ${POSTGRES_PASSWORD}
 http_interface = 0.0.0.0
 http_port = 8069
 
+; Detras del proxy nginx con TLS (8443)
+proxy_mode = True
+
 ; Contrasena maestra para gestionar bases de datos (/web/database/manager).
 ; NO es la contrasena del usuario "admin" de una base concreta.
 admin_passwd = ${ODOO_MASTER_PASSWORD}
 
-; Permite crear y gestionar bases de datos desde el navegador
-list_db = True
+; Gestor de bases: desactivado por defecto en produccion.
+; Para crear una base temporalmente: ODOO_LIST_DB=True ./setup.sh
+list_db = ${ODOO_LIST_DB:-False}
 EOF
 
 chmod 644 config/odoo.conf

@@ -7,7 +7,7 @@ Stack local de Odoo 20.0 Community con PostgreSQL 16 y el modulo
 
 | Servicio | Imagen | Puerto host |
 |---|---|---|
-| `odoo` | `odoo:20.0` | `0.0.0.0:8069` (HTTP, toda la red local) |
+| `odoo` | `odoo:20.0` | `127.0.0.1:8069` (HTTP solo local, diagnóstico) |
 | `proxy` | `nginx:alpine` | `0.0.0.0:8443` (HTTPS con certificado autofirmado) |
 | `db`   | `postgres:16` | solo red interna (no publicado) |
 
@@ -42,8 +42,8 @@ Cualquier dispositivo en la misma red (tablets, laptops) puede abrir el POS:
     En cada tablet, al entrar la primera vez, hay que **aceptar el certificado**.
   - Para un dominio real con Let's Encrypt basta cambiar los certificados
     por los del dominio y ajustar el `server_name`.
-- **HTTP plano:** `http://192.168.1.3:8069/pos/ui/2` (solo dentro de la LAN;
-  no usar fuera de casa).
+- **HTTP solo local:** `http://127.0.0.1:8069/pos/ui/2` (diagnóstico en el
+  servidor; **no** está publicado a la LAN).
 
 Odoo corre con `proxy_mode = True` (`config/odoo.conf`), así que los enlaces
 que genera ya salen con `https://…:8443` cuando se entra por el proxy.
@@ -224,8 +224,12 @@ Estado real del ecosistema (verificado en GitHub/OCA, dic-2026):
 
 ## Crear otra base de datos e instalar el POS
 
-1. Abre <http://localhost:8069/web/database/manager>.
-2. Pulsa **Create Database**.
+1. El gestor está desactivado por seguridad (`list_db = False`). Para crear
+   una base temporalmente:
+   ```bash
+   ODOO_LIST_DB=True ./setup.sh && docker compose up -d odoo
+   ```
+2. Abre <http://127.0.0.1:8069/web/database/manager> y pulsa **Create Database**.
 3. Rellena:
    - **Master Password**: el valor de `ODOO_MASTER_PASSWORD` en `.env`.
    - **Database Name**: por ejemplo `odoo_pos`.
@@ -260,13 +264,12 @@ docker compose down -v
 
 ## Seguridad local
 
-- El POS se publica en la red local: HTTP en `0.0.0.0:8069` y HTTPS en
-  `0.0.0.0:8443` (proxy nginx con certificado autofirmado).
-- Recomendado: usar siempre el acceso **HTTPS 8443** desde las tablets y
-  dejar el firewall del servidor permitiendo 8069/8443 solo desde la LAN.
+- HTTP `127.0.0.1:8069` solo para diagnóstico local; no se publica a la LAN.
+- El POS para tablets va por **HTTPS 8443** (proxy nginx con certificado
+  autofirmado). Deja el firewall permitiendo solo 8443 desde la LAN.
+- `list_db = False` bloquea el listado/gestión de bases desde el navegador.
 - `.env` y `config/odoo.conf` contienen secretos y estan en `.gitignore`.
   Los certificados autofirmados de `config/nginx/certs/` TAMBIEN deben
   quedar fuera del repositorio (añadir a `.gitignore` si se publica el repo).
-- `admin_passwd` (`admin` en `config/odoo.conf`) es la contrasena maestra de
-  gestion de bases de datos; **cámbiala** antes de exponer el servicio fuera
-  de la red local. No es la contrasena del usuario `admin` de la base.
+- `admin_passwd` se genera aleatorio desde `ODOO_MASTER_PASSWORD` en `.env`
+  (no es `admin`). No es la contrasena del usuario `admin` de la base.

@@ -33,10 +33,10 @@ services:
         condition: service_healthy
 
     # Accesible desde la red local (tablets del bar, otras máquinas):
-    #  - HTTP  plano: http://<ip-lan>:8069
+    #  - HTTP solo local (diagnostico): http://127.0.0.1:8069
     #  - HTTPS (recomendado): https://<ip-lan>:8443  (proxy nginx, ver servicio "proxy")
     ports:
-      - "0.0.0.0:8069:8069"
+      - "127.0.0.1:8069:8069"
 
     environment:
       HOST: db
