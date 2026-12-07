@@ -64,6 +64,9 @@ http_port = 8069
 ; Detras del proxy nginx con TLS (8443)
 proxy_mode = True
 
+; Solo esta base en produccion (staging la sobreescribe con --db-filter)
+dbfilter = ^odoo_pos$
+
 ; Contrasena maestra para gestionar bases de datos (/web/database/manager).
 ; NO es la contrasena del usuario "admin" de una base concreta.
 admin_passwd = ${ODOO_MASTER_PASSWORD}

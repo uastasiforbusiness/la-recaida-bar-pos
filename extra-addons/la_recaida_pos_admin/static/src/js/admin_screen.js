@@ -234,6 +234,13 @@ export class LrAdminScreen extends Component {
         }
     }
 
+    openCustomerDisplay() {
+        const url = this.state.config?.values?.customer_display_url;
+        if (url) {
+            window.open(url, "_blank");
+        }
+    }
+
     async saveConfig() {
         if (!this.state.config || this.state.configSaving) {
             return;
@@ -324,6 +331,51 @@ export class LrAdminScreen extends Component {
         }
         this.state.reportsPeriod = period;
         await this.loadReports();
+    }
+
+    downloadBlob(content, filename, type) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+
+    async exportReportsCsv() {
+        try {
+            const content = await this.orm.call("pos.config", "lr_reports_csv", [
+                this.pos.config.id,
+                this.state.reportsPeriod,
+            ]);
+            this.downloadBlob(
+                content,
+                `reporte_${this.state.reportsPeriod}_${this.pos.config.id}.csv`,
+                "text/csv;charset=utf-8"
+            );
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
+    }
+
+    async exportReportsPdf() {
+        try {
+            const encoded = await this.orm.call("pos.config", "lr_reports_pdf", [
+                this.pos.config.id,
+                this.state.reportsPeriod,
+            ]);
+            const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+            this.downloadBlob(
+                bytes,
+                `reporte_${this.state.reportsPeriod}_${this.pos.config.id}.pdf`,
+                "application/pdf"
+            );
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
     }
 
     escapeHtml(value) {

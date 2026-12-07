@@ -52,4 +52,4 @@ Cajero denegado en:
 2. El respaldo automático aún depende de programar `scripts/backup_odoo.sh` en cron; el script y el estado ya están listos.
 3. Las etiquetas de algunas selecciones de configuración salen en inglés porque provienen del campo estándar de Odoo (`Daily`, `Tax-Included Price`).
 4. Las ventas históricas anteriores al ajuste de IVA muestran impuesto $0; las nuevas ya calculan 16 %.
-5. Se añadieron 6 pruebas Odoo (`TestAdminServices`) y pasan: 0 fallos, 0 errores. El resto sigue siendo QA manual/asistida en navegador.
+5. Se añadieron 8 pruebas Odoo (`TestAdminServices`) y pasan: 0 fallos, 0 errores. El resto sigue siendo QA manual/asistida en navegador.

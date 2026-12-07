@@ -45,6 +45,8 @@ Objetivo: cerrar riesgos operativos y dejar el POS listo para uso diario, sin vo
 
 ## P2 — Roadmap funcional (no bloqueante)
 
+> **Estado 2026-12-07:** 14-17 hechos y desplegados: CSV/PDF, panel de terminales/roles, pantalla cliente y métricas KDS.
+
 | # | Pendiente | Nota |
 |---|---|---|
 | 14 | Reportes exportables CSV/PDF | Exportar ventas, pagos, productos y corte Z |

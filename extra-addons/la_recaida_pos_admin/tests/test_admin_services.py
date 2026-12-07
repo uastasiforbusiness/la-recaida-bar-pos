@@ -66,6 +66,19 @@ class TestAdminServices(TransactionCase):
         self.assertAlmostEqual(computed["total_included"], 100.0)
         self.assertAlmostEqual(computed["total_excluded"], 86.21, places=2)
 
+    def test_report_exports(self):
+        csv_data = self.config.lr_reports_csv(self.config.id, "today")
+        self.assertIn("Reporte La Recaída", csv_data)
+        pdf_data = self.config.lr_reports_pdf(self.config.id, "today")
+        self.assertTrue(pdf_data.startswith("JVBERi0"))
+
+    def test_customer_display_url_and_terminals(self):
+        config_data = self.config.lr_config_data(self.config.id)
+        self.assertTrue(config_data["values"]["customer_display_url"].startswith("/lr/customer-display/"))
+        system = self.config.lr_system_data(self.config.id)
+        self.assertIn("terminals", system)
+        self.assertIn("manager", system["roles"])
+
     def test_invalid_printer_ip_rejected(self):
         with self.assertRaises(UserError):
             self.config.lr_admin_printer_save(

@@ -1,3 +1,6 @@
+import base64
+import csv
+import io
 import ipaddress
 import json
 from datetime import UTC, datetime, time, timedelta
@@ -662,6 +665,31 @@ class PosConfig(models.Model):
             for session in sessions
         ]
 
+        kds_lines = orders.lines.filtered(lambda line: line.kds_sent_at)
+        prep_minutes = []
+        ready_minutes = []
+        late = 0
+        for line in kds_lines:
+            sent = line.kds_sent_at
+            if line.kds_started_at and sent:
+                prep_minutes.append(
+                    max(0.0, (line.kds_started_at - sent).total_seconds() / 60.0)
+                )
+            if line.kds_ready_at and sent:
+                ready_minutes.append(
+                    max(0.0, (line.kds_ready_at - sent).total_seconds() / 60.0)
+                )
+                if (line.kds_ready_at - sent).total_seconds() > 600:
+                    late += 1
+        kds = {
+            "lines": len(kds_lines),
+            "prepared": len(prep_minutes),
+            "ready": len(ready_minutes),
+            "late": late,
+            "avg_prep": sum(prep_minutes) / len(prep_minutes) if prep_minutes else 0.0,
+            "avg_ready": sum(ready_minutes) / len(ready_minutes) if ready_minutes else 0.0,
+        }
+
         return {
             "period": period,
             "currency": config.currency_id.symbol or "$",
@@ -675,6 +703,7 @@ class PosConfig(models.Model):
             "employees": sorted(employees.values(), key=lambda row: -row["amount"]),
             "products": sorted(products.values(), key=lambda row: -row["amount"])[:10],
             "hourly": [hourly[key] for key in sorted(hourly)],
+            "kds": kds,
             "sessions": session_rows,
         }
 
@@ -776,6 +805,7 @@ class PosConfig(models.Model):
         return {
             "values": {
                 "name": config.name,
+                "customer_display_url": f"/lr/customer-display/{config.id}/{config.access_token}",
                 "session_closing_mode": config.session_closing_mode,
                 "session_closing_daily_hour": config.session_closing_daily_hour,
                 "iface_tax_included": config.iface_tax_included,
@@ -1056,6 +1086,29 @@ class PosConfig(models.Model):
                     }
                     for row in rows
                 ]
+        open_sessions = self.env["pos.session"].sudo().search(
+            [("config_id", "=", config.id), ("state", "=", "opened")]
+        )
+        terminals = [
+            {
+                "id": session.id,
+                "name": session.name,
+                "user": session.user_id.name if session.user_id else "—",
+                "employee": session.employee_id.name if session.employee_id else "—",
+                "start": fields.Datetime.to_string(session.start_at)
+                if session.start_at
+                else "",
+                "orders": session.order_count,
+                "payments": session.total_payments_amount,
+            }
+            for session in open_sessions
+        ]
+        roles = {
+            "manager": config.manager_employee_ids.mapped("name"),
+            "cashier": config.cashier_employee_ids.mapped("name"),
+            "supervised": config.supervised_employee_ids.mapped("name"),
+            "restrictive": config.restrictive_employee_ids.mapped("name"),
+        }
         params = self.env["ir.config_parameter"].sudo()
         return {
             "system": {
@@ -1083,5 +1136,115 @@ class PosConfig(models.Model):
             },
             "audit": audit_rows,
             "can_view_audit": can_view_audit,
+            "terminals": terminals,
+            "roles": roles,
             "currency": config.currency_id.symbol or "$",
         }
+
+    @api.model
+    def lr_reports_csv(self, config_id, period="today"):
+        self._lr_admin_require_viewer()
+        data = self.lr_reports_data(config_id, period)
+        output = io.StringIO()
+        writer = csv.writer(output, delimiter=";", lineterminator="\n")
+        writer.writerow(["Reporte La Recaída", data["period"]])
+        writer.writerow(["Total vendido", data["totals"]["sales"]])
+        writer.writerow(["Órdenes", data["totals"]["orders"]])
+        writer.writerow(["Ticket promedio", round(data["totals"]["average_ticket"], 2)])
+        writer.writerow(["Impuestos", data["totals"]["taxes"]])
+        writer.writerow([])
+        writer.writerow(["Formas de pago", "Monto"])
+        for row in data["payments"]:
+            writer.writerow([row["name"], row["amount"]])
+        writer.writerow([])
+        writer.writerow(["Empleado", "Órdenes", "Monto"])
+        for row in data["employees"]:
+            writer.writerow([row["name"], row["orders"], row["amount"]])
+        writer.writerow([])
+        writer.writerow(["Producto", "Cantidad", "Monto"])
+        for row in data["products"]:
+            writer.writerow([row["name"], row["qty"], row["amount"]])
+        writer.writerow([])
+        writer.writerow(["KDS líneas", "Listas", "Tardadas", "Prom. preparación", "Prom. listo"])
+        writer.writerow([
+            data["kds"]["lines"],
+            data["kds"]["ready"],
+            data["kds"]["late"],
+            round(data["kds"]["avg_prep"], 2),
+            round(data["kds"]["avg_ready"], 2),
+        ])
+        return output.getvalue()
+
+    @api.model
+    def lr_reports_pdf(self, config_id, period="today"):
+        self._lr_admin_require_viewer()
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import (
+            Paragraph,
+            SimpleDocTemplate,
+            Spacer,
+            Table,
+            TableStyle,
+        )
+
+        data = self.lr_reports_data(config_id, period)
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=A4, topMargin=32, bottomMargin=32)
+        styles = getSampleStyleSheet()
+        story = [
+            Paragraph("La Recaída Bar — Reporte de ventas", styles["Title"]),
+            Paragraph(
+                f"Periodo: {data['period']} · Moneda: {data['currency']}",
+                styles["Normal"],
+            ),
+            Spacer(1, 12),
+        ]
+
+        def table(rows, widths=None):
+            tbl = Table(rows, colWidths=widths, repeatRows=1)
+            tbl.setStyle(
+                TableStyle(
+                    [
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e59a24")),
+                        ("TEXTCOLOR", (0, 0), (-1, 0), colors.black),
+                        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                        ("FONTSIZE", (0, 0), (-1, -1), 8),
+                        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#cccccc")),
+                        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f5f5f5")]),
+                    ]
+                )
+            )
+            return tbl
+
+        totals = [
+            ["Total vendido", "Órdenes", "Ticket promedio", "Impuestos"],
+            [
+                f"{data['currency']}{data['totals']['sales']:.2f}",
+                data["totals"]["orders"],
+                f"{data['currency']}{data['totals']['average_ticket']:.2f}",
+                f"{data['currency']}{data['totals']['taxes']:.2f}",
+            ],
+        ]
+        story += [table(totals), Spacer(1, 12), Paragraph("Formas de pago", styles["Heading3"])]
+        story += [table([["Método", "Monto"]] + [[r["name"], f"{data['currency']}{r['amount']:.2f}"] for r in data["payments"]])]
+        story += [Spacer(1, 10), Paragraph("Productos más vendidos", styles["Heading3"])]
+        story += [table([["Producto", "Cantidad", "Monto"]] + [[r["name"], r["qty"], f"{data['currency']}{r['amount']:.2f}"] for r in data["products"]])]
+        story += [Spacer(1, 10), Paragraph("Métricas KDS", styles["Heading3"])]
+        story += [
+            table(
+                [
+                    ["Líneas", "Listas", "Tardadas", "Prom. preparación", "Prom. listo"],
+                    [
+                        data["kds"]["lines"],
+                        data["kds"]["ready"],
+                        data["kds"]["late"],
+                        f"{data['kds']['avg_prep']:.1f} min",
+                        f"{data['kds']['avg_ready']:.1f} min",
+                    ],
+                ]
+            )
+        ]
+        doc.build(story)
+        return base64.b64encode(buffer.getvalue()).decode("ascii")

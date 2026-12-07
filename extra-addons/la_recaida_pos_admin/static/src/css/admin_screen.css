@@ -701,3 +701,21 @@ body.pos.lr-theme-light .lr-admin-pill {
     color: var(--lr-admin-muted);
     font-size: 10px;
 }
+
+/* ------------------------------------------------------------------ */
+/* P2: terminales, roles y exportaciones                              */
+/* ------------------------------------------------------------------ */
+.pos .lr-admin-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+.pos .lr-admin-roles span {
+    border: 1px solid var(--lr-admin-line);
+    background: var(--lr-admin-tile);
+    border-radius: 999px;
+    padding: 4px 9px;
+    color: var(--lr-admin-muted);
+    font-size: 11px;
+}

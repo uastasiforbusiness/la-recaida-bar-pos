@@ -304,13 +304,17 @@
                                 <h2>Reportes de ventas</h2>
                                 <p>Ventas pagadas, formas de pago, productos y turnos.</p>
                             </div>
-                            <div class="lr-admin-periods" role="group" aria-label="Periodo del reporte">
-                                <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'today'}"
-                                        t-on-click="() => this.setReportsPeriod('today')">Hoy</button>
-                                <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'week'}"
-                                        t-on-click="() => this.setReportsPeriod('week')">7 días</button>
-                                <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'month'}"
-                                        t-on-click="() => this.setReportsPeriod('month')">Mes</button>
+                            <div class="lr-admin-actions-inline">
+                                <div class="lr-admin-periods" role="group" aria-label="Periodo del reporte">
+                                    <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'today'}"
+                                            t-on-click="() => this.setReportsPeriod('today')">Hoy</button>
+                                    <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'week'}"
+                                            t-on-click="() => this.setReportsPeriod('week')">7 días</button>
+                                    <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'month'}"
+                                            t-on-click="() => this.setReportsPeriod('month')">Mes</button>
+                                </div>
+                                <button type="button" class="lr-admin-btn-small" t-on-click="() => this.exportReportsCsv()">CSV</button>
+                                <button type="button" class="lr-admin-btn-small" t-on-click="() => this.exportReportsPdf()">PDF</button>
                             </div>
                         </div>
 
@@ -405,6 +409,17 @@
                                     <div class="lr-admin-message" t-else="">Sin ventas en el periodo.</div>
                                 </article>
                             </div>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>Métricas KDS</h2></div>
+                                <div class="lr-admin-mini-grid">
+                                    <article class="lr-admin-mini"><span>Líneas enviadas</span><strong t-out="this.state.reports.kds.lines"/></article>
+                                    <article class="lr-admin-mini"><span>Listas</span><strong t-out="this.state.reports.kds.ready"/></article>
+                                    <article class="lr-admin-mini"><span>Tardadas &gt;10 min</span><strong t-out="this.state.reports.kds.late"/></article>
+                                    <article class="lr-admin-mini"><span>Prom. preparación</span><strong t-out="this.state.reports.kds.avg_prep.toFixed(1) + ' min'"/></article>
+                                    <article class="lr-admin-mini"><span>Prom. listo</span><strong t-out="this.state.reports.kds.avg_ready.toFixed(1) + ' min'"/></article>
+                                </div>
+                            </article>
 
                             <article class="lr-admin-card">
                                 <div class="lr-admin-card-head"><h2>Turnos y corte Z</h2></div>
@@ -686,6 +701,8 @@
                                     </select>
                                 </label>
                                 <p class="lr-admin-hint">La vista de mesas se configura en “Salón”.</p>
+                                <button type="button" class="lr-admin-btn-small"
+                                        t-on-click="() => this.openCustomerDisplay()">Abrir pantalla cliente</button>
                             </article>
 
                             <article class="lr-admin-card">
@@ -774,6 +791,33 @@
                                     <p class="lr-admin-hint">El POS no ejecuta respaldos; solo muestra el último registrado.</p>
                                 </article>
                             </div>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head">
+                                    <h2>Terminales y roles</h2>
+                                    <button type="button" class="lr-admin-btn-small" t-on-click="() => this.setTab('ajustes')">Editar roles</button>
+                                </div>
+                                <table class="lr-admin-table" t-if="this.state.system.terminals.length">
+                                    <thead><tr><th>Terminal</th><th>Usuario</th><th>Empleado</th><th>Inicio</th><th>Órdenes</th><th>Pagos</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="this.state.system.terminals" t-as="terminal" t-key="terminal.id">
+                                            <td t-out="terminal.name"/>
+                                            <td t-out="terminal.user"/>
+                                            <td t-out="terminal.employee"/>
+                                            <td t-out="this.formatDate(terminal.start)"/>
+                                            <td t-out="terminal.orders"/>
+                                            <td t-out="this.formatMoney(terminal.payments)"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="lr-admin-message" t-else="">Sin terminales abiertas.</div>
+                                <div class="lr-admin-roles">
+                                    <span>Encargados: <t t-out="(this.state.system.roles.manager || []).join(', ') || '—'"/></span>
+                                    <span>Cajeros: <t t-out="(this.state.system.roles.cashier || []).join(', ') || '—'"/></span>
+                                    <span>Supervisados: <t t-out="(this.state.system.roles.supervised || []).join(', ') || '—'"/></span>
+                                    <span>Restringidos: <t t-out="(this.state.system.roles.restrictive || []).join(', ') || '—'"/></span>
+                                </div>
+                            </article>
 
                             <article class="lr-admin-card">
                                 <div class="lr-admin-card-head">
