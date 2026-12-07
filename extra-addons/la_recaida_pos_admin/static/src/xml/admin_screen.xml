@@ -121,8 +121,12 @@
                         <div class="lr-admin-section-head">
                             <div>
                                 <h2>Salón y mesas</h2>
-                                <p>Distribución configurada para este punto de venta.</p>
+                                <p>Distribución, reservas simples y estado de mesas.</p>
                             </div>
+                            <button type="button" class="lr-admin-btn-secondary"
+                                    t-on-click="() => this.loadReservations()">
+                                Actualizar reservas
+                            </button>
                         </div>
                         <div class="lr-admin-grid" t-if="this.state.data.floors.length">
                             <article class="lr-admin-card" t-foreach="this.state.data.floors" t-as="floor" t-key="floor.id">
@@ -131,16 +135,47 @@
                                     <span class="lr-admin-pill" t-out="floor.tables.length + ' mesas'"/>
                                 </div>
                                 <div class="lr-admin-chips">
-                                    <span t-foreach="floor.tables" t-as="table" t-key="table.id" class="lr-admin-chip">
+                                    <button type="button" t-foreach="floor.tables" t-as="table" t-key="table.id"
+                                            class="lr-admin-chip lr-reservation-chip"
+                                            t-att-class="{'lr-reserved': this.reservationForTable(table.id)?.reservation_id}"
+                                            t-on-click="() => this.openReservation(table)"
+                                            t-att-title="this.reservationForTable(table.id)?.label || 'Reservar mesa'">
                                         Mesa <t t-out="table.number"/>
                                         <small><t t-out="table.seats"/>p</small>
-                                    </span>
+                                        <small t-if="this.reservationForTable(table.id)?.label"
+                                               t-out="this.reservationForTable(table.id).label"/>
+                                    </button>
                                 </div>
                             </article>
                         </div>
                         <div class="lr-admin-message" t-else="">
                             No hay salones activos asignados a este POS.
                         </div>
+                        <article class="lr-admin-card" t-if="this.state.reservations &amp;&amp; this.state.reservations.reservations.length">
+                            <div class="lr-admin-card-head">
+                                <h2>Reservas activas</h2>
+                                <span class="lr-admin-pill" t-out="this.state.reservations.reservations.length"/>
+                            </div>
+                            <table class="lr-admin-table">
+                                <thead>
+                                    <tr><th>Mesa</th><th>Nombre</th><th>Personas</th><th>Inicio</th><th>Estado</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.reservations.reservations" t-as="reservation" t-key="reservation.id">
+                                        <td t-out="'Mesa ' + reservation.table_number"/>
+                                        <td t-out="reservation.name"/>
+                                        <td t-out="reservation.party_size"/>
+                                        <td t-out="reservation.start"/>
+                                        <td t-out="reservation.state"/>
+                                        <td class="lr-admin-row-actions">
+                                            <button type="button" class="lr-admin-btn-small" t-on-click="() => this.noShowReservation(reservation)">No-show</button>
+                                            <button type="button" class="lr-admin-btn-small lr-admin-btn-danger" t-on-click="() => this.cancelReservation(reservation)">Cancelar</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </article>
+                        <div class="lr-admin-message" t-if="this.state.reservationsError" t-out="this.state.reservationsError"/>
                     </section>
 
                     <!-- ============================== CARTA ============================== -->
@@ -909,6 +944,59 @@
                     <footer class="lr-admin-dialog-foot">
                         <button type="button" class="lr-admin-btn-small" t-on-click="() => this.closePrinter()">Cancelar</button>
                         <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.savePrinter()">Guardar impresora</button>
+                    </footer>
+                </div>
+            </div>
+
+            <div class="lr-admin-modal" t-if="this.state.reservationOpen">
+                <div class="lr-admin-backdrop" t-on-click="() => this.closeReservation()"/>
+                <div class="lr-admin-dialog" role="dialog" aria-label="Reserva de mesa">
+                    <header class="lr-admin-dialog-head">
+                        <div>
+                            <h2 t-out="'Reservar mesa ' + this.state.reservationDraft.tableNumber"/>
+                            <p>Reserva simple; no crea cuenta hasta sentar.</p>
+                        </div>
+                        <button type="button" class="lr-admin-dialog-close" t-on-click="() => this.closeReservation()" aria-label="Cerrar">×</button>
+                    </header>
+                    <div class="lr-admin-dialog-body">
+                        <label class="lr-admin-field">
+                            <span>Nombre</span>
+                            <input type="text" t-att-value="this.state.reservationDraft.partnerName"
+                                   t-on-input="(ev) => this.setReservationField('partnerName', ev.target.value)"/>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Comensales</span>
+                            <input type="number" min="1" t-att-value="this.state.reservationDraft.partySize"
+                                   t-on-input="(ev) => this.setReservationField('partySize', this.toInt(ev.target.value, 2))"/>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Inicio</span>
+                            <input type="datetime-local" t-att-value="this.state.reservationDraft.startAt"
+                                   t-on-input="(ev) => this.setReservationField('startAt', ev.target.value)"/>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Duración (min)</span>
+                            <input type="number" min="15" step="15" t-att-value="this.state.reservationDraft.duration"
+                                   t-on-input="(ev) => this.setReservationField('duration', this.toInt(ev.target.value, 90))"/>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Teléfono</span>
+                            <input type="text" t-att-value="this.state.reservationDraft.phone"
+                                   t-on-input="(ev) => this.setReservationField('phone', ev.target.value)"/>
+                        </label>
+                        <label class="lr-admin-field lr-admin-field-wide">
+                            <span>Nota</span>
+                            <textarea rows="3" t-att-value="this.state.reservationDraft.note"
+                                      t-on-input="(ev) => this.setReservationField('note', ev.target.value)"/>
+                        </label>
+                    </div>
+                    <footer class="lr-admin-dialog-foot">
+                        <button type="button" class="lr-admin-btn-secondary" t-on-click="() => this.closeReservation()">Cancelar</button>
+                        <button type="button" class="lr-admin-btn-primary" t-att-disabled="this.state.reservationSaving"
+                                t-on-click="() => this.saveReservation()">
+                            <t t-if="this.state.reservationSaving">Guardando...</t>
+                            <t t-else="">Guardar reserva</t>
+                        </button>
                     </footer>
                 </div>
             </div>

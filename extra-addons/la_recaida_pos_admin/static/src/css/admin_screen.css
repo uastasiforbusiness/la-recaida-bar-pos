@@ -719,3 +719,26 @@ body.pos.lr-theme-light .lr-admin-pill {
     color: var(--lr-admin-muted);
     font-size: 11px;
 }
+
+/* Reserva simple de mesa */
+.pos .lr-admin-chips .lr-reservation-chip {
+    border: 1px solid var(--lr-admin-line);
+    background: var(--lr-admin-tile);
+    color: var(--lr-admin-text);
+    border-radius: 999px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+.pos .lr-admin-chips .lr-reservation-chip:hover {
+    border-color: var(--lr-admin-accent);
+}
+.pos .lr-admin-chips .lr-reservation-chip.lr-reserved {
+    border-color: var(--lr-admin-warning, #e59a24);
+    background: rgba(229, 154, 36, 0.12);
+}
+.pos .lr-admin-chips .lr-reservation-chip small {
+    color: var(--lr-admin-muted);
+}

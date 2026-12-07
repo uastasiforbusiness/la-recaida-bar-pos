@@ -1,6 +1,6 @@
 {
     "name": "La Recaída POS Admin",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.2.0",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Consola de encargado dentro del POS",
@@ -10,6 +10,7 @@
         "la_recaida_kds",
         "la_recaida_pos_config",
         "la_recaida_employees",
+        "la_recaida_pos_ops",
     ],
     "data": [
         "data/ir_cron.xml",

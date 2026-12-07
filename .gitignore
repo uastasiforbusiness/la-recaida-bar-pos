@@ -23,6 +23,8 @@ extra-addons/*
 !extra-addons/la_recaida_pos_admin/**
 !extra-addons/la_recaida_employees/
 !extra-addons/la_recaida_employees/**
+!extra-addons/la_recaida_pos_ops/
+!extra-addons/la_recaida_pos_ops/**
 
 # Python
 __pycache__/

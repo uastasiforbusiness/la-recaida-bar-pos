@@ -44,6 +44,12 @@ export class LrAdminScreen extends Component {
             canManage: false,
             printerOpen: false,
             printerDraft: this.blankPrinter(),
+            reservations: null,
+            reservationsLoading: false,
+            reservationsError: "",
+            reservationOpen: false,
+            reservationDraft: this.blankReservation(),
+            reservationSaving: false,
             categorySaving: 0,
             reports: null,
             reportsPeriod: "today",
@@ -81,6 +87,9 @@ export class LrAdminScreen extends Component {
                 return;
             }
             await this.load();
+            if (this.state.tab === "salon") {
+                await this.loadReservations();
+            }
             if (this.state.tab === "reportes") {
                 await this.loadReports();
             }
@@ -99,6 +108,25 @@ export class LrAdminScreen extends Component {
     toInt(value, fallback = 0) {
         const parsed = parseInt(value, 10);
         return Number.isFinite(parsed) ? parsed : fallback;
+    }
+
+    blankReservation() {
+        return {
+            tableId: 0,
+            tableNumber: "",
+            partnerName: "",
+            partySize: 2,
+            startAt: this.defaultReservationStart(),
+            phone: "",
+            note: "",
+            duration: 90,
+        };
+    }
+
+    defaultReservationStart() {
+        const date = new Date(Date.now() + 30 * 60000);
+        const pad = (value) => String(value).padStart(2, "0");
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
     blankPrinter() {
@@ -144,6 +172,9 @@ export class LrAdminScreen extends Component {
 
     async refresh() {
         await this.load();
+        if (this.state.tab === "salon") {
+            await this.loadReservations();
+        }
         if (this.state.tab === "reportes") {
             await this.loadReports();
         }
@@ -306,6 +337,107 @@ export class LrAdminScreen extends Component {
         reader.readAsText(file, "utf-8");
     }
 
+    async loadReservations() {
+        if (!this.orm) {
+            return;
+        }
+        this.state.reservationsLoading = true;
+        this.state.reservationsError = "";
+        try {
+            this.state.reservations = await this.orm.call(
+                "pos.config",
+                "lr_reservations_data",
+                [this.pos.config.id]
+            );
+        } catch (error) {
+            this.state.reservations = null;
+            this.state.reservationsError = this._errorMessage(error);
+        } finally {
+            this.state.reservationsLoading = false;
+        }
+    }
+
+    reservationForTable(tableId) {
+        return (this.state.reservations?.tables || []).find((table) => table.id === tableId) || null;
+    }
+
+    openReservation(table) {
+        this.state.reservationDraft = {
+            ...this.blankReservation(),
+            tableId: table.id,
+            tableNumber: table.number,
+        };
+        this.state.reservationOpen = true;
+    }
+
+    closeReservation() {
+        this.state.reservationOpen = false;
+        this.state.reservationDraft = this.blankReservation();
+    }
+
+    setReservationField(field, value) {
+        this.state.reservationDraft[field] = value;
+    }
+
+    async saveReservation() {
+        const draft = this.state.reservationDraft;
+        if (!draft.tableId) {
+            return;
+        }
+        if (!(draft.partnerName || "").trim()) {
+            this.pos.notification.add("El nombre de la reserva es obligatorio.", { type: "danger" });
+            return;
+        }
+        this.state.reservationSaving = true;
+        try {
+            await this.orm.call("pos.config", "lr_reservation_create", [
+                this.pos.config.id,
+                draft.tableId,
+                {
+                    partner_name: draft.partnerName,
+                    party_size: draft.partySize,
+                    start_at: draft.startAt,
+                    duration: draft.duration,
+                    phone: draft.phone,
+                    note: draft.note,
+                },
+            ]);
+            await this.loadReservations();
+            this.closeReservation();
+            this.pos.notification.add("Mesa reservada.", { type: "success" });
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        } finally {
+            this.state.reservationSaving = false;
+        }
+    }
+
+    async cancelReservation(reservation) {
+        try {
+            await this.orm.call("pos.config", "lr_reservation_cancel", [
+                this.pos.config.id,
+                reservation.id,
+            ]);
+            await this.loadReservations();
+            this.pos.notification.add("Reserva cancelada.", { type: "success" });
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
+    }
+
+    async noShowReservation(reservation) {
+        try {
+            await this.orm.call("pos.config", "lr_reservation_no_show", [
+                this.pos.config.id,
+                reservation.id,
+            ]);
+            await this.loadReservations();
+            this.pos.notification.add("Reserva marcada como no-show.", { type: "success" });
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
+    }
+
     async loadReports() {
         if (!this.orm) {
             return;
@@ -460,6 +592,9 @@ export class LrAdminScreen extends Component {
         }
         this.state.tab = tab;
         this.pos.navigate("LrAdminScreen", { tab });
+        if (tab === "salon") {
+            this.loadReservations();
+        }
         if (tab === "reportes") {
             this.loadReports();
         }
