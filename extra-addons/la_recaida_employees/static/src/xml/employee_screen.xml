@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="la_recaida_employees.LrEmployeeScreen" t-translation="off">
+        <div class="lr-emp-screen">
+            <header class="lr-emp-head">
+                <button type="button" class="lr-emp-back" t-on-click="() => this.back()"
+                        title="Volver al POS" aria-label="Volver al POS">←</button>
+                <div class="lr-emp-title">
+                    <h1>Personal</h1>
+                    <p t-if="this.state.data" t-out="this.state.data.company"/>
+                    <p t-else="">Empleados y turnos del POS</p>
+                </div>
+                <button type="button" class="lr-emp-refresh"
+                        t-att-disabled="this.state.loading"
+                        t-on-click="() => this.refresh()">Actualizar</button>
+            </header>
+
+            <div class="lr-emp-toolbar">
+                <label class="lr-emp-search">
+                    <span>Buscar</span>
+                    <input type="search" placeholder="Nombre, puesto, teléfono..."
+                           aria-label="Buscar empleado"
+                           t-att-value="this.state.query"
+                           t-on-input="(ev) => this.onQueryInput(ev)"/>
+                </label>
+                <div class="lr-emp-segment" role="group" aria-label="Mostrar empleados">
+                    <button type="button" t-att-class="{'lr-active': !this.state.archived}"
+                            t-on-click="() => this.setArchived(false)">Activos</button>
+                    <button type="button" t-att-class="{'lr-active': this.state.archived}"
+                            t-on-click="() => this.setArchived(true)">Archivados</button>
+                </div>
+                <button type="button" class="lr-emp-primary"
+                        t-if="this.state.data and this.state.data.can_edit"
+                        t-on-click="() => this.openNew()">Nuevo empleado</button>
+            </div>
+
+            <div class="lr-emp-message" t-if="this.state.loading">Cargando personal...</div>
+            <div class="lr-emp-message lr-emp-error" t-elif="this.state.error"
+                 t-out="this.state.error"/>
+
+            <t t-elif="this.state.data">
+                <div class="lr-emp-stats">
+                    <article><span>Empleados</span><strong t-out="this.state.data.employees.length"/></article>
+                    <article><span>En turno</span><strong t-out="this.checkedInCount()"/></article>
+                    <article><span>Ventas de hoy</span><strong t-out="this.formatMoney(this.totalSales())"/></article>
+                    <article><span>Modo</span><strong t-out="this.state.archived ? 'Archivados' : 'Activos'"/></article>
+                </div>
+
+                <div class="lr-emp-grid" t-if="this.visibleEmployees().length">
+                    <button type="button" class="lr-emp-card"
+                            t-foreach="this.visibleEmployees()" t-as="employee" t-key="employee.id"
+                            t-on-click="() => this.openEmployee(employee)">
+                        <div class="lr-emp-card-top">
+                            <span class="lr-emp-avatar">
+                                <img t-if="employee.image"
+                                     t-att-src="this.imageSrc(employee.image)"
+                                     alt=""/>
+                                <span t-else="" t-out="this.initial(employee.name)"/>
+                            </span>
+                            <span class="lr-emp-card-name">
+                                <strong t-out="employee.name"/>
+                                <small t-out="employee.job || 'Sin puesto'"/>
+                            </span>
+                            <span t-att-class="'lr-emp-role lr-emp-role-' + employee.role"
+                                  t-out="this.roleLabel(employee.role)"/>
+                        </div>
+                        <div class="lr-emp-card-meta">
+                            <span t-att-class="{'lr-emp-in': employee.attendance_state === 'checked_in'}">
+                                <t t-out="this.attendanceLabel(employee)"/>
+                            </span>
+                            <span t-out="this.formatHours(employee.hours_today)"/>
+                            <span t-out="this.formatMoney(employee.sales_today)"/>
+                        </div>
+                        <div class="lr-emp-card-foot">
+                            <span t-out="employee.department || 'Sin departamento'"/>
+                            <span t-out="employee.phone || 'Sin teléfono'"/>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="lr-emp-message" t-else="">
+                    <t t-if="this.state.query">Ningún empleado coincide con la búsqueda.</t>
+                    <t t-else="">No hay empleados en esta lista.</t>
+                </div>
+            </t>
+
+            <div class="lr-emp-drawer" t-if="this.state.drawerOpen">
+                <div class="lr-emp-backdrop" t-on-click="() => this.closeDrawer()"/>
+                <aside class="lr-emp-panel" aria-label="Ficha de empleado">
+                    <header class="lr-emp-panel-head">
+                        <div>
+                            <h2 t-out="this.state.employeeId ? this.state.draft.name : 'Nuevo empleado'"/>
+                            <p t-out="this.state.employeeId ? 'Editar ficha y acceso al POS' : 'Alta de personal'"/>
+                        </div>
+                        <button type="button" class="lr-emp-close" t-on-click="() => this.closeDrawer()"
+                                aria-label="Cerrar">×</button>
+                    </header>
+
+                    <div class="lr-emp-panel-body">
+                        <div class="lr-emp-photo">
+                            <span class="lr-emp-avatar lr-emp-avatar-lg">
+                                <img t-if="this.state.draft.image"
+                                     t-att-src="this.imageSrc(this.state.draft.image)"
+                                     alt=""/>
+                                <span t-else="" t-out="this.initial(this.state.draft.name)"/>
+                            </span>
+                            <label class="lr-emp-file">
+                                <span>Cambiar foto</span>
+                                <input type="file" accept="image/*"
+                                       t-on-change="(ev) => this.onImage(ev)"/>
+                            </label>
+                            <small>JPG/PNG, máximo 2 MB.</small>
+                        </div>
+
+                        <div class="lr-emp-form">
+                            <label>
+                                <span>Nombre *</span>
+                                <input type="text" t-att-value="this.state.draft.name"
+                                       t-on-input="(ev) => this.setField('name', ev.target.value)"/>
+                            </label>
+                            <label>
+                                <span>Teléfono</span>
+                                <input type="tel" t-att-value="this.state.draft.phone"
+                                       t-on-input="(ev) => this.setField('phone', ev.target.value)"/>
+                            </label>
+                            <label>
+                                <span>Correo</span>
+                                <input type="email" t-att-value="this.state.draft.email"
+                                       t-on-input="(ev) => this.setField('email', ev.target.value)"/>
+                            </label>
+                            <label>
+                                <span>Puesto</span>
+                                <select t-on-change="(ev) => this.setField('job_id', this.toInt(ev.target.value))">
+                                    <option value="0" t-att-selected="!this.state.draft.job_id">Sin puesto</option>
+                                    <option t-foreach="this.state.data.options.jobs" t-as="job" t-key="job.id"
+                                            t-att-value="job.id"
+                                            t-att-selected="this.state.draft.job_id === job.id"
+                                            t-out="job.name"/>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Departamento</span>
+                                <select t-on-change="(ev) => this.setField('department_id', this.toInt(ev.target.value))">
+                                    <option value="0" t-att-selected="!this.state.draft.department_id">Sin departamento</option>
+                                    <option t-foreach="this.state.data.options.departments" t-as="department"
+                                            t-key="department.id" t-att-value="department.id"
+                                            t-att-selected="this.state.draft.department_id === department.id"
+                                            t-out="department.name"/>
+                                </select>
+                            </label>
+                            <label>
+                                <span>Rol en el POS</span>
+                                <select t-att-disabled="this.state.draft.role_locked or !this.state.data.can_edit"
+                                        t-on-change="(ev) => this.setField('role', ev.target.value)">
+                                    <option t-foreach="this.roleOptions" t-as="role" t-key="role.value"
+                                            t-att-value="role.value"
+                                            t-att-selected="this.state.draft.role === role.value"
+                                            t-out="role.label"/>
+                                </select>
+                                <small t-if="this.state.draft.role_locked">Rol fijado por su usuario de Odoo.</small>
+                            </label>
+                            <label>
+                                <span>PIN de caja</span>
+                                <input type="text" inputmode="numeric" maxlength="6"
+                                       placeholder="Dejar vacío para no cambiar"
+                                       t-att-value="this.state.draft.pin"
+                                       t-on-input="(ev) => this.setField('pin', ev.target.value)"/>
+                                <small>4 a 6 dígitos, único entre empleados activos.</small>
+                            </label>
+                            <label>
+                                <span>Gafete / código</span>
+                                <input type="text" t-att-value="this.state.draft.barcode"
+                                       t-on-input="(ev) => this.setField('barcode', ev.target.value)"/>
+                            </label>
+                            <label>
+                                <span>Contacto de emergencia</span>
+                                <input type="text" t-att-value="this.state.draft.emergency_contact_name"
+                                       t-on-input="(ev) => this.setField('emergency_contact_name', ev.target.value)"/>
+                            </label>
+                            <label>
+                                <span>Teléfono de emergencia</span>
+                                <input type="tel" t-att-value="this.state.draft.emergency_contact_phone"
+                                       t-on-input="(ev) => this.setField('emergency_contact_phone', ev.target.value)"/>
+                            </label>
+                        </div>
+                    </div>
+
+                    <footer class="lr-emp-panel-foot">
+                        <button type="button" class="lr-emp-ghost"
+                                t-on-click="() => this.closeDrawer()">Cancelar</button>
+                        <button type="button" class="lr-emp-danger"
+                                t-if="this.state.employeeId and this.state.data.can_edit"
+                                t-on-click="() => this.archiveEmployee()"
+                                t-out="this.state.draft.active ? 'Archivar' : 'Reactivar'"/>
+                        <button type="button" class="lr-emp-primary"
+                                t-if="this.state.data.can_edit"
+                                t-att-disabled="this.state.saving"
+                                t-on-click="() => this.save()"
+                                t-out="this.state.saving ? 'Guardando...' : 'Guardar'"/>
+                    </footer>
+                </aside>
+            </div>
+
+            <div class="lr-emp-toast" role="status" t-if="this.state.toast" t-out="this.state.toast"/>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,349 @@
+/** @odoo-module **/
+/*
+ * La Recaída Bar — Personal dentro del POS.
+ *
+ * Usa la API ya existente de `hr.employee`:
+ *  - lr_pos_employee_directory
+ *  - lr_pos_employee_save
+ *  - lr_pos_employee_archive
+ *
+ * Lectura: grupo viewer (lo tienen todos los usuarios POS).
+ * Escritura: grupo manager (encargados) y validación en servidor.
+ */
+
+import { Component, onMounted, proxy } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+
+const ROLE_LABELS = {
+    manager: "Encargado",
+    cashier: "Cajero",
+    supervised: "Supervisado",
+    restrictive: "Restringido",
+    none: "Sin rol",
+};
+
+const ROLE_OPTIONS = [
+    { value: "none", label: "Sin rol" },
+    { value: "cashier", label: "Cajero" },
+    { value: "supervised", label: "Supervisado" },
+    { value: "restrictive", label: "Restringido" },
+    { value: "manager", label: "Encargado" },
+];
+
+export class LrEmployeeScreen extends Component {
+    static template = "la_recaida_employees.LrEmployeeScreen";
+    static storeOnOrder = false;
+
+    setup() {
+        this.pos = usePos();
+        this.orm = this.pos.data?.orm;
+        this.roleOptions = ROLE_OPTIONS;
+        this.state = proxy({
+            data: null,
+            loading: true,
+            error: "",
+            query: "",
+            archived: false,
+            drawerOpen: false,
+            employeeId: null,
+            draft: this.blankDraft(),
+            saving: false,
+            toast: "",
+        });
+        this._toastTimer = null;
+        onMounted(() => this.load());
+    }
+
+    blankDraft() {
+        return {
+            name: "",
+            phone: "",
+            email: "",
+            job_id: 0,
+            department_id: 0,
+            emergency_contact_name: "",
+            emergency_contact_phone: "",
+            pin: "",
+            barcode: "",
+            role: "none",
+            role_locked: false,
+            active: true,
+            image: false,
+            newImage: false,
+        };
+    }
+
+    async load() {
+        if (!this.orm) {
+            this.state.loading = false;
+            this.state.error = "El servicio de datos del POS no está disponible.";
+            return;
+        }
+        this.state.loading = true;
+        this.state.error = "";
+        try {
+            this.state.data = await this.orm.call(
+                "hr.employee",
+                "lr_pos_employee_directory",
+                [this.pos.config.id, this.state.archived]
+            );
+        } catch (error) {
+            this.state.data = null;
+            this.state.error = this.errorMessage(error);
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    errorMessage(error) {
+        return (
+            error?.data?.message ||
+            error?.message ||
+            "No se pudo cargar el personal."
+        );
+    }
+
+    showToast(message) {
+        this.state.toast = message;
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => {
+            this.state.toast = "";
+        }, 3000);
+    }
+
+    visibleEmployees() {
+        const rows = this.state.data?.employees || [];
+        const query = (this.state.query || "").trim().toLowerCase();
+        if (!query) {
+            return rows;
+        }
+        return rows.filter((employee) =>
+            [
+                employee.name,
+                employee.job,
+                employee.department,
+                employee.phone,
+                employee.role,
+                ROLE_LABELS[employee.role] || "",
+            ]
+                .join(" ")
+                .toLowerCase()
+                .includes(query)
+        );
+    }
+
+    checkedInCount() {
+        return (this.state.data?.employees || []).filter(
+            (employee) => employee.attendance_state === "checked_in"
+        ).length;
+    }
+
+    totalSales() {
+        return (this.state.data?.employees || []).reduce(
+            (total, employee) => total + Number(employee.sales_today || 0),
+            0
+        );
+    }
+
+    formatMoney(value) {
+        const symbol = this.state.data?.currency || "$";
+        return `${symbol}${Number(value || 0).toFixed(2)}`;
+    }
+
+    formatHours(value) {
+        return `${Number(value || 0).toFixed(1)} h`;
+    }
+
+    toInt(value) {
+        const parsed = parseInt(value, 10);
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    initial(name) {
+        return String(name || "?").trim().charAt(0).toUpperCase() || "?";
+    }
+
+    imageSrc(image) {
+        if (!image) {
+            return "";
+        }
+        return String(image).startsWith("data:")
+            ? image
+            : `data:image/png;base64,${image}`;
+    }
+
+    roleLabel(role) {
+        return ROLE_LABELS[role] || "Sin rol";
+    }
+
+    attendanceLabel(employee) {
+        if (employee.attendance_state === "checked_in") {
+            return "En turno";
+        }
+        return employee.check_in ? "Salió" : "Fuera";
+    }
+
+    onQueryInput(ev) {
+        this.state.query = ev.target.value || "";
+    }
+
+    setArchived(archived) {
+        if (this.state.archived === archived) {
+            return;
+        }
+        this.state.archived = archived;
+        this.load();
+    }
+
+    setField(field, value) {
+        this.state.draft[field] = value;
+    }
+
+    openNew() {
+        this.state.employeeId = null;
+        this.state.draft = this.blankDraft();
+        this.state.drawerOpen = true;
+    }
+
+    openEmployee(employee) {
+        this.state.employeeId = employee.id;
+        this.state.draft = {
+            name: employee.name || "",
+            phone: employee.phone || "",
+            email: employee.email || "",
+            job_id: employee.job_id || 0,
+            department_id: employee.department_id || 0,
+            emergency_contact_name: employee.emergency_contact_name || "",
+            emergency_contact_phone: employee.emergency_contact_phone || "",
+            pin: "",
+            barcode: employee.barcode || "",
+            role: employee.role || "none",
+            role_locked: Boolean(employee.role_locked),
+            active: Boolean(employee.active),
+            image: employee.image || false,
+            newImage: false,
+        };
+        this.state.drawerOpen = true;
+    }
+
+    closeDrawer() {
+        if (this.state.saving) {
+            return;
+        }
+        this.state.drawerOpen = false;
+    }
+
+    onImage(ev) {
+        const file = ev.target.files?.[0];
+        if (!file) {
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            this.showToast("La imagen no puede superar 2 MB.");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const result = String(reader.result || "");
+            this.state.draft.newImage = result.split(",")[1] || false;
+            this.state.draft.image = result || false;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async save() {
+        if (this.state.saving) {
+            return;
+        }
+        const draft = this.state.draft;
+        if (!(draft.name || "").trim()) {
+            this.showToast("El nombre del empleado es obligatorio.");
+            return;
+        }
+        const vals = {
+            name: draft.name.trim(),
+            work_phone: draft.phone || "",
+            work_email: draft.email || "",
+            lr_emergency_contact_name: draft.emergency_contact_name || "",
+            lr_emergency_contact_phone: draft.emergency_contact_phone || "",
+            job_id: draft.job_id || false,
+            department_id: draft.department_id || false,
+            barcode: draft.barcode || "",
+            role: draft.role || "none",
+        };
+        if (draft.pin) {
+            vals.pin = draft.pin;
+        }
+        if (draft.newImage) {
+            vals.image_1920 = draft.newImage;
+        }
+        this.state.saving = true;
+        try {
+            this.state.data = await this.orm.call(
+                "hr.employee",
+                "lr_pos_employee_save",
+                [this.pos.config.id, this.state.employeeId || false, vals, this.state.archived]
+            );
+            this.state.drawerOpen = false;
+            this.showToast(
+                this.state.employeeId ? "Empleado actualizado." : "Empleado creado."
+            );
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
+        } finally {
+            this.state.saving = false;
+        }
+    }
+
+    archiveEmployee() {
+        const employeeId = this.state.employeeId;
+        if (!employeeId) {
+            return;
+        }
+        const archiving = Boolean(this.state.draft.active);
+        this.pos.dialog.add(ConfirmationDialog, {
+            title: archiving ? "Archivar empleado" : "Reactivar empleado",
+            body: archiving
+                ? "El empleado dejará de aparecer en el POS. No se borra su historial."
+                : "El empleado volverá a aparecer en el POS.",
+            confirmLabel: archiving ? "Archivar" : "Reactivar",
+            confirm: async () => {
+                try {
+                    this.state.data = await this.orm.call(
+                        "hr.employee",
+                        "lr_pos_employee_archive",
+                        [
+                            this.pos.config.id,
+                            employeeId,
+                            archiving,
+                            this.state.archived,
+                        ]
+                    );
+                    this.state.drawerOpen = false;
+                    this.showToast(
+                        archiving ? "Empleado archivado." : "Empleado reactivado."
+                    );
+                } catch (error) {
+                    this.showToast(this.errorMessage(error));
+                }
+            },
+        });
+    }
+
+    back() {
+        this.pos.navigate("FloorScreen");
+    }
+
+    refresh() {
+        this.load();
+    }
+}
+
+registry.category("pos_pages").add("LrEmployeeScreen", {
+    name: "LrEmployeeScreen",
+    component: LrEmployeeScreen,
+    route: `/pos/ui/${odoo.pos_config_id}/employees`,
+    params: {},
+});

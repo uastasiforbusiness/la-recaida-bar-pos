@@ -82,6 +82,10 @@
                 <circle cx="9" cy="7" r="4"/>
                 <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
             </g>
+            <g t-elif="icon === 'settings'">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 8.96 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.7 8.96a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15.04 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.04A1.7 1.7 0 0 0 20.96 10H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15z"/>
+            </g>
             <g t-elif="icon === 'lock'">
                 <rect x="4" y="10" width="16" height="11" rx="2"/>
                 <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
@@ -107,7 +111,15 @@
                 <h2 t-out="this.tableName"/>
                 <p t-out="this.orderLabel"/>
             </div>
-            <span class="lr-orderhead-pill" t-if="this.guests" t-out="this.guests + 'p'"/>
+            <div class="lr-orderhead-actions">
+                <span class="lr-orderhead-pill" t-if="this.guests" t-out="this.guests + 'p'"/>
+                <button type="button" class="lr-orderhead-send"
+                        t-att-disabled="this.state.sending or !this.canSend"
+                        t-on-click="() => this.sendComanda()">
+                    <t t-if="this.state.sending">Enviando...</t>
+                    <t t-else="">Enviar comanda</t>
+                </button>
+            </div>
         </div>
     </t>
 

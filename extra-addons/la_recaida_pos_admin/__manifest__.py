@@ -1,0 +1,29 @@
+{
+    "name": "La Recaída POS Admin",
+    "version": "20.0.1.1.0",
+    "category": "Point of Sale",
+    "author": "La Recaída Bar",
+    "summary": "Consola de encargado dentro del POS",
+    "depends": [
+        "point_of_sale",
+        "la_recaida_branding",
+        "la_recaida_kds",
+        "la_recaida_pos_config",
+        "la_recaida_employees",
+    ],
+    "data": [
+        "data/ir_cron.xml",
+    ],
+    "assets": {
+        "point_of_sale._assets_pos": [
+            "la_recaida_pos_admin/static/src/xml/admin_screen.xml",
+            "la_recaida_pos_admin/static/src/xml/inventory_screen.xml",
+            "la_recaida_pos_admin/static/src/js/admin_screen.js",
+            "la_recaida_pos_admin/static/src/js/inventory_screen.js",
+            "la_recaida_pos_admin/static/src/css/admin_screen.css",
+            "la_recaida_pos_admin/static/src/css/inventory_screen.css",
+        ],
+    },
+    "installable": True,
+    "license": "LGPL-3",
+}

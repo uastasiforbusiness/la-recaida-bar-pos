@@ -23,6 +23,9 @@ class PosOrderLine(models.Model):
         copy=False,
     )
     kds_sent_at = fields.Datetime(string="Enviado a estación", copy=False)
+    kds_started_at = fields.Datetime(string="Inicio de preparación", copy=False)
+    kds_ready_at = fields.Datetime(string="Listo a las", copy=False)
+    kds_done_at = fields.Datetime(string="Entregado a las", copy=False)
 
     @api.depends("product_id.pos_categ_ids.kds_station")
     def _compute_kds_station(self):
@@ -37,39 +40,67 @@ class PosOrderLine(models.Model):
 
     @api.private
     def kds_set_state(self, state):
+        now = fields.Datetime.now()
         for line in self:
             line.kds_state = state
+            if state == "preparing":
+                line.kds_started_at = line.kds_started_at or now
+            elif state == "ready":
+                line.kds_ready_at = now
+            elif state == "done":
+                line.kds_done_at = now
+            elif state == "new":
+                line.kds_sent_at = now
+                line.kds_started_at = False
+                line.kds_ready_at = False
+                line.kds_done_at = False
         return True
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        """Marca la comanda como enviada cuando la línea pertenece a una mesa.
-
-        En Odoo 20 las órdenes de restaurante llegan al backend al pulsar
-        "Enviar"/cobrar; con esto la comanda aparece de inmediato en el KDS
-        sin depender de la impresión.
-        """
-        now = fields.Datetime.now()
-        for vals in vals_list:
-            if vals.get("kds_sent_at"):
-                continue
-            order_id = vals.get("order_id")
-            order = self.env["pos.order"].browse(order_id) if order_id else None
-            if order and order.table_id:
-                vals["kds_sent_at"] = now
-        lines = super().create(vals_list)
-
-        # Impresión automática en impresoras LAN configuradas (opcional).
+    def _kds_print(self):
         try:
-            pending = lines.filtered(
-                lambda l: l.kds_sent_at and l.kds_station and l.order_id.table_id
-            )
             groups = {}
-            for line in pending:
+            for line in self:
                 groups.setdefault((line.order_id, line.kds_station), self.browse())
                 groups[(line.order_id, line.kds_station)] |= line
             for (order, station), group in groups.items():
                 self.env["kds.printer"]._queue_ticket(order, station, group)
-        except Exception:  # nunca romper la creación de la orden
+        except Exception:  # nunca romper la creación o el envío de la orden
             _logger.exception("KDS: fallo al imprimir comanda")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Marca como enviada toda línea que tenga estación, con o sin mesa.
+
+        En Odoo 20 las líneas llegan al backend al enviar o cobrar la orden.
+        La comanda no depende del pago ni de que la orden tenga mesa: una
+        barra de mostrador también se prepara.
+        """
+        for vals in vals_list:
+            if not vals.get("name"):
+                product = (
+                    self.env["product.product"].browse(vals.get("product_id"))
+                    if vals.get("product_id")
+                    else self.env["product.product"]
+                )
+                vals["name"] = product.display_name or self.env._("Linea")
+        lines = super().create(vals_list)
+        now = fields.Datetime.now()
+        pending = lines.filtered(
+            lambda l: (
+                not l.kds_sent_at
+                and l.kds_station
+                and l.qty > 0
+                and not l.order_id.is_refund
+            )
+        )
+        if pending:
+            pending.write({"kds_sent_at": now})
+        printable = lines.filtered(
+            lambda l: l.kds_sent_at
+            and l.kds_station
+            and l.qty > 0
+            and not l.order_id.is_refund
+            and (not l.course_id or l.course_id.fired)
+        )
+        printable._kds_print()
         return lines

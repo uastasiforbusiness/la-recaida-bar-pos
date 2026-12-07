@@ -1,26 +1,20 @@
 /** @odoo-module **/
 /*
- * La Recaída Bar — pantalla separada de Catálogo y Precios ("Carta").
- * Permite consultar disponibilidad, buscar por nombre o precio, ajustar
- * precios, marcar agotados y crear productos sin mezclarse con la toma de órdenes.
+ * La Recaída Bar — Carta y precios.
+ *
+ * Lectura y escritura pasan por `pos.config.lr_catalog_*`:
+ *  - permisos de encargado en servidor
+ *  - impuesto por defecto al crear
+ *  - múltiples categorías POS
+ *  - costo, código de barras, imagen y archivar
  */
 
 import { Component, onMounted, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 
-function readStoreRecords(store) {
-    if (!store) {
-        return [];
-    }
-    if (typeof store.getAll === "function") {
-        return [...store.getAll()];
-    }
-    if (typeof store.filter === "function") {
-        return [...store.filter(() => true)];
-    }
-    return [...store];
-}
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 export class LrCatalogScreen extends Component {
     static template = "la_recaida_branding.LrCatalogScreen";
@@ -30,10 +24,13 @@ export class LrCatalogScreen extends Component {
         this.pos = usePos();
         this.orm = this.pos.data?.orm;
         this._toastTimer = null;
-
         this.state = proxy({
             products: [],
             categories: [],
+            taxes: [],
+            defaultTaxIds: [],
+            currency: "$",
+            canEdit: false,
             selectedId: null,
             isNew: false,
             activeCategoryId: 0,
@@ -42,83 +39,67 @@ export class LrCatalogScreen extends Component {
             saving: false,
             loading: false,
             toast: "",
-            draft: {
-                id: null,
-                name: "",
-                list_price: 0,
-                available_in_pos: true,
-                categoryId: 0,
-            },
+            draft: this.blankDraft(),
         });
-
-        this._loadFromPosMemory();
-
-        onMounted(() => {
-            this.loadCatalog();
-        });
+        onMounted(() => this.loadCatalog());
     }
 
-    _loadFromPosMemory() {
-        try {
-            const posCategories = readStoreRecords(this.pos.models["pos.category"]).sort(
-                (a, b) => ((a.sequence || 0) - (b.sequence || 0)) || (a.id - b.id)
-            );
-            this.state.categories = posCategories.map((c) => ({
-                id: c.id,
-                name: c.name || "",
-            }));
-
-            const memProducts = readStoreRecords(this.pos.models["product.template"]).sort(
-                (a, b) => (a.name || "").localeCompare(b.name || "") || (a.id - b.id)
-            );
-            this.state.products = memProducts.map((p) => ({
-                id: p.id,
-                name: p.name || "",
-                list_price: Number(p.list_price || 0),
-                available_in_pos: p.available_in_pos !== false,
-                pos_categ_ids: [...(p.pos_categ_ids || [])].map((c) => c?.id || c),
-            }));
-
-            if (this.state.products.length && !this.state.selectedId && !this.state.isNew) {
-                this.selectProduct(this.state.products[0]);
-            }
-        } catch {
-            // Mantiene el estado vacío si aún no se cargan los modelos en memoria.
-        }
+    blankDraft() {
+        return {
+            id: null,
+            name: "",
+            list_price: 0,
+            standard_price: 0,
+            barcode: "",
+            available_in_pos: true,
+            categoryIds: [],
+            taxIds: [],
+            image: false,
+            newImage: false,
+        };
     }
 
     async loadCatalog() {
         if (!this.orm) {
+            this.showToast("Servicio ORM no disponible.");
             return;
         }
-        this.state.loading = !this.state.products.length;
+        this.state.loading = true;
         try {
-            const rows = await this.orm.searchRead(
-                "product.template",
-                [
-                    ["sale_ok", "=", true],
-                    ["type", "!=", "service"],
-                ],
-                ["id", "name", "list_price", "available_in_pos", "pos_categ_ids"],
-                { order: "name asc" }
-            );
-            this.state.products = rows.map((r) => ({
-                id: r.id,
-                name: r.name || "",
-                list_price: Number(r.list_price || 0),
-                available_in_pos: Boolean(r.available_in_pos),
-                pos_categ_ids: Array.isArray(r.pos_categ_ids) ? r.pos_categ_ids : [],
-            }));
-
-            if (this.state.products.length && !this.state.isNew) {
-                const current = this.state.products.find((p) => p.id === this.state.selectedId);
-                this.selectProduct(current || this.state.products[0]);
+            const data = await this.orm.call("pos.config", "lr_catalog_data", [
+                this.pos.config.id,
+            ]);
+            this.state.products = data.products;
+            this.state.categories = data.categories;
+            this.state.taxes = data.taxes;
+            this.state.defaultTaxIds = data.default_tax_ids;
+            this.state.currency = data.currency;
+            this.state.canEdit = data.can_edit;
+            if (this.state.isNew) {
+                return;
             }
-        } catch {
-            // Si falla la consulta al servidor, conserva los productos en memoria del POS.
+            const current = this.state.products.find((p) => p.id === this.state.selectedId);
+            if (current) {
+                this.selectProduct(current);
+            } else if (this.state.products.length) {
+                this.selectProduct(this.state.products[0]);
+            } else {
+                this.state.selectedId = null;
+                this.state.draft = this.blankDraft();
+            }
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
         } finally {
             this.state.loading = false;
         }
+    }
+
+    errorMessage(error) {
+        return (
+            error?.data?.message ||
+            error?.message ||
+            "No se pudo cargar la carta."
+        );
     }
 
     getCategoryName(product) {
@@ -126,32 +107,48 @@ export class LrCatalogScreen extends Component {
         if (!ids.length) {
             return "Sin categoría";
         }
-        const cat = this.state.categories.find((c) => c.id === ids[0]);
-        return cat ? cat.name : "General";
+        const names = ids
+            .map((id) => this.state.categories.find((c) => c.id === id)?.name)
+            .filter(Boolean);
+        return names.length ? names.join(" · ") : "General";
     }
 
     getFilteredProducts() {
-        const q = (this.state.query || "").trim().toLowerCase();
-        return this.state.products.filter((p) => {
-            const matchCat =
+        const query = (this.state.query || "").trim().toLowerCase();
+        return this.state.products.filter((product) => {
+            const categoryIds = product.pos_categ_ids || [];
+            const matchCategory =
                 this.state.activeCategoryId === 0 ||
-                p.pos_categ_ids.includes(this.state.activeCategoryId);
-            const matchAvail =
+                categoryIds.includes(this.state.activeCategoryId);
+            const matchAvailability =
                 this.state.availFilter === "all" ||
                 (this.state.availFilter === "active"
-                    ? p.available_in_pos
-                    : !p.available_in_pos);
+                    ? product.available_in_pos
+                    : !product.available_in_pos);
             const matchQuery =
-                !q ||
-                (p.name || "").toLowerCase().includes(q) ||
-                String(Math.round(p.list_price)).includes(q);
-            return matchCat && matchAvail && matchQuery;
+                !query ||
+                (product.name || "").toLowerCase().includes(query) ||
+                String(Math.round(product.list_price)).includes(query) ||
+                (product.barcode || "").toLowerCase().includes(query);
+            return matchCategory && matchAvailability && matchQuery;
         });
     }
 
     formatPrice(value) {
-        const num = Number(value || 0);
-        return Number.isInteger(num) ? `$${num}` : `$${num.toFixed(2)}`;
+        const amount = Number(value || 0);
+        return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`;
+    }
+
+    initial(name) {
+        return String(name || "?").trim().charAt(0).toUpperCase() || "?";
+    }
+
+    hasCategory(categoryId) {
+        return this.state.draft.categoryIds.includes(categoryId);
+    }
+
+    hasTax(taxId) {
+        return this.state.draft.taxIds.includes(taxId);
     }
 
     setAvailFilter(value) {
@@ -170,31 +167,70 @@ export class LrCatalogScreen extends Component {
         this.state.draft.name = ev.target.value || "";
     }
 
+    onBarcodeInput(ev) {
+        this.state.draft.barcode = ev.target.value || "";
+    }
+
+    onPriceInput(ev) {
+        const value = parseFloat(ev.target.value);
+        this.state.draft.list_price = Number.isFinite(value) && value >= 0 ? value : 0;
+    }
+
+    onCostInput(ev) {
+        const value = parseFloat(ev.target.value);
+        this.state.draft.standard_price =
+            Number.isFinite(value) && value >= 0 ? value : 0;
+    }
+
     selectProduct(product) {
         this.state.isNew = false;
         this.state.selectedId = product.id;
         this.state.draft = {
             id: product.id,
-            name: product.name,
+            name: product.name || "",
             list_price: Number(product.list_price || 0),
+            standard_price: Number(product.standard_price || 0),
+            barcode: product.barcode || "",
             available_in_pos: Boolean(product.available_in_pos),
-            categoryId: product.pos_categ_ids[0] || 0,
+            categoryIds: [...(product.pos_categ_ids || [])],
+            taxIds: [...(product.taxes_id || [])],
+            image: product.image || false,
+            newImage: false,
         };
     }
 
     startNewProduct() {
+        if (!this.state.canEdit) {
+            return;
+        }
         this.state.isNew = true;
         this.state.selectedId = null;
-        const defaultCat =
-            this.state.activeCategoryId ||
-            (this.state.categories[0] ? this.state.categories[0].id : 0);
+        const defaultCategory = this.state.activeCategoryId || 0;
         this.state.draft = {
-            id: null,
-            name: "",
-            list_price: 0,
-            available_in_pos: true,
-            categoryId: defaultCat,
+            ...this.blankDraft(),
+            categoryIds: defaultCategory ? [defaultCategory] : [],
+            taxIds: [...this.state.defaultTaxIds],
         };
+    }
+
+    toggleCategory(categoryId) {
+        const ids = new Set(this.state.draft.categoryIds);
+        if (ids.has(categoryId)) {
+            ids.delete(categoryId);
+        } else {
+            ids.add(categoryId);
+        }
+        this.state.draft.categoryIds = [...ids];
+    }
+
+    toggleTax(taxId) {
+        const ids = new Set(this.state.draft.taxIds);
+        if (ids.has(taxId)) {
+            ids.delete(taxId);
+        } else {
+            ids.add(taxId);
+        }
+        this.state.draft.taxIds = [...ids];
     }
 
     adjustPrice(delta) {
@@ -202,25 +238,34 @@ export class LrCatalogScreen extends Component {
         this.state.draft.list_price = Math.round(next * 100) / 100;
     }
 
-    onPriceInput(ev) {
-        const val = parseFloat(ev.target.value);
-        this.state.draft.list_price = Number.isFinite(val) && val >= 0 ? val : 0;
-    }
-
-    onCategoryChange(ev) {
-        this.state.draft.categoryId = parseInt(ev.target.value, 10) || 0;
-    }
-
     toggleDraftAvailability() {
         this.state.draft.available_in_pos = !this.state.draft.available_in_pos;
     }
 
-    showToast(msg) {
-        this.state.toast = msg;
+    onImage(ev) {
+        const file = ev.target.files?.[0];
+        if (!file) {
+            return;
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+            this.showToast("La imagen no puede superar 2 MB.");
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const result = String(reader.result || "");
+            this.state.draft.newImage = result.split(",")[1] || false;
+            this.state.draft.image = result || false;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    showToast(message) {
+        this.state.toast = message;
         clearTimeout(this._toastTimer);
         this._toastTimer = setTimeout(() => {
             this.state.toast = "";
-        }, 2600);
+        }, 3000);
     }
 
     _syncPosMemory(productId, vals) {
@@ -240,8 +285,11 @@ export class LrCatalogScreen extends Component {
     }
 
     async saveDraft() {
-        if (!this.orm) {
-            this.showToast("Servicio ORM no disponible.");
+        if (!this.orm || this.state.saving) {
+            return;
+        }
+        if (!this.state.canEdit) {
+            this.showToast("Solo un encargado puede modificar la carta.");
             return;
         }
         const name = (this.state.draft.name || "").trim();
@@ -249,59 +297,62 @@ export class LrCatalogScreen extends Component {
             this.showToast("Escribe un nombre para el producto.");
             return;
         }
-        const price = Math.max(0, Number(this.state.draft.list_price || 0));
-        const categIds = this.state.draft.categoryId ? [this.state.draft.categoryId] : [];
         const vals = {
             name,
-            list_price: price,
+            list_price: Math.max(0, Number(this.state.draft.list_price || 0)),
+            standard_price: Math.max(0, Number(this.state.draft.standard_price || 0)),
+            barcode: this.state.draft.barcode || "",
             available_in_pos: Boolean(this.state.draft.available_in_pos),
-            pos_categ_ids: [[6, 0, categIds]],
+            pos_categ_ids: [...this.state.draft.categoryIds],
+            taxes_id: [...this.state.draft.taxIds],
         };
-
+        if (this.state.draft.newImage) {
+            vals.image_1920 = this.state.draft.newImage;
+        }
+        const isNew = !this.state.draft.id;
         this.state.saving = true;
         try {
-            if (this.state.isNew) {
-                const createdIds = await this.orm.create("product.template", [
-                    {
-                        ...vals,
-                        type: "consu",
-                        sale_ok: true,
-                        taxes_id: [[6, 0, []]],
-                        supplier_taxes_id: [[6, 0, []]],
-                    },
-                ]);
-                const newId = Array.isArray(createdIds) ? createdIds[0] : createdIds;
-                await this.loadCatalog();
-                const created = this.state.products.find((p) => p.id === newId);
-                if (created) {
-                    this.selectProduct(created);
-                }
-                this.showToast("Producto creado en la carta.");
-            } else if (this.state.draft.id) {
-                await this.orm.write("product.template", [this.state.draft.id], vals);
-                const item = this.state.products.find((p) => p.id === this.state.draft.id);
-                if (item) {
-                    item.name = name;
-                    item.list_price = price;
-                    item.available_in_pos = vals.available_in_pos;
-                    item.pos_categ_ids = categIds;
-                }
-                this._syncPosMemory(this.state.draft.id, {
-                    name,
-                    list_price: price,
-                    available_in_pos: vals.available_in_pos,
-                });
-                this.showToast("Cambios guardados.");
-            }
-        } catch (err) {
-            const msg =
-                err?.data?.message ||
-                err?.message ||
-                "Sin permisos para modificar el catálogo.";
-            this.showToast(msg);
+            const productId = await this.orm.call("pos.config", "lr_catalog_save", [
+                this.pos.config.id,
+                this.state.draft.id || false,
+                vals,
+            ]);
+            this.state.isNew = false;
+            this.state.selectedId = productId;
+            await this.loadCatalog();
+            this._syncPosMemory(productId, vals);
+            this.showToast(isNew ? "Producto creado." : "Cambios guardados.");
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
         } finally {
             this.state.saving = false;
         }
+    }
+
+    archiveProduct() {
+        if (!this.state.canEdit || !this.state.draft.id) {
+            return;
+        }
+        const productId = this.state.draft.id;
+        this.pos.dialog.add(ConfirmationDialog, {
+            title: "Archivar producto",
+            body: "El producto saldrá de la carta. No se borra su historial.",
+            confirmLabel: "Archivar",
+            confirm: async () => {
+                try {
+                    await this.orm.call("pos.config", "lr_catalog_archive", [
+                        this.pos.config.id,
+                        productId,
+                        true,
+                    ]);
+                    this.state.selectedId = null;
+                    await this.loadCatalog();
+                    this.showToast("Producto archivado.");
+                } catch (error) {
+                    this.showToast(this.errorMessage(error));
+                }
+            },
+        });
     }
 }
 

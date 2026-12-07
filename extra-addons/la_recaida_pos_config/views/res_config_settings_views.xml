@@ -42,6 +42,11 @@
                             <setting string="Vista de mesas en el POS">
                                 <field name="lr_floor_view"/>
                             </setting>
+                            <setting string="Cursos">
+                                <field name="pos_use_course_allocation" invisible="not pos_module_pos_restaurant"/>
+                                <field name="pos_use_show_items_on_course_ticket" invisible="not pos_module_pos_restaurant"/>
+                                <button name="%(pos_restaurant.action_pos_course)d" type="action" string="Editar cursos" icon="east" class="btn-link"/>
+                            </setting>
                         </block>
 
                         <block title="3. Carta y precios" id="lr_catalog_block">

@@ -4,7 +4,7 @@ import textwrap
 from threading import Thread
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 
 _logger = logging.getLogger(__name__)
 
@@ -64,10 +64,20 @@ class KdsPrinter(models.Model):
         # Abre una conexión TCP a la IP configurada: solo encargados.
         if not self.env.user.has_group("point_of_sale.group_pos_manager"):
             raise AccessError(self.env._("Solo un encargado puede probar impresoras."))
+        failed = []
         for printer in self:
-            printer._send_raw(
+            sent = printer._send_raw(
                 b"\x1b@" + b"\x1bt\x00" + b"\x1ba\x01" + b"LA RECAIDA BAR\n" +
                 b"PRUEBA DE IMPRESION\n" + b"\n\n\n" + b"\x1dV\x00"
+            )
+            if not sent:
+                failed.append(printer.display_name)
+        if failed:
+            raise UserError(
+                self.env._(
+                    "No se pudo conectar con: %s. Revisa IP, puerto y red.",
+                    ", ".join(failed),
+                )
             )
         return True
 
@@ -77,7 +87,16 @@ class KdsPrinter(models.Model):
     @api.model
     def _ticket_bytes(self, order, station, lines):
         label = "COCINA" if station == "kitchen" else "BARRA"
-        table = ("Mesa %s" % order.table_id.table_number) if order.table_id else "Barra"
+        if order.table_id:
+            table = f"Mesa {order.table_id.table_number}"
+        elif order.floating_order_name:
+            table = order.floating_order_name
+        elif order.preset_id:
+            table = order.preset_id.name
+        elif order.name and order.name != "/":
+            table = order.name
+        else:
+            table = "Mostrador"
         now = fields.Datetime.context_timestamp(order, fields.Datetime.now())
         out = bytearray()
         out += b"\x1b@"                      # init
@@ -86,15 +105,22 @@ class KdsPrinter(models.Model):
         out += b"\x1d!\x11" + _enc("LA RECAIDA BAR") + b"\n" + b"\x1d!\x00"
         out += b"\x1d!\x01" + _enc(label) + b"\n" + b"\x1d!\x00"
         out += b"\x1ba\x00"                  # left
-        out += _enc("%s  %s\n" % (table, now.strftime("%H:%M")))
+        out += _enc(f"{table}  {now.strftime('%H:%M')}\n")
         out += b"-" * COLS + b"\n"
         for line in lines:
             qty = int(line.qty) if line.qty == int(line.qty) else line.qty
             # En negrita caben la mitad de columnas: envolver a 24.
-            for chunk in _wrap("%sx %s" % (qty, line.product_id.display_name), COLS_BOLD):
+            for chunk in _wrap(f"{qty}x {line.product_id.display_name}", COLS_BOLD):
                 out += b"\x1d!\x01" + _enc(chunk) + b"\n" + b"\x1d!\x00"
-            if line.customer_note:
-                for chunk in _wrap(line.customer_note, COLS - 3):
+            if line.course_id:
+                out += _enc("   " + line.course_id.name + "\n")
+            modifiers = line.attribute_value_ids.mapped("display_name")
+            if modifiers:
+                for chunk in _wrap(", ".join(modifiers), COLS - 3):
+                    out += _enc("   " + chunk + "\n")
+            note = line.customer_note or line.note
+            if note:
+                for chunk in _wrap(note, COLS - 3):
                     out += _enc("   " + chunk + "\n")
         out += b"-" * COLS + b"\n"
         out += _enc((order.name or "") + "\n")

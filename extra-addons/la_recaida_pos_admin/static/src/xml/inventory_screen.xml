@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="la_recaida_pos_admin.LrInventoryScreen" t-translation="off">
+        <div class="lr-inv-screen">
+            <header class="lr-inv-head">
+                <button type="button" class="lr-inv-back" t-on-click="() => this.back()"
+                        title="Volver al POS" aria-label="Volver al POS">←</button>
+                <div class="lr-inv-title">
+                    <h1>Inventario</h1>
+                    <p>Existencias, mínimo y agotados del POS</p>
+                </div>
+                <button type="button" class="lr-inv-refresh"
+                        t-att-disabled="this.state.loading"
+                        t-on-click="() => this.refresh()">Actualizar</button>
+            </header>
+
+            <div class="lr-inv-toolbar">
+                <label class="lr-inv-search">
+                    <span>Buscar</span>
+                    <input type="search" placeholder="Producto o unidad..."
+                           aria-label="Buscar producto"
+                           t-att-value="this.state.query"
+                           t-on-input="(ev) => this.onQueryInput(ev)"/>
+                </label>
+                <div class="lr-inv-segment" role="group" aria-label="Filtro de inventario">
+                    <button type="button" t-att-class="{'lr-active': this.state.filter === 'all'}"
+                            t-on-click="() => this.setFilter('all')">Todos</button>
+                    <button type="button" t-att-class="{'lr-active': this.state.filter === 'low'}"
+                            t-on-click="() => this.setFilter('low')">Bajo stock</button>
+                    <button type="button" t-att-class="{'lr-active': this.state.filter === 'out'}"
+                            t-on-click="() => this.setFilter('out')">86</button>
+                </div>
+                <label class="lr-inv-auto" t-if="this.state.data and this.state.data.can_edit">
+                    <input type="checkbox"
+                           t-att-checked="this.state.data.auto_86"
+                           t-on-change="() => this.toggleAuto86()"/>
+                    <span>86 automático por mínimo</span>
+                </label>
+            </div>
+
+            <div class="lr-inv-message" t-if="this.state.loading">Cargando inventario...</div>
+            <div class="lr-inv-message lr-inv-error" t-elif="this.state.error"
+                 t-out="this.state.error"/>
+
+            <t t-elif="this.state.data">
+                <div class="lr-inv-stats">
+                    <article><span>Productos</span><strong t-out="this.state.data.counts.products"/></article>
+                    <article><span>Bajo mínimo</span><strong t-out="this.state.data.counts.low_stock"/></article>
+                    <article><span>86 / agotados</span><strong t-out="this.state.data.counts.out_of_stock"/></article>
+                    <article><span>Ubicaciones</span><strong t-out="this.state.data.counts.locations"/></article>
+                </div>
+
+                <article class="lr-inv-card" t-if="this.visibleProducts().length">
+                    <table class="lr-inv-table">
+                        <thead>
+                            <tr><th>Producto</th><th>Existencia</th><th>Mínimo</th><th>Estado</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="this.visibleProducts()" t-as="product" t-key="product.id">
+                                <td>
+                                    <strong t-out="product.name"/>
+                                    <small t-out="product.uom"/>
+                                </td>
+                                <td class="lr-inv-number" t-out="this.formatQty(product.quantity)"/>
+                                <td class="lr-inv-number" t-out="this.formatQty(product.min_stock)"/>
+                                <td>
+                                    <span class="lr-inv-pill"
+                                          t-att-class="this.stockTone(product)"
+                                          t-out="this.stockState(product)"/>
+                                </td>
+                                <td class="lr-inv-actions">
+                                    <button type="button" class="lr-inv-btn"
+                                            t-if="this.state.data.can_edit"
+                                            t-on-click="() => this.openEdit(product)">Editar</button>
+                                    <button type="button" class="lr-inv-btn lr-inv-btn-danger"
+                                            t-if="this.state.data.can_edit"
+                                            t-on-click="() => this.toggle86(product)"
+                                            t-out="product.available_in_pos ? '86' : 'Reactivar'"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </article>
+                <div class="lr-inv-message" t-else="">
+                    No hay productos que coincidan con el filtro.
+                </div>
+            </t>
+
+            <div class="lr-inv-modal" t-if="this.state.modalOpen">
+                <div class="lr-inv-backdrop" t-on-click="() => this.closeModal()"/>
+                <aside class="lr-inv-panel" aria-label="Ajuste de inventario">
+                    <header class="lr-inv-panel-head">
+                        <div>
+                            <h2 t-out="this.state.draft.name"/>
+                            <p>Existencia actual: <t t-out="this.formatQty(this.state.draft.currentQuantity)"/></p>
+                        </div>
+                        <button type="button" class="lr-inv-close" t-on-click="() => this.closeModal()"
+                                aria-label="Cerrar">×</button>
+                    </header>
+                    <div class="lr-inv-panel-body">
+                        <label class="lr-inv-field">
+                            <span>Ubicación</span>
+                            <select t-on-change="(ev) => this.onLocationChange(ev)">
+                                <option t-foreach="this.state.data.locations" t-as="location" t-key="location.id"
+                                        t-att-value="location.id"
+                                        t-att-selected="this.state.draft.locationId === location.id"
+                                        t-out="location.complete_name"/>
+                            </select>
+                        </label>
+                        <label class="lr-inv-field">
+                            <span>Cantidad contada</span>
+                            <input type="number" min="0" step="0.01"
+                                   t-att-value="this.state.draft.quantity"
+                                   t-on-input="(ev) => this.onQuantityInput(ev)"/>
+                        </label>
+                        <label class="lr-inv-field">
+                            <span>Stock mínimo</span>
+                            <input type="number" min="0" step="0.01"
+                                   t-att-value="this.state.draft.minStock"
+                                   t-on-input="(ev) => this.onMinStockInput(ev)"/>
+                            <small>El 86 automático usa este umbral.</small>
+                        </label>
+                        <label class="lr-inv-check">
+                            <input type="checkbox"
+                                   t-att-checked="this.state.draft.is86"
+                                   t-on-change="(ev) => this.state.draft.is86 = ev.target.checked"/>
+                            <span>Marcar como 86 / agotado</span>
+                        </label>
+                    </div>
+                    <footer class="lr-inv-panel-foot">
+                        <button type="button" class="lr-inv-btn" t-on-click="() => this.closeModal()">Cancelar</button>
+                        <button type="button" class="lr-inv-btn lr-inv-btn-primary"
+                                t-att-disabled="this.state.saving"
+                                t-on-click="() => this.save()"
+                                t-out="this.state.saving ? 'Guardando...' : 'Guardar'"/>
+                    </footer>
+                </aside>
+            </div>
+
+            <div class="lr-inv-toast" role="status" t-if="this.state.toast" t-out="this.state.toast"/>
+        </div>
+    </t>
+
+</templates>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="product_pos_category_form_view_kds" model="ir.ui.view">
+        <field name="name">pos.category.form.inherit.kds</field>
+        <field name="model">pos.category</field>
+        <field name="inherit_id" ref="point_of_sale.product_pos_category_form_view"/>
+        <field name="arch" type="xml">
+            <group name="sequence" position="inside">
+                <field name="kds_station"/>
+            </group>
+        </field>
+    </record>
+
+    <record id="product_pos_category_tree_view_kds" model="ir.ui.view">
+        <field name="name">pos.category.list.inherit.kds</field>
+        <field name="model">pos.category</field>
+        <field name="inherit_id" ref="point_of_sale.product_pos_category_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="pos_config_ids" position="before">
+                <field name="kds_station"/>
+            </field>
+        </field>
+    </record>
+</odoo>

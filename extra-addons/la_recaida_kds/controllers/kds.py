@@ -1,5 +1,4 @@
 from markupsafe import escape
-
 from odoo import fields, http
 from odoo.http import request
 
@@ -19,6 +18,32 @@ def _int_or_none(value):
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _course_visible(line):
+    return not line.course_id or line.course_id.fired
+
+
+def _order_label(order):
+    if order.table_id:
+        return f"Mesa {order.table_id.table_number}"
+    if order.floating_order_name:
+        return order.floating_order_name
+    if order.preset_id:
+        return order.preset_id.name
+    if order.name and order.name != "/":
+        return order.name
+    return "Mostrador"
+
+
+def _line_modifiers(line):
+    names = line.attribute_value_ids.mapped("display_name")
+    for custom in line.custom_attribute_value_ids:
+        attr = custom.custom_product_template_attribute_value_id
+        value = custom.custom_value
+        names.append(f"{attr.display_name}: {value}" if value else attr.display_name)
+    return names
+
 
 PAGE = """<!DOCTYPE html>
 <html lang="es">
@@ -47,10 +72,19 @@ h1 small{display:block;font-family:Geist;font-size:11px;color:#8e8e93;font-weigh
 .tbl{font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;font-weight:600}
 .mins{font-family:'Geist Mono',monospace;font-size:12px;color:#8e8e93}
 .mins.late{color:#ff5449}
-.item{display:flex;gap:8px;margin-top:8px;font-size:14px}
+.item{display:flex;gap:8px;margin-top:6px;font-size:14px;width:100%%;text-align:left;padding:6px 4px;border-radius:8px;background:transparent;border:0;color:inherit;align-items:flex-start}
+.item:hover{background:#1e1e1e}
+.item-main{flex:1}
+.item-state{font-family:Geist;font-size:10px;color:#8e8e93;border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:1px 6px;white-space:nowrap}
+.item-new .item-state{color:#e59a24;border-color:rgba(229,154,36,.4)}
+.item-preparing .item-state{color:#dfc498;border-color:rgba(223,196,152,.4)}
+.item-ready .item-state{color:#22c55e;border-color:rgba(34,197,94,.4)}
+.mods{color:#dfc498;font-size:11px;margin-top:2px}
+.course{color:#8e8e93;font-size:11px;margin-left:6px;border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:0 5px}
+.paid{font-family:Geist;font-size:10px;color:#22c55e;border:1px solid rgba(34,197,94,.4);border-radius:999px;padding:1px 6px}
+.order-note{color:#dfc498;font-size:12px;margin-top:8px;border-top:1px solid rgba(255,255,255,.07);padding-top:6px}
 .qty{font-family:'Geist Mono',monospace;color:#dfc498;min-width:22px}
-.note{color:#8e8e93;font-size:12px;margin-top:6px}
-.note-inline{color:#8e8e93;font-style:normal;font-size:12px}
+.note{color:#8e8e93;font-size:12px;margin-top:4px}
 .actions{display:flex;gap:8px;margin-top:12px}
 button{flex:1;border-radius:8px;border:1px solid rgba(255,255,255,.09);background:#1e1e1e;color:#fafafa;font-family:Geist;font-size:12px;font-weight:500;padding:9px 10px;cursor:pointer;transition:all .1s ease-out}
 button:hover{background:#181818;border-color:rgba(229,154,36,.5)}
@@ -111,26 +145,65 @@ function esc(s) {
   return d.innerHTML;
 }
 
+function lineHtml(l) {
+  const course = l.course ? '<span class="course">' + esc(l.course) + "</span>" : "";
+  const mods = (l.modifiers || []).map(esc).join(" · ");
+  const customerNote = l.customer_note ? '<div class="note">' + esc(l.customer_note) + "</div>" : "";
+  const productNote = l.note && l.note !== l.customer_note ? '<div class="note">' + esc(l.note) + "</div>" : "";
+  const times = [
+    l.sent_at ? "Enviada: " + l.sent_at : "",
+    l.started_at ? "Inicio: " + l.started_at : "",
+    l.ready_at ? "Lista: " + l.ready_at : "",
+  ].filter(Boolean).join(" · ");
+  return '<button type="button" class="item item-' + esc(l.state) + '" data-line="' + esc(l.id) + '" title="' + esc(times) + '">' +
+    '<span class="qty">' + esc(l.qty) + "×</span>" +
+    '<span class="item-main"><span>' + esc(l.product) + course + "</span>" +
+    (mods ? '<div class="mods">' + mods + "</div>" : "") + customerNote + productNote + "</span>" +
+    '<span class="item-state">' + esc(H[l.state] || l.state) + "</span></button>";
+}
+
 function card(t) {
   const div = document.createElement("div");
   div.className = "card " + t.state;
   const late = t.minutes >= 10 ? " late" : "";
-  let items = "";
-  t.lines.forEach(l => {
-    items += '<div class="item"><span class="qty">' + esc(l.qty) + "×</span><span>" +
-      esc(l.product) + (l.note ? ' <em class="note-inline">(' + esc(l.note) + ")</em>" : "") + "</span></div>";
-  });
+  const items = t.lines.map(lineHtml).join("");
+  const paid = t.paid ? '<span class="paid">Pagada</span>' : "";
+  const orderNote = t.order_note ? '<div class="order-note">' + esc(t.order_note) + "</div>" : "";
   div.innerHTML =
-    '<div class="row"><span class="tbl">' + esc(t.table) + '</span>' +
-    '<span class="mins' + late + '">' + esc(t.minutes) + " min</span></div>" + items;
+    '<div class="row"><span class="tbl">' + esc(t.table) + "</span>" +
+    '<span class="row">' + paid + '<span class="mins' + late + '">' + esc(t.minutes) + " min</span></span></div>" +
+    items + orderNote;
+  div.querySelectorAll("button.item").forEach(btn => {
+    btn.onclick = async () => {
+      const id = Number(btn.dataset.line);
+      const line = t.lines.find(x => x.id === id);
+      if (!line) return;
+      await rpc("/kds/set", { line_ids: [id], state: NEXT[line.state], station: STATION });
+      load();
+    };
+  });
   const actions = document.createElement("div");
   actions.className = "actions";
   const b = document.createElement("button");
   b.className = t.state === "ready" ? "" : "primary";
-  b.textContent = LABEL[t.state] + " (" + t.lines.length + ")";
-  const ids = t.lines.map(l => l.id);
-  b.onclick = async () => { await rpc("/kds/set", { line_ids: ids, state: NEXT[t.state] }); load(); };
+  const ids = t.lines.filter(l => l.state === t.state).map(l => l.id);
+  const same = ids.length === t.lines.length;
+  b.textContent = (same ? LABEL[t.state] : "Avanzar " + H[t.state]) + " (" + ids.length + ")";
+  b.onclick = async () => { await rpc("/kds/set", { line_ids: ids, state: NEXT[t.state], station: STATION }); load(); };
   actions.appendChild(b);
+  const recall = document.createElement("button");
+  recall.textContent = "Recall";
+  recall.title = "Volver a Por preparar";
+  recall.style.flex = "0 0 auto";
+  recall.onclick = async () => {
+    await rpc("/kds/set", {
+      line_ids: t.lines.map((l) => l.id),
+      state: "new",
+      station: STATION,
+    });
+    load();
+  };
+  actions.appendChild(recall);
   const p = document.createElement("button");
   p.textContent = "Imprimir";
   p.style.flex = "0 0 auto";
@@ -258,12 +331,18 @@ class KdsController(http.Controller):
                 ("kds_station", "=", station),
                 ("kds_state", "in", ["new", "preparing", "ready"]),
                 ("order_id.state", "in", ["draft", "paid", "done"]),
+                ("order_id.session_id.state", "=", "opened"),
+                ("qty", ">", 0),
+                ("order_id.is_refund", "=", False),
+                "|",
+                ("course_id", "=", False),
+                ("course_id.fired", "=", True),
                 "|",
                 ("kds_sent_at", "!=", False),
                 ("order_id.state", "in", ["paid", "done"]),
             ],
             order="id asc",
-            limit=120,
+            limit=300,
         )
         now = fields.Datetime.now()
         order_state = {"new": 0, "preparing": 1, "ready": 2}
@@ -274,11 +353,11 @@ class KdsController(http.Controller):
                 order.id,
                 {
                     "order_id": order.id,
-                    "table": ("Mesa %s" % order.table_id.table_number)
-                    if order.table_id
-                    else (order.name or "Barra"),
+                    "table": _order_label(order),
                     "state": "ready",
                     "minutes": 0,
+                    "paid": order.state in ("paid", "done"),
+                    "order_note": order.general_customer_note or "",
                     "lines": [],
                 },
             )
@@ -292,23 +371,47 @@ class KdsController(http.Controller):
                     "id": line.id,
                     "product": line.product_id.display_name,
                     "qty": int(line.qty) if line.qty == int(line.qty) else line.qty,
-                    "note": line.customer_note or "",
+                    "state": line.kds_state,
+                    "course": line.course_id.name or "",
+                    "modifiers": _line_modifiers(line),
+                    "customer_note": line.customer_note or "",
+                    "note": line.note or "",
+                    "sent_at": fields.Datetime.to_string(
+                        line.kds_sent_at or line.create_date
+                    )
+                    if (line.kds_sent_at or line.create_date)
+                    else "",
+                    "started_at": fields.Datetime.to_string(line.kds_started_at)
+                    if line.kds_started_at
+                    else "",
+                    "ready_at": fields.Datetime.to_string(line.kds_ready_at)
+                    if line.kds_ready_at
+                    else "",
                 }
             )
         return sorted(tickets.values(), key=lambda t: (-t["minutes"]))
 
     @http.route("/kds/set", auth="user", type="jsonrpc")
-    def kds_set(self, line_ids=None, state=None, **kw):
+    def kds_set(self, line_ids=None, state=None, station=None, **kw):
         self._check()
-        if not line_ids or state not in ("new", "preparing", "ready", "done"):
+        if (
+            station not in STATIONS
+            or not line_ids
+            or state not in ("new", "preparing", "ready", "done")
+        ):
             return False
-        lines = request.env["pos.order.line"].browse(_int_list(line_ids)).exists()
+        lines = (
+            request.env["pos.order.line"]
+            .browse(_int_list(line_ids))
+            .exists()
+            .filtered(
+                lambda line: line.kds_station == station
+                and line.order_id.state != "cancel"
+            )
+        )
         if not lines:
             return False
-        values = {"kds_state": state}
-        if state == "new":
-            values["kds_sent_at"] = fields.Datetime.now()
-        lines.write(values)
+        lines.kds_set_state(state)
         return True
 
     @http.route("/kds/ticket", auth="user", type="http")
@@ -320,24 +423,33 @@ class KdsController(http.Controller):
             return request.not_found()
         station = station if station in STATIONS else "bar"
         lines = order.lines.filtered(
-            lambda l: l.kds_station == station and l.kds_state != "done"
+            lambda l: l.kds_station == station
+            and l.kds_state != "done"
+            and l.qty > 0
+            and not l.order_id.is_refund
+            and _course_visible(l)
         )
         rows = []
         for line in lines:
             qty = int(line.qty) if line.qty == int(line.qty) else line.qty
+            product = escape(line.product_id.display_name)
+            if line.course_id:
+                product += f' <span class="note">{escape(line.course_id.name)}</span>'
             rows.append(
-                '<div class="item"><span class="qty">%s</span><span>%s</span></div>'
-                % (escape(qty), escape(line.product_id.display_name))
+                f'<div class="item"><span class="qty">{escape(qty)}</span>'
+                f'<span>{product}</span></div>'
             )
-            if line.customer_note:
-                rows.append('<div class="note">%s</div>' % escape(line.customer_note))
+            modifiers = _line_modifiers(line)
+            if modifiers:
+                rows.append(
+                    f'<div class="note">{escape(", ".join(modifiers))}</div>'
+                )
+            note = line.customer_note or line.note
+            if note:
+                rows.append(f'<div class="note">{escape(note)}</div>')
         if not rows:
             rows = ['<div class="item">Sin articulos pendientes</div>']
-        table = (
-            "Mesa %s" % order.table_id.table_number
-            if order.table_id
-            else (order.name or "Barra")
-        )
+        table = _order_label(order)
         html = TICKET % {
             "table": escape(table),
             "station": STATIONS[station],
@@ -364,24 +476,23 @@ class KdsController(http.Controller):
             price = line.price_subtotal_incl or line.price_subtotal
             total += price
             rows.append(
-                '<div class="item"><span class="l">%sx %s</span>'
-                '<span class="r">$%.2f</span></div>'
-                % (escape(qty), escape(line.product_id.display_name), price)
+                f'<div class="item"><span class="l">{escape(qty)}x '
+                f'{escape(line.product_id.display_name)}</span>'
+                f'<span class="r">${price:.2f}</span></div>'
             )
+            modifiers = _line_modifiers(line)
+            if modifiers:
+                rows.append(f'<div class="note">{escape(", ".join(modifiers))}</div>')
             if line.customer_note:
-                rows.append('<div class="note">%s</div>' % escape(line.customer_note))
-        table = (
-            "Mesa %s" % order.table_id.table_number
-            if order.table_id
-            else "Barra"
-        )
+                rows.append(f'<div class="note">{escape(line.customer_note)}</div>')
+        table = _order_label(order)
         html = CUENTA % {
             "table": escape(table),
             "time": fields.Datetime.context_timestamp(order, fields.Datetime.now()).strftime("%d/%m %H:%M"),
             "order_name": escape(order.name or ""),
             "waiter": escape((order.user_id.name or "")[:20]),
             "items": "".join(rows),
-            "total": "%.2f" % total,
+            "total": f"{total:.2f}",
         }
         return request.make_response(
             html, headers=[("Content-Type", "text/html; charset=utf-8")]

@@ -810,6 +810,28 @@ body.lr-sidebar-expanded .lr-operator-text {
     font-weight: 600;
     flex: 0 0 auto;
 }
+.pos .lr-orderhead-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+.pos .lr-orderhead-send {
+    border: 1px solid var(--lr-accent);
+    border-radius: 8px;
+    background: var(--lr-accent);
+    color: #120a00;
+    font-family: "Geist", system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 12px;
+    min-height: 40px;
+    cursor: pointer;
+}
+.pos .lr-orderhead-send:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
 
 /* Estado vacío del panel de orden */
 .pos .product-screen .leftpane .unbook-table {
@@ -1382,4 +1404,141 @@ body.lr-sidebar-expanded .lr-operator-text {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         padding: 16px !important;
     }
+}
+
+/* ------------------------------------------------------------------ */
+/* Carta fase 3: foto, costo, barcode, categorías e impuestos          */
+/* ------------------------------------------------------------------ */
+.pos .lr-catalog-card-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--lr-line);
+    background: var(--lr-elevated);
+    flex: 0 0 auto;
+}
+.pos .lr-catalog-card-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.pos .lr-editor-head-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.pos .lr-editor-photo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--lr-line);
+}
+.pos .lr-editor-photo-preview {
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--lr-line);
+    background: var(--lr-elevated);
+    color: var(--lr-sand);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 600;
+    flex: 0 0 auto;
+}
+.pos .lr-editor-photo-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.pos .lr-editor-photo-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.pos .lr-editor-photo-info strong {
+    color: var(--lr-text);
+    font-size: 13px;
+    font-weight: 500;
+}
+.pos .lr-editor-photo-info small {
+    color: var(--lr-muted);
+    font-size: 11px;
+}
+.pos .lr-editor-file {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--lr-accent);
+    font-size: 12px;
+    cursor: pointer;
+}
+.pos .lr-editor-file input {
+    max-width: 170px;
+    color: var(--lr-muted);
+    font-size: 10px;
+}
+.pos .lr-editor-two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border-bottom: 1px solid var(--lr-line);
+}
+.pos .lr-editor-two .lr-editor-row {
+    border-bottom: 0;
+}
+.pos .lr-check-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.pos .lr-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--lr-line);
+    background: var(--lr-elevated);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: var(--lr-text);
+    font-size: 12px;
+    cursor: pointer;
+}
+.pos .lr-check input {
+    accent-color: var(--lr-accent);
+}
+.pos .lr-check:has(input:checked) {
+    border-color: var(--lr-accent);
+    background: rgba(229, 154, 36, 0.12);
+}
+.pos .lr-btn-danger {
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 84, 73, 0.45);
+    background: transparent;
+    color: #ff7369;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.pos .lr-btn-danger:hover {
+    background: rgba(255, 84, 73, 0.08);
+}
+.pos .lr-btn-danger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.pos .lr-step-btn:disabled,
+.pos .lr-avail-toggle:disabled,
+.pos .lr-editor-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }

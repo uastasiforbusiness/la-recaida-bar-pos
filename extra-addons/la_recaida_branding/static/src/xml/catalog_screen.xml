@@ -3,14 +3,13 @@
 
     <t t-name="la_recaida_branding.LrCatalogScreen" t-translation="off">
         <div class="lr-catalog-screen">
-            <!-- Área izquierda: filtros, pestañas de categoría y cuadrícula (64%) -->
             <section class="lr-catalog-main" aria-label="Productos de la carta">
                 <div class="lr-catalog-toolbar">
                     <div class="lr-catalog-search">
                         <i class="fa fa-search" aria-hidden="true"/>
                         <input type="search"
-                               placeholder="Buscar producto o precio..."
-                               aria-label="Buscar producto o precio"
+                               placeholder="Buscar producto, precio o código..."
+                               aria-label="Buscar producto"
                                t-att-value="this.state.query"
                                t-on-input="(ev) => this.onQueryInput(ev)"/>
                     </div>
@@ -18,32 +17,22 @@
                     <div class="lr-catalog-avail" role="group" aria-label="Disponibilidad">
                         <button type="button"
                                 t-att-class="{'lr-active': this.state.availFilter === 'all'}"
-                                t-on-click="() => this.setAvailFilter('all')">
-                            Todos
-                        </button>
+                                t-on-click="() => this.setAvailFilter('all')">Todos</button>
                         <button type="button"
                                 t-att-class="{'lr-active': this.state.availFilter === 'active'}"
-                                t-on-click="() => this.setAvailFilter('active')">
-                            Activos
-                        </button>
+                                t-on-click="() => this.setAvailFilter('active')">Activos</button>
                         <button type="button"
-                                t-att-class="{'lr-active': this.state.availFilter === 'inactive'}"
-                                t-on-click="() => this.setAvailFilter('inactive')">
-                            Agotados
-                        </button>
+                                t-att-class="{'lr-active': this.state.availFilter === 'out'}"
+                                t-on-click="() => this.setAvailFilter('out')">Agotados</button>
                     </div>
                 </div>
 
                 <div class="lr-catalog-tabs" role="tablist" aria-label="Categorías de carta">
-                    <button type="button" role="tab"
-                            class="lr-cat-tab"
+                    <button type="button" role="tab" class="lr-cat-tab"
                             t-att-class="{'lr-active': this.state.activeCategoryId === 0}"
-                            t-on-click="() => this.setCategory(0)">
-                        Todo
-                    </button>
+                            t-on-click="() => this.setCategory(0)">Todo</button>
                     <button t-foreach="this.state.categories" t-as="cat" t-key="cat.id"
-                            type="button" role="tab"
-                            class="lr-cat-tab"
+                            type="button" role="tab" class="lr-cat-tab"
                             t-att-class="{'lr-active': this.state.activeCategoryId === cat.id}"
                             t-on-click="() => this.setCategory(cat.id)"
                             t-out="cat.name"/>
@@ -64,6 +53,9 @@
                                 'lr-agotado': !prod.available_in_pos
                             }"
                             t-on-click="() => this.selectProduct(prod)">
+                        <span class="lr-catalog-card-thumb" t-if="prod.image">
+                            <img t-att-src="prod.image" alt=""/>
+                        </span>
                         <span class="lr-catalog-card-name" t-out="prod.name"/>
                         <div class="lr-catalog-card-meta">
                             <span class="lr-catalog-card-price" t-out="this.formatPrice(prod.list_price)"/>
@@ -75,23 +67,42 @@
                 </div>
             </section>
 
-            <!-- Panel derecho: editor rápido de producto y precios (36%) -->
             <aside class="lr-catalog-editor" aria-label="Editor de producto">
                 <div class="lr-editor-head">
                     <div class="lr-editor-head-text">
                         <h2 t-out="this.state.isNew ? 'Nuevo Producto' : (this.state.draft.name || 'Selecciona un producto')"/>
-                        <p t-out="this.state.isNew ? 'Alta rápida en el catálogo POS' : this.getCategoryName({ pos_categ_ids: this.state.draft.categoryId ? [this.state.draft.categoryId] : [] })"/>
+                        <p t-out="this.state.isNew ? 'Alta rápida en el catálogo POS' : (this.state.canEdit ? 'Editar producto y precios' : 'Solo lectura')"/>
                     </div>
-                    <span class="lr-editor-pill"
-                          t-att-class="this.state.draft.available_in_pos ? 'lr-pill-active' : 'lr-pill-out'"
-                          t-out="this.state.draft.available_in_pos ? 'Activo' : 'Agotado'"/>
+                    <div class="lr-editor-head-badges">
+                        <span class="lr-editor-pill" t-if="!this.state.canEdit">Solo lectura</span>
+                        <span class="lr-editor-pill"
+                              t-att-class="this.state.draft.available_in_pos ? 'lr-pill-active' : 'lr-pill-out'"
+                              t-out="this.state.draft.available_in_pos ? 'Activo' : 'Agotado'"/>
+                    </div>
                 </div>
 
                 <div class="lr-editor-body">
+                    <div class="lr-editor-photo">
+                        <span class="lr-editor-photo-preview">
+                            <img t-if="this.state.draft.image" t-att-src="this.state.draft.image" alt=""/>
+                            <span t-else="" t-out="this.initial(this.state.draft.name)"/>
+                        </span>
+                        <div class="lr-editor-photo-info">
+                            <strong>Foto del producto</strong>
+                            <label class="lr-editor-file" t-if="this.state.canEdit">
+                                <span>Seleccionar imagen</span>
+                                <input type="file" accept="image/*"
+                                       t-on-change="(ev) => this.onImage(ev)"/>
+                            </label>
+                            <small>JPG/PNG/WebP, máximo 2 MB.</small>
+                        </div>
+                    </div>
+
                     <div class="lr-editor-row lr-editor-row-col">
                         <label for="lr-edit-name">Nombre del producto</label>
                         <input id="lr-edit-name" type="text" class="lr-editor-input"
                                placeholder="Ej. Cantarito 1L"
+                               t-att-disabled="!this.state.canEdit"
                                t-att-value="this.state.draft.name"
                                t-on-input="(ev) => this.onNameInput(ev)"/>
                     </div>
@@ -101,50 +112,84 @@
                         <div class="lr-price-stepper">
                             <button type="button" class="lr-step-btn"
                                     aria-label="Reducir precio 5 pesos"
-                                    t-on-click="() => this.adjustPrice(-5)">
-                                −
-                            </button>
+                                    t-att-disabled="!this.state.canEdit"
+                                    t-on-click="() => this.adjustPrice(-5)">−</button>
                             <div class="lr-price-input-wrap">
                                 <span>$</span>
                                 <input type="number" min="0" step="1"
                                        aria-label="Precio de venta"
+                                       t-att-disabled="!this.state.canEdit"
                                        t-att-value="this.state.draft.list_price"
                                        t-on-input="(ev) => this.onPriceInput(ev)"/>
                             </div>
                             <button type="button" class="lr-step-btn"
                                     aria-label="Aumentar precio 5 pesos"
-                                    t-on-click="() => this.adjustPrice(5)">
-                                +
-                            </button>
+                                    t-att-disabled="!this.state.canEdit"
+                                    t-on-click="() => this.adjustPrice(5)">+</button>
                         </div>
                     </div>
 
-                    <div class="lr-editor-row">
-                        <label for="lr-edit-cat">Categoría POS</label>
-                        <select id="lr-edit-cat" class="lr-editor-select"
-                                t-on-change="(ev) => this.onCategoryChange(ev)">
-                            <option value="0" t-att-selected="this.state.draft.categoryId === 0">Sin categoría</option>
-                            <option t-foreach="this.state.categories" t-as="cat" t-key="cat.id"
-                                    t-att-value="cat.id"
-                                    t-att-selected="this.state.draft.categoryId === cat.id"
-                                    t-out="cat.name"/>
-                        </select>
+                    <div class="lr-editor-two">
+                        <div class="lr-editor-row lr-editor-row-col">
+                            <label for="lr-edit-cost">Costo</label>
+                            <input id="lr-edit-cost" type="number" min="0" step="0.01"
+                                   class="lr-editor-input"
+                                   t-att-disabled="!this.state.canEdit"
+                                   t-att-value="this.state.draft.standard_price"
+                                   t-on-input="(ev) => this.onCostInput(ev)"/>
+                        </div>
+                        <div class="lr-editor-row lr-editor-row-col">
+                            <label for="lr-edit-barcode">Código de barras</label>
+                            <input id="lr-edit-barcode" type="text" class="lr-editor-input"
+                                   placeholder="Opcional"
+                                   t-att-disabled="!this.state.canEdit"
+                                   t-att-value="this.state.draft.barcode"
+                                   t-on-input="(ev) => this.onBarcodeInput(ev)"/>
+                        </div>
+                    </div>
+
+                    <div class="lr-editor-row lr-editor-row-col">
+                        <span>Categorías POS</span>
+                        <div class="lr-check-list">
+                            <label t-foreach="this.state.categories" t-as="cat" t-key="cat.id" class="lr-check">
+                                <input type="checkbox"
+                                       t-att-disabled="!this.state.canEdit"
+                                       t-att-checked="this.hasCategory(cat.id)"
+                                       t-on-change="() => this.toggleCategory(cat.id)"/>
+                                <span t-out="cat.name"/>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="lr-editor-row lr-editor-row-col">
+                        <span>Impuestos</span>
+                        <div class="lr-check-list">
+                            <label t-foreach="this.state.taxes" t-as="tax" t-key="tax.id" class="lr-check">
+                                <input type="checkbox"
+                                       t-att-disabled="!this.state.canEdit"
+                                       t-att-checked="this.hasTax(tax.id)"
+                                       t-on-change="() => this.toggleTax(tax.id)"/>
+                                <span><t t-out="tax.name"/> · <t t-out="tax.amount"/>%</span>
+                            </label>
+                        </div>
                     </div>
 
                     <div class="lr-editor-row">
                         <span>Disponibilidad en carta</span>
                         <button type="button" class="lr-avail-toggle"
+                                t-att-disabled="!this.state.canEdit"
                                 t-on-click="() => this.toggleDraftAvailability()"
                                 t-out="this.state.draft.available_in_pos ? 'Marcar agotado' : 'Reactivar producto'"/>
                     </div>
                 </div>
 
-                <div class="lr-editor-actions">
+                <div class="lr-editor-actions" t-if="this.state.canEdit">
                     <button type="button" class="lr-btn-secondary"
                             t-att-disabled="this.state.saving"
-                            t-on-click="() => this.startNewProduct()">
-                        Nuevo Producto
-                    </button>
+                            t-on-click="() => this.startNewProduct()">Nuevo Producto</button>
+                    <button type="button" class="lr-btn-danger"
+                            t-if="this.state.draft.id"
+                            t-on-click="() => this.archiveProduct()">Archivar</button>
                     <button type="button" class="lr-btn-primary"
                             t-att-disabled="this.state.saving"
                             t-on-click="() => this.saveDraft()"

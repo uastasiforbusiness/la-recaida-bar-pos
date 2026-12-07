@@ -1,0 +1,874 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="la_recaida_pos_admin.LrAdminScreen" t-translation="off">
+        <div class="lr-admin-screen">
+            <header class="lr-admin-head">
+                <button type="button" class="lr-admin-back" t-on-click="() => this.back()"
+                        title="Volver al POS" aria-label="Volver al POS">
+                    ←
+                </button>
+                <div class="lr-admin-title">
+                    <h1>Consola La Recaída</h1>
+                    <p t-if="this.state.data" t-out="this.state.data.config.name"/>
+                    <p t-else="">Administración del punto de venta</p>
+                </div>
+                <button type="button" class="lr-admin-refresh"
+                        t-att-disabled="this.state.loading"
+                        t-on-click="() => this.refresh()">
+                    Actualizar
+                </button>
+            </header>
+
+            <nav class="lr-admin-tabs" aria-label="Secciones de administración">
+                <button t-foreach="this.tabs" t-as="tab" t-key="tab.key"
+                        type="button"
+                        class="lr-admin-tab"
+                        t-att-class="{'lr-active': this.state.tab === tab.key}"
+                        t-on-click="() => this.setTab(tab.key)"
+                        t-out="tab.label"/>
+            </nav>
+
+            <main class="lr-admin-main">
+                <div class="lr-admin-message" t-if="this.state.loading">
+                    Cargando información del POS...
+                </div>
+
+                <div class="lr-admin-message lr-admin-denied" t-elif="!this.state.canAccess">
+                    No tienes permisos para abrir la consola de encargado.
+                </div>
+
+                <div class="lr-admin-message lr-admin-error" t-elif="this.state.error"
+                     t-out="this.state.error"/>
+
+                <t t-elif="this.state.data">
+
+                    <!-- ============================== RESUMEN ============================== -->
+                    <section t-if="this.state.tab === 'resumen'" class="lr-admin-section">
+                        <div class="lr-admin-kpis">
+                            <article class="lr-admin-kpi">
+                                <span>Ventas de hoy</span>
+                                <strong t-out="this.formatMoney(this.state.data.today.sales)"/>
+                                <small t-out="this.state.data.today.orders + ' órdenes'"/>
+                            </article>
+                            <article class="lr-admin-kpi">
+                                <span>Ticket promedio</span>
+                                <strong t-out="this.formatMoney(this.state.data.today.average_ticket)"/>
+                                <small>Órdenes pagadas</small>
+                            </article>
+                            <article class="lr-admin-kpi">
+                                <span>Turno</span>
+                                <strong t-out="this.sessionLabel(this.state.data.session.state)"/>
+                                <small t-out="this.state.data.session.orders + ' órdenes en caja'"/>
+                            </article>
+                            <article class="lr-admin-kpi">
+                                <span>Comandas activas</span>
+                                <strong t-out="this.state.data.counts.pending_kds"/>
+                                <small>Barra y cocina</small>
+                            </article>
+                        </div>
+
+                        <div class="lr-admin-grid">
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head">
+                                    <h2>Estado del turno</h2>
+                                    <span class="lr-admin-pill" t-out="this.sessionLabel(this.state.data.session.state)"/>
+                                </div>
+                                <dl class="lr-admin-rows">
+                                    <div><dt>Sesión</dt><dd t-out="this.state.data.session.name || 'Sin sesión abierta'"/></div>
+                                    <div><dt>Inicio</dt><dd t-out="this.formatDate(this.state.data.session.start_at)"/></div>
+                                    <div><dt>Pagos del turno</dt><dd t-out="this.formatMoney(this.state.data.session.total_payments)"/></div>
+                                    <div><dt>Efectivo en caja</dt><dd t-out="this.formatMoney(this.state.data.session.cash_balance)"/></div>
+                                </dl>
+                            </article>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head">
+                                    <h2>Accesos rápidos</h2>
+                                </div>
+                                <div class="lr-admin-actions">
+                                    <button type="button" class="lr-admin-action" t-on-click="() => this.openCarta()">
+                                        <strong>Carta</strong>
+                                        <span t-out="this.state.data.counts.products + ' productos activos'"/>
+                                    </button>
+                                    <button type="button" class="lr-admin-action" t-on-click="() => this.openKds('bar')">
+                                        <strong>KDS Barra</strong>
+                                        <span>Pantalla de comandas</span>
+                                    </button>
+                                    <button type="button" class="lr-admin-action" t-on-click="() => this.openKds('kitchen')">
+                                        <strong>KDS Cocina</strong>
+                                        <span>Pantalla de comandas</span>
+                                    </button>
+                                    <button type="button" class="lr-admin-action" t-on-click="() => this.openInventory()">
+                                        <strong>Inventario</strong>
+                                        <span>Existencias actuales</span>
+                                    </button>
+                                </div>
+                            </article>
+                        </div>
+
+                        <div class="lr-admin-mini-grid">
+                            <article class="lr-admin-mini"><span>Mesas</span><strong t-out="this.state.data.counts.tables"/></article>
+                            <article class="lr-admin-mini"><span>Productos</span><strong t-out="this.state.data.counts.products"/></article>
+                            <article class="lr-admin-mini"><span>Categorías</span><strong t-out="this.state.data.counts.categories"/></article>
+                            <article class="lr-admin-mini"><span>Empleados</span><strong t-out="this.state.data.counts.employees"/></article>
+                            <article class="lr-admin-mini"><span>Impresoras</span><strong t-out="this.state.data.counts.printers"/></article>
+                        </div>
+                    </section>
+
+                    <!-- ============================== SALÓN ============================== -->
+                    <section t-elif="this.state.tab === 'salon'" class="lr-admin-section">
+                        <div class="lr-admin-section-head">
+                            <div>
+                                <h2>Salón y mesas</h2>
+                                <p>Distribución configurada para este punto de venta.</p>
+                            </div>
+                        </div>
+                        <div class="lr-admin-grid" t-if="this.state.data.floors.length">
+                            <article class="lr-admin-card" t-foreach="this.state.data.floors" t-as="floor" t-key="floor.id">
+                                <div class="lr-admin-card-head">
+                                    <h2 t-out="floor.name"/>
+                                    <span class="lr-admin-pill" t-out="floor.tables.length + ' mesas'"/>
+                                </div>
+                                <div class="lr-admin-chips">
+                                    <span t-foreach="floor.tables" t-as="table" t-key="table.id" class="lr-admin-chip">
+                                        Mesa <t t-out="table.number"/>
+                                        <small><t t-out="table.seats"/>p</small>
+                                    </span>
+                                </div>
+                            </article>
+                        </div>
+                        <div class="lr-admin-message" t-else="">
+                            No hay salones activos asignados a este POS.
+                        </div>
+                    </section>
+
+                    <!-- ============================== CARTA ============================== -->
+                    <section t-elif="this.state.tab === 'carta'" class="lr-admin-section">
+                        <div class="lr-admin-section-head">
+                            <div>
+                                <h2>Carta y estaciones</h2>
+                                <p>Productos activos y destino de comanda por categoría.</p>
+                            </div>
+                            <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.openCarta()">
+                                Abrir Carta
+                            </button>
+                        </div>
+                        <div class="lr-admin-mini-grid">
+                            <article class="lr-admin-mini"><span>Productos activos</span><strong t-out="this.state.data.counts.products"/></article>
+                            <article class="lr-admin-mini"><span>Categorías</span><strong t-out="this.state.data.counts.categories"/></article>
+                            <article class="lr-admin-mini"><span>Con comanda</span><strong t-out="this.kdsCategoryCount()"/></article>
+                        </div>
+                        <article class="lr-admin-card">
+                            <table class="lr-admin-table">
+                                <thead>
+                                    <tr><th>Categoría</th><th>Orden</th><th>Estación KDS</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.categories" t-as="category" t-key="category.id">
+                                        <td t-out="category.name"/>
+                                        <td t-out="category.sequence"/>
+                                        <td>
+                                            <select t-if="this.state.canManage"
+                                                    class="lr-admin-select"
+                                                    t-att-disabled="this.state.categorySaving === category.id"
+                                                    t-on-change="(ev) => this.setCategoryStation(category, ev)">
+                                                <option value="bar" t-att-selected="category.kds_station === 'bar'">Barra</option>
+                                                <option value="kitchen" t-att-selected="category.kds_station === 'kitchen'">Cocina</option>
+                                                <option value="none" t-att-selected="category.kds_station === 'none'">Sin comanda</option>
+                                            </select>
+                                            <span t-else="" class="lr-admin-pill" t-out="this.stationLabel(category.kds_station)"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </article>
+                    </section>
+
+                    <!-- ============================== IMPRESIÓN ============================== -->
+                    <section t-elif="this.state.tab === 'impresion'" class="lr-admin-section">
+                        <div class="lr-admin-section-head">
+                            <div>
+                                <h2>Impresión y KDS</h2>
+                                <p>Impresoras Ethernet ESC/POS y su estación.</p>
+                            </div>
+                            <div class="lr-admin-actions-inline" t-if="this.state.canManage">
+                                <button type="button" class="lr-admin-btn-small" t-on-click="() => this.openKds('bar')">Abrir KDS Barra</button>
+                                <button type="button" class="lr-admin-btn-small" t-on-click="() => this.openKds('kitchen')">Abrir KDS Cocina</button>
+                                <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.openPrinterNew()">Nueva impresora</button>
+                            </div>
+                        </div>
+                        <article class="lr-admin-card" t-if="this.state.data.printers.length">
+                            <table class="lr-admin-table">
+                                <thead>
+                                    <tr><th>Impresora</th><th>Estación</th><th>Dirección</th><th>Auto</th><th>Estado</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.printers" t-as="printer" t-key="printer.id">
+                                        <td t-out="printer.name"/>
+                                        <td t-out="this.stationLabel(printer.station)"/>
+                                        <td t-out="printer.ip + ':' + printer.port"/>
+                                        <td t-out="this.boolLabel(printer.auto_print)"/>
+                                        <td>
+                                            <span class="lr-admin-pill" t-att-class="{'lr-admin-pill-off': !printer.active}"
+                                                  t-out="printer.active ? 'Activa' : 'Inactiva'"/>
+                                        </td>
+                                        <td class="lr-admin-cell-action lr-admin-row-actions">
+                                            <button type="button" class="lr-admin-btn-small"
+                                                    t-if="this.state.canManage"
+                                                    t-on-click="() => this.testPrinter(printer.id)">
+                                                Probar
+                                            </button>
+                                            <button type="button" class="lr-admin-btn-small"
+                                                    t-if="this.state.canManage"
+                                                    t-on-click="() => this.openPrinterEdit(printer)">
+                                                Editar
+                                            </button>
+                                            <button type="button" class="lr-admin-btn-small lr-admin-btn-small-danger"
+                                                    t-if="this.state.canManage"
+                                                    t-on-click="() => this.deletePrinter(printer)">
+                                                Eliminar
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </article>
+                        <div class="lr-admin-message" t-else="">
+                            No hay impresoras configuradas.
+                        </div>
+                    </section>
+
+                    <!-- ============================== COBROS ============================== -->
+                    <section t-elif="this.state.tab === 'cobros'" class="lr-admin-section">
+                        <div class="lr-admin-section-head">
+                            <div>
+                                <h2>Cobros y facturación</h2>
+                                <p>Métodos de pago y diarios contables del POS.</p>
+                            </div>
+                        </div>
+                        <div class="lr-admin-grid">
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>Métodos de pago</h2></div>
+                                <div class="lr-admin-chips">
+                                    <span t-foreach="this.state.data.config.payment_methods" t-as="method" t-key="method.id"
+                                          class="lr-admin-chip" t-out="method.name"/>
+                                </div>
+                            </article>
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>Diarios</h2></div>
+                                <dl class="lr-admin-rows">
+                                    <div><dt>Ventas</dt><dd t-out="this.state.data.config.journal || '—'"/></div>
+                                    <div><dt>Cierre</dt><dd t-out="this.state.data.config.closing_journal || '—'"/></div>
+                                    <div><dt>Impuestos</dt><dd t-out="this.state.data.config.iface_tax_included === 'total' ? 'Incluidos en el precio' : 'No incluidos'"/></div>
+                                </dl>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- ============================== PERSONAL ============================== -->
+                    <section t-elif="this.state.tab === 'personal'" class="lr-admin-section">
+                        <div class="lr-admin-section-head">
+                            <div>
+                                <h2>Personal</h2>
+                                <p>Empleados activos de la compañía.</p>
+                            </div>
+                            <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.openStaff()">
+                                Abrir Personal
+                            </button>
+                        </div>
+                        <article class="lr-admin-card" t-if="this.state.data.employees.length">
+                            <table class="lr-admin-table">
+                                <thead>
+                                    <tr><th>Empleado</th><th>Puesto</th><th>Teléfono</th><th>Estado</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.employees" t-as="employee" t-key="employee.id">
+                                        <td t-out="employee.name"/>
+                                        <td t-out="employee.job_id ? employee.job_id[1] : '—'"/>
+                                        <td t-out="employee.work_phone || '—'"/>
+                                        <td><span class="lr-admin-pill" t-out="employee.active ? 'Activo' : 'Inactivo'"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </article>
+                        <div class="lr-admin-message" t-else="">
+                            No hay empleados activos.
+                        </div>
+                    </section>
+
+                    <!-- ============================== REPORTES ============================== -->
+                    <section t-elif="this.state.tab === 'reportes'" class="lr-admin-section">
+                        <div class="lr-admin-section-head">
+                            <div>
+                                <h2>Reportes de ventas</h2>
+                                <p>Ventas pagadas, formas de pago, productos y turnos.</p>
+                            </div>
+                            <div class="lr-admin-periods" role="group" aria-label="Periodo del reporte">
+                                <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'today'}"
+                                        t-on-click="() => this.setReportsPeriod('today')">Hoy</button>
+                                <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'week'}"
+                                        t-on-click="() => this.setReportsPeriod('week')">7 días</button>
+                                <button type="button" t-att-class="{'lr-active': this.state.reportsPeriod === 'month'}"
+                                        t-on-click="() => this.setReportsPeriod('month')">Mes</button>
+                            </div>
+                        </div>
+
+                        <div class="lr-admin-message" t-if="this.state.reportsLoading">Cargando reportes...</div>
+                        <div class="lr-admin-message lr-admin-error" t-elif="this.state.reportsError"
+                             t-out="this.state.reportsError"/>
+
+                        <t t-elif="this.state.reports">
+                            <div class="lr-admin-kpis">
+                                <article class="lr-admin-kpi">
+                                    <span>Total vendido</span>
+                                    <strong t-out="this.formatMoney(this.state.reports.totals.sales)"/>
+                                    <small t-out="this.state.reports.totals.orders + ' órdenes'"/>
+                                </article>
+                                <article class="lr-admin-kpi">
+                                    <span>Ticket promedio</span>
+                                    <strong t-out="this.formatMoney(this.state.reports.totals.average_ticket)"/>
+                                    <small>Por orden pagada</small>
+                                </article>
+                                <article class="lr-admin-kpi">
+                                    <span>Impuestos</span>
+                                    <strong t-out="this.formatMoney(this.state.reports.totals.taxes)"/>
+                                    <small>IVA incluido</small>
+                                </article>
+                                <article class="lr-admin-kpi">
+                                    <span>Turnos recientes</span>
+                                    <strong t-out="this.state.reports.sessions.length"/>
+                                    <small>Últimos 10</small>
+                                </article>
+                            </div>
+
+                            <div class="lr-admin-grid">
+                                <article class="lr-admin-card">
+                                    <div class="lr-admin-card-head"><h2>Por forma de pago</h2></div>
+                                    <table class="lr-admin-table" t-if="this.state.reports.payments.length">
+                                        <thead><tr><th>Método</th><th>Tipo</th><th>Monto</th></tr></thead>
+                                        <tbody>
+                                            <tr t-foreach="this.state.reports.payments" t-as="payment" t-key="payment.id">
+                                                <td t-out="payment.name"/>
+                                                <td t-out="payment.type"/>
+                                                <td t-out="this.formatMoney(payment.amount)"/>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <div class="lr-admin-message" t-else="">Sin pagos en el periodo.</div>
+                                </article>
+
+                                <article class="lr-admin-card">
+                                    <div class="lr-admin-card-head"><h2>Por empleado</h2></div>
+                                    <table class="lr-admin-table" t-if="this.state.reports.employees.length">
+                                        <thead><tr><th>Empleado</th><th>Órdenes</th><th>Monto</th></tr></thead>
+                                        <tbody>
+                                            <tr t-foreach="this.state.reports.employees" t-as="employee" t-key="employee.id">
+                                                <td t-out="employee.name"/>
+                                                <td t-out="employee.orders"/>
+                                                <td t-out="this.formatMoney(employee.amount)"/>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <div class="lr-admin-message" t-else="">Sin ventas por empleado.</div>
+                                </article>
+                            </div>
+
+                            <div class="lr-admin-grid">
+                                <article class="lr-admin-card">
+                                    <div class="lr-admin-card-head"><h2>Productos más vendidos</h2></div>
+                                    <table class="lr-admin-table" t-if="this.state.reports.products.length">
+                                        <thead><tr><th>Producto</th><th>Cantidad</th><th>Monto</th></tr></thead>
+                                        <tbody>
+                                            <tr t-foreach="this.state.reports.products" t-as="product" t-key="product.id">
+                                                <td t-out="product.name"/>
+                                                <td t-out="product.qty"/>
+                                                <td t-out="this.formatMoney(product.amount)"/>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <div class="lr-admin-message" t-else="">Sin productos vendidos.</div>
+                                </article>
+
+                                <article class="lr-admin-card">
+                                    <div class="lr-admin-card-head"><h2>Ventas por hora</h2></div>
+                                    <table class="lr-admin-table" t-if="this.state.reports.hourly.length">
+                                        <thead><tr><th>Hora</th><th>Órdenes</th><th>Monto</th></tr></thead>
+                                        <tbody>
+                                            <tr t-foreach="this.state.reports.hourly" t-as="hour" t-key="hour.hour">
+                                                <td t-out="hour.hour + ':00'"/>
+                                                <td t-out="hour.orders"/>
+                                                <td t-out="this.formatMoney(hour.amount)"/>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <div class="lr-admin-message" t-else="">Sin ventas en el periodo.</div>
+                                </article>
+                            </div>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>Turnos y corte Z</h2></div>
+                                <table class="lr-admin-table" t-if="this.state.reports.sessions.length">
+                                    <thead>
+                                        <tr><th>Turno</th><th>Estado</th><th>Inicio</th><th>Órdenes</th><th>Pagos</th><th>Diferencia</th><th></th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="this.state.reports.sessions" t-as="session" t-key="session.id">
+                                            <td t-out="session.name"/>
+                                            <td><span class="lr-admin-pill" t-out="this.sessionLabel(session.state)"/></td>
+                                            <td t-out="this.formatDate(session.start_at)"/>
+                                            <td t-out="session.orders"/>
+                                            <td t-out="this.formatMoney(session.total_payments)"/>
+                                            <td t-out="this.formatMoney(session.difference)"/>
+                                            <td class="lr-admin-cell-action">
+                                                <button type="button" class="lr-admin-btn-small"
+                                                        t-on-click="() => this.printZ(session)">Imprimir Z</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="lr-admin-message" t-else="">Sin turnos registrados.</div>
+                            </article>
+                        </t>
+                    </section>
+
+                    <!-- ============================== AJUSTES ============================== -->
+                    <section t-elif="this.state.tab === 'ajustes'" class="lr-admin-section">
+                        <div class="lr-admin-section-head">
+                            <div>
+                                <h2>Configuración La Recaída</h2>
+                                <p>Ocho secciones del POS, sin salir a Odoo.</p>
+                            </div>
+                            <div class="lr-admin-actions-inline" t-if="this.state.config and this.state.config.can_edit">
+                                <button type="button" class="lr-admin-btn-small" t-on-click="() => this.exportConfig()">Exportar JSON</button>
+                                <label class="lr-admin-btn-small lr-admin-file-btn">
+                                    Importar JSON
+                                    <input type="file" accept="application/json,.json"
+                                           t-on-change="(ev) => this.importConfig(ev)"/>
+                                </label>
+                                <button type="button" class="lr-admin-btn-primary"
+                                        t-att-disabled="this.state.configSaving"
+                                        t-on-click="() => this.saveConfig()"
+                                        t-out="this.state.configSaving ? 'Guardando...' : 'Guardar configuración'"/>
+                            </div>
+                        </div>
+
+                        <div class="lr-admin-message" t-if="this.state.configLoading">Cargando configuración...</div>
+                        <div class="lr-admin-message lr-admin-error" t-elif="this.state.configError"
+                             t-out="this.state.configError"/>
+
+                        <div class="lr-admin-grid" t-elif="this.state.config">
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>1. General y terminal</h2></div>
+                                <label class="lr-admin-field">
+                                    <span>Modo de cierre</span>
+                                    <select t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigField('session_closing_mode', ev.target.value)">
+                                        <option t-foreach="this.state.config.selections.session_closing_mode" t-as="option" t-key="option.value"
+                                                t-att-value="option.value"
+                                                t-att-selected="this.state.config.values.session_closing_mode === option.value"
+                                                t-out="option.label"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Hora de cierre diario</span>
+                                    <input type="number" min="0" max="24" step="0.5"
+                                           t-att-disabled="!this.state.config.can_edit"
+                                           t-att-value="this.state.config.values.session_closing_daily_hour"
+                                           t-on-input="(ev) => this.setConfigField('session_closing_daily_hour', ev.target.value)"/>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Impuestos en precios</span>
+                                    <select t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigField('iface_tax_included', ev.target.value)">
+                                        <option t-foreach="this.state.config.selections.iface_tax_included" t-as="option" t-key="option.value"
+                                                t-att-value="option.value"
+                                                t-att-selected="this.state.config.values.iface_tax_included === option.value"
+                                                t-out="option.label"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.limit_categories"
+                                           t-on-change="(ev) => this.setConfigField('limit_categories', ev.target.checked)"/>
+                                    <span>Restringir categorías</span>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.restrict_price_control"
+                                           t-on-change="(ev) => this.setConfigField('restrict_price_control', ev.target.checked)"/>
+                                    <span>Restringir cambio de precios</span>
+                                </label>
+                            </article>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>2. Salón y mesas</h2></div>
+                                <label class="lr-admin-field">
+                                    <span>Vista de mesas</span>
+                                    <select t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigField('lr_floor_view', ev.target.value)">
+                                        <option t-foreach="this.state.config.selections.lr_floor_view" t-as="option" t-key="option.value"
+                                                t-att-value="option.value"
+                                                t-att-selected="this.state.config.values.lr_floor_view === option.value"
+                                                t-out="option.label"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Salones asignados</span>
+                                    <select multiple="multiple" size="4" t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigMulti('floor_ids', ev)">
+                                        <option t-foreach="this.state.config.options.floors" t-as="floor" t-key="floor.id"
+                                                t-att-value="floor.id"
+                                                t-att-selected="this.configSelected('floor_ids', floor.id)"
+                                                t-out="floor.name"/>
+                                    </select>
+                                </label>
+                            </article>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>3. Carta y precios</h2></div>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.use_pricelist"
+                                           t-on-change="(ev) => this.setConfigField('use_pricelist', ev.target.checked)"/>
+                                    <span>Usar lista de precios</span>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Lista de precios</span>
+                                    <select t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigField('pricelist_id', this.toInt(ev.target.value, 0))">
+                                        <option value="0" t-att-selected="!this.state.config.values.pricelist_id">Sin lista</option>
+                                        <option t-foreach="this.state.config.options.pricelists" t-as="pricelist" t-key="pricelist.id"
+                                                t-att-value="pricelist.id"
+                                                t-att-selected="this.state.config.values.pricelist_id === pricelist.id"
+                                                t-out="pricelist.name"/>
+                                    </select>
+                                </label>
+                                <button type="button" class="lr-admin-btn-small" t-on-click="() => this.openCarta()">Abrir Carta</button>
+                            </article>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>4. Comandas e impresión</h2></div>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.iface_print_auto"
+                                           t-on-change="(ev) => this.setConfigField('iface_print_auto', ev.target.checked)"/>
+                                    <span>Impresión automática del ticket</span>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Encabezado del ticket</span>
+                                    <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
+                                              t-att-value="this.state.config.values.receipt_header"
+                                              t-on-input="(ev) => this.setConfigField('receipt_header', ev.target.value)"></textarea>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Pie del ticket</span>
+                                    <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
+                                              t-att-value="this.state.config.values.receipt_footer"
+                                              t-on-input="(ev) => this.setConfigField('receipt_footer', ev.target.value)"></textarea>
+                                </label>
+                                <button type="button" class="lr-admin-btn-small" t-on-click="() => this.openTools('impresion')">Abrir Impresión</button>
+                            </article>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>5. Cobros y propinas</h2></div>
+                                <label class="lr-admin-field">
+                                    <span>Métodos de pago</span>
+                                    <select multiple="multiple" size="4" t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigMulti('payment_method_ids', ev)">
+                                        <option t-foreach="this.state.config.options.payment_methods" t-as="method" t-key="method.id"
+                                                t-att-value="method.id"
+                                                t-att-selected="this.configSelected('payment_method_ids', method.id)"
+                                                t-out="method.name"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Diario de ventas</span>
+                                    <select t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigField('journal_id', this.toInt(ev.target.value, 0))">
+                                        <option value="0" t-att-selected="!this.state.config.values.journal_id">Sin diario</option>
+                                        <option t-foreach="this.state.config.options.journals" t-as="journal" t-key="journal.id"
+                                                t-att-value="journal.id"
+                                                t-att-selected="this.state.config.values.journal_id === journal.id"
+                                                t-out="journal.code + ' · ' + journal.name"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Diario de cierre</span>
+                                    <select t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigField('closing_journal_id', this.toInt(ev.target.value, 0))">
+                                        <option value="0" t-att-selected="!this.state.config.values.closing_journal_id">Sin diario</option>
+                                        <option t-foreach="this.state.config.options.journals" t-as="journal" t-key="journal.id"
+                                                t-att-value="journal.id"
+                                                t-att-selected="this.state.config.values.closing_journal_id === journal.id"
+                                                t-out="journal.code + ' · ' + journal.name"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.iface_tipproduct"
+                                           t-on-change="(ev) => this.setConfigField('iface_tipproduct', ev.target.checked)"/>
+                                    <span>Producto de propina</span>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Producto de propina</span>
+                                    <select t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigField('tip_product_id', this.toInt(ev.target.value, 0))">
+                                        <option value="0" t-att-selected="!this.state.config.values.tip_product_id">Sin producto</option>
+                                        <option t-foreach="this.state.config.options.tip_products" t-as="product" t-key="product.id"
+                                                t-att-value="product.id"
+                                                t-att-selected="this.state.config.values.tip_product_id === product.id"
+                                                t-out="product.name"/>
+                                    </select>
+                                </label>
+                            </article>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>6. Usuarios y turnos</h2></div>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.module_pos_hr"
+                                           t-on-change="(ev) => this.setConfigField('module_pos_hr', ev.target.checked)"/>
+                                    <span>Exigir empleado/PIN al abrir caja</span>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Encargados</span>
+                                    <select multiple="multiple" size="3" t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigMulti('manager_employee_ids', ev)">
+                                        <option t-foreach="this.state.config.options.employees" t-as="employee" t-key="employee.id"
+                                                t-att-value="employee.id"
+                                                t-att-selected="this.configSelected('manager_employee_ids', employee.id)"
+                                                t-out="employee.name"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Cajeros</span>
+                                    <select multiple="multiple" size="3" t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigMulti('cashier_employee_ids', ev)">
+                                        <option t-foreach="this.state.config.options.employees" t-as="employee" t-key="employee.id"
+                                                t-att-value="employee.id"
+                                                t-att-selected="this.configSelected('cashier_employee_ids', employee.id)"
+                                                t-out="employee.name"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Supervisados</span>
+                                    <select multiple="multiple" size="3" t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigMulti('supervised_employee_ids', ev)">
+                                        <option t-foreach="this.state.config.options.employees" t-as="employee" t-key="employee.id"
+                                                t-att-value="employee.id"
+                                                t-att-selected="this.configSelected('supervised_employee_ids', employee.id)"
+                                                t-out="employee.name"/>
+                                    </select>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Restringidos</span>
+                                    <select multiple="multiple" size="3" t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigMulti('restrictive_employee_ids', ev)">
+                                        <option t-foreach="this.state.config.options.employees" t-as="employee" t-key="employee.id"
+                                                t-att-value="employee.id"
+                                                t-att-selected="this.configSelected('restrictive_employee_ids', employee.id)"
+                                                t-out="employee.name"/>
+                                    </select>
+                                </label>
+                            </article>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>7. Apariencia</h2></div>
+                                <label class="lr-admin-field">
+                                    <span>Tema del POS</span>
+                                    <select t-att-disabled="!this.state.config.can_edit"
+                                            t-on-change="(ev) => this.setConfigField('lr_theme', ev.target.value)">
+                                        <option t-foreach="this.state.config.selections.lr_theme" t-as="option" t-key="option.value"
+                                                t-att-value="option.value"
+                                                t-att-selected="this.state.config.values.lr_theme === option.value"
+                                                t-out="option.label"/>
+                                    </select>
+                                </label>
+                                <p class="lr-admin-hint">La vista de mesas se configura en “Salón”.</p>
+                            </article>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head"><h2>8. Operación y checklist</h2></div>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.checklist.printers"
+                                           t-on-change="() => this.toggleChecklist('printers')"/>
+                                    <span>Impresoras probadas</span>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.checklist.test_sale"
+                                           t-on-change="() => this.toggleChecklist('test_sale')"/>
+                                    <span>Venta de prueba</span>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.checklist.pins"
+                                           t-on-change="() => this.toggleChecklist('pins')"/>
+                                    <span>PINs asignados</span>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.checklist.reports"
+                                           t-on-change="() => this.toggleChecklist('reports')"/>
+                                    <span>Informes revisados</span>
+                                </label>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- ============================== SISTEMA ============================== -->
+                    <section t-elif="this.state.tab === 'sistema'" class="lr-admin-section">
+                        <div class="lr-admin-section-head">
+                            <div>
+                                <h2>Sistema y auditoría</h2>
+                                <p>Estado técnico, respaldo y registro de cambios.</p>
+                            </div>
+                            <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.loadSystem()">Actualizar</button>
+                        </div>
+
+                        <div class="lr-admin-message" t-if="this.state.systemLoading">Cargando estado...</div>
+                        <div class="lr-admin-message lr-admin-error" t-elif="this.state.systemError"
+                             t-out="this.state.systemError"/>
+
+                        <t t-elif="this.state.system">
+                            <div class="lr-admin-kpis">
+                                <article class="lr-admin-kpi">
+                                    <span>Versión Odoo</span>
+                                    <strong t-out="this.state.system.system.odoo_version"/>
+                                    <small t-out="this.state.system.system.database"/>
+                                </article>
+                                <article class="lr-admin-kpi">
+                                    <span>Auditoría hoy</span>
+                                    <strong t-out="this.state.system.system.audit_today"/>
+                                    <small>Cambios registrados</small>
+                                </article>
+                                <article class="lr-admin-kpi">
+                                    <span>Turno</span>
+                                    <strong t-out="this.sessionLabel(this.state.system.session.state)"/>
+                                    <small t-out="this.state.system.session.name || 'Sin turno abierto'"/>
+                                </article>
+                                <article class="lr-admin-kpi">
+                                    <span>Último respaldo</span>
+                                    <strong t-out="this.state.system.system.backup_last || 'Sin registro'"/>
+                                    <small>Cron del host</small>
+                                </article>
+                            </div>
+
+                            <div class="lr-admin-grid">
+                                <article class="lr-admin-card">
+                                    <div class="lr-admin-card-head"><h2>Última venta</h2></div>
+                                    <dl class="lr-admin-rows">
+                                        <div><dt>Orden</dt><dd t-out="this.state.system.last_sale.name || 'Sin ventas'"/></div>
+                                        <div><dt>Fecha</dt><dd t-out="this.formatDate(this.state.system.last_sale.date)"/></div>
+                                        <div><dt>Total</dt><dd t-out="this.formatMoney(this.state.system.last_sale.amount)"/></div>
+                                    </dl>
+                                </article>
+                                <article class="lr-admin-card">
+                                    <div class="lr-admin-card-head"><h2>Respaldo</h2></div>
+                                    <dl class="lr-admin-rows">
+                                        <div><dt>Último respaldo</dt><dd t-out="this.state.system.system.backup_last || 'Sin registro'"/></div>
+                                        <div><dt>Ejecución</dt><dd>Fuera del POS (cron del host)</dd></div>
+                                    </dl>
+                                    <p class="lr-admin-hint">El POS no ejecuta respaldos; solo muestra el último registrado.</p>
+                                </article>
+                            </div>
+
+                            <article class="lr-admin-card">
+                                <div class="lr-admin-card-head">
+                                    <h2>Auditoría reciente</h2>
+                                    <input type="search" class="lr-admin-search"
+                                           placeholder="Buscar usuario, modelo o registro..."
+                                           t-att-value="this.state.systemQuery"
+                                           t-on-input="(ev) => this.onSystemQuery(ev)"/>
+                                </div>
+                                <div class="lr-admin-message" t-if="!this.state.system.can_view_audit">
+                                    Solo un encargado puede consultar la auditoría.
+                                </div>
+                                <div class="lr-admin-table-wrap" t-elif="this.filteredAudit().length">
+                                    <table class="lr-admin-table lr-admin-audit-table">
+                                        <thead>
+                                            <tr><th>Fecha</th><th>Usuario</th><th>Modelo</th><th>Acción</th><th>Registro</th><th>Campos</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="this.filteredAudit()" t-as="row" t-key="row.id">
+                                                <td t-out="this.formatDate(row.date)"/>
+                                                <td t-out="row.user"/>
+                                                <td t-out="row.model"/>
+                                                <td t-out="row.method"/>
+                                                <td>
+                                                    <span t-out="row.record || '—'"/>
+                                                    <small t-out="'#' + row.res_id"/>
+                                                </td>
+                                                <td t-out="row.changes"/>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="lr-admin-message" t-else="">Sin registros de auditoría.</div>
+                            </article>
+                        </t>
+                    </section>
+
+                </t>
+            </main>
+
+            <div class="lr-admin-modal" t-if="this.state.printerOpen">
+                <div class="lr-admin-backdrop" t-on-click="() => this.closePrinter()"/>
+                <div class="lr-admin-dialog" role="dialog" aria-label="Impresora KDS">
+                    <header class="lr-admin-dialog-head">
+                        <div>
+                            <h2 t-out="this.state.printerDraft.id ? 'Editar impresora' : 'Nueva impresora'"/>
+                            <p>Ethernet ESC/POS, puerto 9100 por defecto.</p>
+                        </div>
+                        <button type="button" class="lr-admin-dialog-close" t-on-click="() => this.closePrinter()" aria-label="Cerrar">×</button>
+                    </header>
+                    <div class="lr-admin-dialog-body">
+                        <label class="lr-admin-field">
+                            <span>Nombre</span>
+                            <input type="text" t-att-value="this.state.printerDraft.name"
+                                   t-on-input="(ev) => this.setPrinterField('name', ev.target.value)"/>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Estación</span>
+                            <select t-on-change="(ev) => this.setPrinterField('station', ev.target.value)">
+                                <option value="bar" t-att-selected="this.state.printerDraft.station === 'bar'">Barra</option>
+                                <option value="kitchen" t-att-selected="this.state.printerDraft.station === 'kitchen'">Cocina</option>
+                            </select>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Dirección IP</span>
+                            <input type="text" placeholder="192.168.1.50"
+                                   t-att-value="this.state.printerDraft.ip"
+                                   t-on-input="(ev) => this.setPrinterField('ip', ev.target.value)"/>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Puerto</span>
+                            <input type="number" min="1" max="65535"
+                                   t-att-value="this.state.printerDraft.port"
+                                   t-on-input="(ev) => this.setPrinterField('port', this.toInt(ev.target.value, 9100))"/>
+                        </label>
+                        <label class="lr-admin-check">
+                            <input type="checkbox"
+                                   t-att-checked="this.state.printerDraft.auto_print"
+                                   t-on-change="(ev) => this.setPrinterField('auto_print', ev.target.checked)"/>
+                            <span>Imprimir comandas automáticamente</span>
+                        </label>
+                        <label class="lr-admin-check">
+                            <input type="checkbox"
+                                   t-att-checked="this.state.printerDraft.active"
+                                   t-on-change="(ev) => this.setPrinterField('active', ev.target.checked)"/>
+                            <span>Impresora activa</span>
+                        </label>
+                    </div>
+                    <footer class="lr-admin-dialog-foot">
+                        <button type="button" class="lr-admin-btn-small" t-on-click="() => this.closePrinter()">Cancelar</button>
+                        <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.savePrinter()">Guardar impresora</button>
+                    </footer>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

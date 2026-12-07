@@ -1,0 +1,443 @@
+import base64
+import binascii
+import re
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+EMPLOYEE_MANAGER_GROUP = "la_recaida_employees.group_employee_manager"
+EMPLOYEE_VIEWER_GROUP = "la_recaida_employees.group_employee_viewer"
+POS_MANAGER_GROUP = "point_of_sale.group_pos_manager"
+
+ROLE_FIELDS = {
+    "supervised": "supervised_employee_ids",
+    "restrictive": "restrictive_employee_ids",
+    "cashier": "cashier_employee_ids",
+    "manager": "manager_employee_ids",
+}
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+
+
+class HrEmployee(models.Model):
+    _inherit = "hr.employee"
+
+    lr_emergency_contact_name = fields.Char(string="Contacto de emergencia")
+    lr_emergency_contact_phone = fields.Char(string="Telefono de emergencia")
+
+    def _lr_is_manager(self):
+        user = self.env.user
+        return user.has_group(EMPLOYEE_MANAGER_GROUP) or user.has_group("base.group_system")
+
+    def _lr_check_manager(self):
+        if not self._lr_is_manager():
+            raise AccessError(
+                self.env._("No tienes permisos para gestionar empleados.")
+            )
+
+    def _lr_check_viewer(self):
+        user = self.env.user
+        if not (
+            self._lr_is_manager()
+            or user.has_group(EMPLOYEE_VIEWER_GROUP)
+            or user.has_group("base.group_system")
+        ):
+            raise AccessError(
+                self.env._("No tienes permisos para consultar empleados.")
+            )
+
+    @api.model
+    def _lr_pos_config(self, config_id):
+        try:
+            config_id = int(config_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El punto de venta no es valido."))
+        config = self.env["pos.config"].sudo().browse(config_id).exists()
+        if not config:
+            raise UserError(self.env._("El punto de venta no existe."))
+        if config.company_id not in self.env.companies:
+            raise AccessError(
+                self.env._("No tienes acceso a la compania de este punto de venta.")
+            )
+        return config
+
+    @api.model
+    def _lr_today_bounds(self):
+        today = fields.Date.context_today(self)
+        tz = ZoneInfo(self.env.user.tz or "UTC")
+        start_local = datetime.combine(today, time.min, tzinfo=tz)
+        end_local = datetime.combine(today + timedelta(days=1), time.min, tzinfo=tz)
+        start = start_local.astimezone(UTC).replace(tzinfo=None)
+        end = end_local.astimezone(UTC).replace(tzinfo=None)
+        return start, end
+
+    @api.model
+    def _lr_attendance_data(self, employees):
+        if not employees:
+            return {}
+        now = fields.Datetime.now()
+        start, end = self._lr_today_bounds()
+        attendances = (
+            self.env["hr.attendance"]
+            .sudo()
+            .search(
+                [
+                    ("employee_id", "in", employees.ids),
+                    "|",
+                    ("check_in", ">=", start),
+                    ("check_out", "=", False),
+                ]
+            )
+        )
+        data = {}
+        for attendance in attendances:
+            employee_id = attendance.employee_id.id
+            values = data.setdefault(
+                employee_id,
+                {"hours_today": 0.0, "check_in": False, "state": "checked_out"},
+            )
+            segment_start = max(attendance.check_in, start)
+            segment_end = min(attendance.check_out or now, end)
+            if segment_end > segment_start:
+                values["hours_today"] += (
+                    segment_end - segment_start
+                ).total_seconds() / 3600.0
+            if not attendance.check_out:
+                values["state"] = "checked_in"
+                if not values["check_in"] or attendance.check_in > values["check_in"]:
+                    values["check_in"] = attendance.check_in
+            elif not values["check_in"] or attendance.check_in > values["check_in"]:
+                values["check_in"] = attendance.check_in
+        return data
+
+    @api.model
+    def _lr_sales_data(self, config, employees):
+        if not employees:
+            return {}
+        start, end = self._lr_today_bounds()
+        rows = (
+            self.env["pos.order"]
+            .sudo()
+            ._read_group(
+                [
+                    ("employee_id", "in", employees.ids),
+                    ("config_id", "=", config.id),
+                    ("date_order", ">=", start),
+                    ("date_order", "<", end),
+                    ("state", "in", ("paid", "done", "invoiced")),
+                ],
+                ["employee_id"],
+                ["amount_total:sum"],
+            )
+        )
+        return {employee.id: amount for employee, amount in rows}
+
+    @api.model
+    def _lr_role_map(self, config, employees):
+        supervised = set(config.supervised_employee_ids.ids)
+        restrictive = set(config.restrictive_employee_ids.ids)
+        cashier = set(config.cashier_employee_ids.ids)
+        manager = set(config.manager_employee_ids.ids)
+        roles = {}
+        for employee in employees:
+            if employee.user_id and employee.user_id.has_group(POS_MANAGER_GROUP):
+                roles[employee.id] = "manager"
+            elif employee.id in supervised:
+                roles[employee.id] = "supervised"
+            elif employee.id in cashier:
+                roles[employee.id] = "cashier"
+            elif employee.id in restrictive:
+                roles[employee.id] = "restrictive"
+            elif employee.id in manager:
+                roles[employee.id] = "manager"
+            else:
+                roles[employee.id] = "none"
+        return roles
+
+    @api.model
+    def _lr_image_payload(self, image):
+        """Convierte el binario de `read()` en un data URI seguro para el POS."""
+        if not image:
+            return False
+        content = image.get("content") if isinstance(image, dict) else image
+        if not content:
+            return False
+        mime = "image/png"
+        try:
+            raw = base64.b64decode(content[:64])
+        except (binascii.Error, ValueError, TypeError):
+            raw = b""
+        if raw.startswith((b"<?xml", b"<svg")):
+            mime = "image/svg+xml"
+        elif raw.startswith(b"\x89PNG"):
+            mime = "image/png"
+        elif raw.startswith(b"\xff\xd8"):
+            mime = "image/jpeg"
+        elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+            mime = "image/webp"
+        return f"data:{mime};base64,{content}"
+
+    @api.model
+    def _lr_employee_options(self, config):
+        domain = [("company_id", "in", (config.company_id.id, False))]
+        jobs = (
+            self.env["hr.job"]
+            .sudo()
+            .search_read(domain, ["name"], order="name, id", limit=500)
+        )
+        departments = (
+            self.env["hr.department"]
+            .sudo()
+            .search_read(domain, ["name"], order="name, id", limit=500)
+        )
+        return {"jobs": jobs, "departments": departments}
+
+    @api.model
+    def _lr_clean_employee_vals(self, config, vals, employee=None):
+        if not isinstance(vals, dict):
+            raise UserError(self.env._("Los datos del empleado no son validos."))
+        name = (vals.get("name") or "").strip()
+        if not name:
+            raise ValidationError(self.env._("El nombre del empleado es obligatorio."))
+        clean = {"name": name}
+        for field_name in (
+            "work_phone",
+            "work_email",
+            "lr_emergency_contact_name",
+            "lr_emergency_contact_phone",
+        ):
+            if field_name in vals:
+                clean[field_name] = (vals.get(field_name) or "").strip()
+        for field_name, model_name in (
+            ("job_id", "hr.job"),
+            ("department_id", "hr.department"),
+        ):
+            if field_name not in vals:
+                continue
+            value = vals.get(field_name)
+            if value in (False, None, "", 0, "0"):
+                clean[field_name] = False
+                continue
+            try:
+                record = self.env[model_name].sudo().browse(int(value)).exists()
+            except (TypeError, ValueError):
+                record = self.env[model_name]
+            if not record or (
+                record.company_id and record.company_id != config.company_id
+            ):
+                raise ValidationError(
+                    self.env._("El puesto o departamento no pertenece a la compania.")
+                )
+            clean[field_name] = record.id
+        if vals.get("pin"):
+            pin = str(vals["pin"]).strip()
+            if not re.fullmatch(r"\d{4,6}", pin):
+                raise ValidationError(
+                    self.env._("El PIN debe tener entre 4 y 6 digitos.")
+                )
+            domain = [
+                ("pin", "=", pin),
+                ("active", "=", True),
+                ("company_id", "=", config.company_id.id),
+            ]
+            if employee:
+                domain.append(("id", "!=", employee.id))
+            if self.sudo().search_count(domain):
+                raise ValidationError(
+                    self.env._("Ya existe un empleado activo con ese PIN.")
+                )
+            clean["pin"] = pin
+        if "barcode" in vals:
+            barcode = (vals.get("barcode") or "").strip()
+            if barcode:
+                domain = [("barcode", "=", barcode)]
+                if employee:
+                    domain.append(("id", "!=", employee.id))
+                if self.sudo().search_count(domain):
+                    raise ValidationError(
+                        self.env._("Ya existe un empleado con ese gafete.")
+                    )
+            clean["barcode"] = barcode or False
+        if vals.get("image_1920"):
+            image = vals["image_1920"]
+            try:
+                raw_image = base64.b64decode(image, validate=True)
+            except (binascii.Error, ValueError, TypeError):
+                raise ValidationError(self.env._("La imagen no es valida."))
+            if len(raw_image) > MAX_IMAGE_BYTES:
+                raise ValidationError(
+                    self.env._("La imagen no puede superar los 2 MB.")
+                )
+            clean["image_1920"] = image
+        return clean
+
+    @api.model
+    def _lr_apply_pos_role(self, config, employee, role):
+        if not employee.active:
+            raise UserError(
+                self.env._("Reactiva al empleado antes de asignarle un rol POS.")
+            )
+        is_pos_manager = bool(
+            employee.user_id and employee.user_id.has_group(POS_MANAGER_GROUP)
+        )
+        if role != "manager" and is_pos_manager:
+            raise UserError(
+                self.env._(
+                    "Este empleado es encargado por su usuario de Odoo y no puede "
+                    "tener otro rol POS."
+                )
+            )
+        sudo_config = config.sudo()
+        values = {}
+        for role_key, field_name in ROLE_FIELDS.items():
+            current = sudo_config[field_name]
+            if role_key == role:
+                values[field_name] = [(6, 0, (current | employee).ids)]
+            else:
+                values[field_name] = [(6, 0, (current - employee).ids)]
+        sudo_config.write(values)
+
+    @api.model
+    def _lr_remove_pos_roles(self, config, employee):
+        sudo_config = config.sudo()
+        values = {}
+        for field_name in ROLE_FIELDS.values():
+            values[field_name] = [(6, 0, (sudo_config[field_name] - employee).ids)]
+        sudo_config.write(values)
+
+    @api.model
+    def lr_pos_employee_directory(self, config_id, archived=False):
+        self._lr_check_viewer()
+        config = self._lr_pos_config(config_id)
+        archived = bool(archived)
+        if archived and not self._lr_is_manager():
+            raise AccessError(
+                self.env._("Solo un encargado puede consultar empleados archivados.")
+            )
+        employees = (
+            self.sudo()
+            .search(
+                [
+                    ("company_id", "in", (config.company_id.id, False)),
+                    ("active", "=", not archived),
+                ],
+                order="name, id",
+                limit=300,
+            )
+        )
+        images = {
+            row["id"]: row["image_128"]
+            for row in employees.read(["image_128"])
+        }
+        roles = self._lr_role_map(config, employees)
+        attendance = self._lr_attendance_data(employees)
+        sales = self._lr_sales_data(config, employees)
+        rows = []
+        for employee in employees:
+            attendance_values = attendance.get(
+                employee.id,
+                {"hours_today": 0.0, "check_in": False, "state": "checked_out"},
+            )
+            is_pos_manager = bool(
+                employee.user_id and employee.user_id.has_group(POS_MANAGER_GROUP)
+            )
+            rows.append(
+                {
+                    "id": employee.id,
+                    "name": employee.name,
+                    "job": employee.job_id.name or "",
+                    "job_id": employee.job_id.id or 0,
+                    "department": employee.department_id.name or "",
+                    "department_id": employee.department_id.id or 0,
+                    "phone": employee.work_phone or "",
+                    "email": employee.work_email or "",
+                    "barcode": employee.barcode or "",
+                    "image": self._lr_image_payload(images.get(employee.id)),
+                    "role": roles.get(employee.id, "none"),
+                    "role_locked": is_pos_manager,
+                    "active": employee.active,
+                    "attendance_state": attendance_values["state"],
+                    "check_in": attendance_values["check_in"]
+                    and fields.Datetime.to_string(attendance_values["check_in"]),
+                    "hours_today": attendance_values["hours_today"],
+                    "sales_today": sales.get(employee.id, 0.0),
+                    "emergency_contact_name": employee.lr_emergency_contact_name or "",
+                    "emergency_contact_phone": employee.lr_emergency_contact_phone or "",
+                }
+            )
+        return {
+            "employees": rows,
+            "options": self._lr_employee_options(config),
+            "can_edit": self._lr_is_manager(),
+            "currency": config.currency_id.symbol or "$",
+            "company": config.company_id.name,
+            "archived": archived,
+        }
+
+    @api.model
+    def lr_pos_employee_save(self, config_id, employee_id, vals, archived=False):
+        self._lr_check_manager()
+        config = self._lr_pos_config(config_id)
+        if not isinstance(vals, dict):
+            raise UserError(self.env._("Los datos del empleado no son validos."))
+        role = vals.get("role")
+        if role not in (None, "", "none", *ROLE_FIELDS):
+            raise ValidationError(self.env._("El rol POS no es valido."))
+        employee = self.sudo()
+        if employee_id:
+            try:
+                employee_id = int(employee_id)
+            except (TypeError, ValueError):
+                raise UserError(self.env._("El empleado no es valido."))
+            employee = self.sudo().browse(employee_id).exists()
+            if not employee or employee.company_id != config.company_id:
+                raise UserError(self.env._("El empleado no pertenece a esta compania."))
+        clean = self._lr_clean_employee_vals(config, vals, employee or None)
+        if employee:
+            employee.write(clean)
+        else:
+            clean["company_id"] = config.company_id.id
+            employee = self.sudo().create(clean)
+        if role not in (None, ""):
+            self._lr_apply_pos_role(config, employee, role)
+        return self.lr_pos_employee_directory(config.id, archived=bool(archived))
+
+    @api.model
+    def lr_pos_employee_archive(self, config_id, employee_id, archive=True, archived=False):
+        self._lr_check_manager()
+        config = self._lr_pos_config(config_id)
+        try:
+            employee_id = int(employee_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El empleado no es valido."))
+        employee = self.sudo().browse(employee_id).exists()
+        if not employee or employee.company_id != config.company_id:
+            raise UserError(self.env._("El empleado no pertenece a esta compania."))
+        archive = bool(archive)
+        if archive:
+            if self.env["hr.attendance"].sudo().search_count(
+                [("employee_id", "=", employee.id), ("check_out", "=", False)]
+            ):
+                raise UserError(
+                    self.env._("Cierra el turno del empleado antes de archivarlo.")
+                )
+            open_session = self.env["pos.session"].sudo().search(
+                [
+                    ("state", "=", "opened"),
+                    ("logged_employee_ids", "in", employee.id),
+                ],
+                limit=1,
+            )
+            if open_session:
+                raise UserError(
+                    self.env._(
+                        "El empleado tiene una sesion de caja abierta. "
+                        "Cierra la sesion antes de archivarlo."
+                    )
+                )
+            self._lr_remove_pos_roles(config, employee)
+            employee.sudo().write({"active": False})
+        else:
+            employee.sudo().write({"active": True})
+        return self.lr_pos_employee_directory(config.id, archived=bool(archived))

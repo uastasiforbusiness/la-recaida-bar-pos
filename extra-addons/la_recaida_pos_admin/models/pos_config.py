@@ -1,0 +1,1072 @@
+import ipaddress
+import json
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from odoo import api, fields, models, release
+from odoo.exceptions import AccessError, UserError
+from odoo.tools.binary import BinaryBytes
+
+ADMIN_VIEWER_GROUP = "la_recaida_pos_config.group_lr_config_viewer"
+ADMIN_MANAGER_GROUP = "la_recaida_pos_config.group_lr_config_manager"
+POS_MANAGER_GROUP = "point_of_sale.group_pos_manager"
+
+CHECK_PARAMS = {
+    "printers": "la_recaida.pos_config.check.printers",
+    "test_sale": "la_recaida.pos_config.check.test_sale",
+    "pins": "la_recaida.pos_config.check.pins",
+    "reports": "la_recaida.pos_config.check.reports",
+}
+
+CONFIG_FIELDS = [
+    "iface_tax_included",
+    "session_closing_mode",
+    "session_closing_daily_hour",
+    "iface_print_auto",
+    "limit_categories",
+    "restrict_price_control",
+    "lr_theme",
+    "lr_floor_view",
+    "receipt_header",
+    "receipt_footer",
+]
+
+
+class PosConfig(models.Model):
+    _inherit = "pos.config"
+
+    lr_auto_86 = fields.Boolean(
+        string="86 automático",
+        default=False,
+        help="Marca como agotado el producto cuando su existencia cae al mínimo.",
+    )
+
+    # ------------------------------------------------------------------
+    # Permissions
+    # ------------------------------------------------------------------
+    def _lr_admin_is_manager(self):
+        user = self.env.user
+        return (
+            user.has_group("base.group_system")
+            or user.has_group(ADMIN_MANAGER_GROUP)
+            or user.has_group(POS_MANAGER_GROUP)
+        )
+
+    def _lr_admin_is_viewer(self):
+        user = self.env.user
+        return (
+            self._lr_admin_is_manager()
+            or user.has_group(ADMIN_VIEWER_GROUP)
+        )
+
+    def _lr_admin_require_viewer(self):
+        if not self._lr_admin_is_viewer():
+            raise AccessError(
+                self.env._("No tienes permisos para abrir la consola del POS.")
+            )
+
+    def _lr_admin_require_manager(self):
+        if not self._lr_admin_is_manager():
+            raise AccessError(
+                self.env._("Necesitas permisos de encargado para esta acción.")
+            )
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+    @api.model
+    def _lr_admin_config(self, config_id):
+        try:
+            config_id = int(config_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El punto de venta no es válido."))
+        config = self.browse(config_id).exists()
+        if not config:
+            raise UserError(self.env._("El punto de venta no existe."))
+        if config.company_id not in self.env.companies:
+            raise AccessError(
+                self.env._("No tienes acceso a la compañía de este punto de venta.")
+            )
+        return config
+
+    @api.model
+    def _lr_admin_today_bounds(self):
+        today = fields.Date.context_today(self)
+        tz = ZoneInfo(self.env.user.tz or "UTC")
+        start_local = datetime.combine(today, time.min, tzinfo=tz)
+        end_local = start_local + timedelta(days=1)
+        start = start_local.astimezone(UTC).replace(tzinfo=None)
+        end = end_local.astimezone(UTC).replace(tzinfo=None)
+        return start, end
+
+    @api.model
+    def _lr_admin_checklist(self, config):
+        params = self.env["ir.config_parameter"].sudo()
+        return {
+            key: params.get_bool(f"{param}.{config.id}", False)
+            for key, param in CHECK_PARAMS.items()
+        }
+
+    # ------------------------------------------------------------------
+    # Read snapshot
+    # ------------------------------------------------------------------
+    @api.model
+    def lr_admin_snapshot(self, config_id=None):
+        self._lr_admin_require_viewer()
+        config = self._lr_admin_config(config_id)
+        start, end = self._lr_admin_today_bounds()
+
+        orders = self.env["pos.order"].search(
+            [
+                ("config_id", "=", config.id),
+                ("date_order", ">=", start),
+                ("date_order", "<", end),
+                ("state", "in", ("paid", "done", "invoiced")),
+            ]
+        )
+        sales = sum(orders.mapped("amount_total"))
+        order_count = len(orders)
+
+        payment_rows = []
+        for method in config.payment_method_ids:
+            amount = sum(
+                orders.payment_ids.filtered(
+                    lambda payment, method=method: payment.payment_method_id == method
+                ).mapped("amount")
+            )
+            payment_rows.append(
+                {
+                    "id": method.id,
+                    "name": method.name,
+                    "type": method.type,
+                    "amount": amount,
+                }
+            )
+
+        session = self.env["pos.session"].search(
+            [("config_id", "=", config.id), ("state", "=", "opened")], limit=1
+        )
+
+        floors = []
+        table_count = 0
+        for floor in config.floor_ids.filtered(lambda floor: floor.active):
+            tables = floor.table_ids.filtered(lambda table: table.active)
+            table_count += len(tables)
+            floors.append(
+                {
+                    "id": floor.id,
+                    "name": floor.name,
+                    "tables": [
+                        {
+                            "id": table.id,
+                            "number": table.table_number,
+                            "seats": table.seats,
+                        }
+                        for table in tables
+                    ],
+                }
+            )
+
+        employees = (
+            self.env["hr.employee"]
+            .sudo()
+            .search_read(
+                [
+                    ("company_id", "in", (config.company_id.id, False)),
+                    ("active", "=", True),
+                ],
+                ["name", "job_id", "work_phone", "active"],
+                order="name, id",
+                limit=100,
+            )
+        )
+        employee_count = self.env["hr.employee"].sudo().search_count(
+            [
+                ("company_id", "in", (config.company_id.id, False)),
+                ("active", "=", True),
+            ]
+        )
+
+        categories = self.env["pos.category"].search_read(
+            [], ["name", "sequence", "kds_station"], order="sequence, id"
+        )
+        printers = self.env["kds.printer"].search_read(
+            [],
+            ["name", "station", "ip", "port", "auto_print", "active"],
+            order="station, name",
+        )
+        product_count = self.env["product.template"].search_count(
+            [("available_in_pos", "=", True), ("active", "=", True)]
+        )
+        pending_kds = self.env["pos.order.line"].search_count(
+            [
+                ("kds_state", "in", ("new", "preparing", "ready")),
+                ("order_id.session_id.state", "=", "opened"),
+            ]
+        )
+
+        audit_count = 0
+        if "auditlog.log" in self.env.registry:
+            audit_count = self.env["auditlog.log"].search_count(
+                [("create_date", ">=", start), ("create_date", "<", end)]
+            )
+
+        params = self.env["ir.config_parameter"].sudo()
+        config_values = config.read(CONFIG_FIELDS, load=False)[0]
+        config_values.update(
+            {
+                "id": config.id,
+                "name": config.name,
+                "company": config.company_id.name,
+                "currency": config.currency_id.symbol or "$",
+                "journal": config.journal_id.display_name or "",
+                "closing_journal": config.closing_journal_id.display_name or "",
+                "module_pos_restaurant": config.module_pos_restaurant,
+                "module_pos_hr": config.module_pos_hr,
+                "payment_methods": [
+                    {"id": method.id, "name": method.name}
+                    for method in config.payment_method_ids
+                ],
+            }
+        )
+
+        return {
+            "config": config_values,
+            "today": {
+                "sales": sales,
+                "orders": order_count,
+                "average_ticket": sales / order_count if order_count else 0.0,
+                "payments": payment_rows,
+            },
+            "session": {
+                "state": session.state or "closed",
+                "name": session.name or "",
+                "start_at": fields.Datetime.to_string(session.start_at)
+                if session.start_at
+                else "",
+                "orders": session.order_count if session else 0,
+                "total_payments": session.total_payments_amount if session else 0.0,
+                "cash_balance": config.current_cash_register_balance or 0.0,
+            },
+            "counts": {
+                "products": product_count,
+                "categories": len(categories),
+                "tables": table_count,
+                "employees": employee_count,
+                "printers": len(printers),
+                "pending_kds": pending_kds,
+            },
+            "floors": floors,
+            "employees": employees,
+            "categories": categories,
+            "printers": printers,
+            "checklist": self._lr_admin_checklist(config),
+            "system": {
+                "odoo_version": release.version,
+                "database": self.env.cr.dbname,
+                "audit_logs": audit_count,
+                "backup_last": params.get_str("la_recaida.backup.last", ""),
+            },
+            "can_manage": self._lr_admin_is_manager(),
+        }
+
+    # ------------------------------------------------------------------
+    # Actions
+    # ------------------------------------------------------------------
+    @api.model
+    def lr_admin_printer_test(self, printer_id):
+        self._lr_admin_require_manager()
+        try:
+            printer_id = int(printer_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("La impresora no es válida."))
+        printer = self.env["kds.printer"].browse(printer_id).exists()
+        if not printer:
+            raise UserError(self.env._("La impresora no existe."))
+        printer.print_test()
+        return True
+
+    @api.model
+    def lr_admin_printer_save(self, printer_id, vals):
+        self._lr_admin_require_manager()
+        if not isinstance(vals, dict):
+            raise UserError(self.env._("Los datos de la impresora no son válidos."))
+
+        printer = self.env["kds.printer"]
+        if printer_id:
+            try:
+                printer_id = int(printer_id)
+            except (TypeError, ValueError):
+                raise UserError(self.env._("La impresora no es válida."))
+            printer = printer.browse(printer_id).exists()
+            if not printer:
+                raise UserError(self.env._("La impresora no existe."))
+
+        name = (vals.get("name") or "").strip()
+        if not name:
+            raise UserError(self.env._("El nombre de la impresora es obligatorio."))
+        station = vals.get("station")
+        if station not in ("bar", "kitchen"):
+            raise UserError(self.env._("La estación debe ser Barra o Cocina."))
+        ip = (vals.get("ip") or "").strip()
+        try:
+            ipaddress.ip_address(ip)
+        except ValueError:
+            raise UserError(self.env._("La dirección IP no es válida."))
+        try:
+            port = int(vals.get("port") or 9100)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El puerto no es válido."))
+        if not 1 <= port <= 65535:
+            raise UserError(self.env._("El puerto debe estar entre 1 y 65535."))
+
+        clean = {
+            "name": name,
+            "station": station,
+            "ip": ip,
+            "port": port,
+            "auto_print": bool(vals.get("auto_print", True)),
+            "active": bool(vals.get("active", True)),
+        }
+        if printer:
+            printer.write(clean)
+        else:
+            printer = printer.create(clean)
+        return printer.id
+
+    @api.model
+    def lr_admin_printer_delete(self, printer_id):
+        self._lr_admin_require_manager()
+        try:
+            printer_id = int(printer_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("La impresora no es válida."))
+        printer = self.env["kds.printer"].browse(printer_id).exists()
+        if not printer:
+            raise UserError(self.env._("La impresora no existe."))
+        printer.unlink()
+        return True
+
+    @api.model
+    def lr_admin_set_station(self, category_id, station):
+        self._lr_admin_require_manager()
+        if station not in ("bar", "kitchen", "none"):
+            raise UserError(self.env._("La estación KDS no es válida."))
+        try:
+            category_id = int(category_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("La categoría no es válida."))
+        category = self.env["pos.category"].browse(category_id).exists()
+        if not category:
+            raise UserError(self.env._("La categoría no existe."))
+        category.write({"kds_station": station})
+        return True
+
+    # ------------------------------------------------------------------
+    # Inventario y 86
+    # ------------------------------------------------------------------
+    def _lr_inventory_require_user(self):
+        if not self.env.user.has_group("point_of_sale.group_pos_user"):
+            raise AccessError(self.env._("No tienes acceso al inventario del POS."))
+
+    @api.model
+    def lr_inventory_data(self, config_id):
+        self._lr_inventory_require_user()
+        config = self._lr_admin_config(config_id)
+        templates = (
+            self.env["product.template"]
+            .with_context(active_test=False)
+            .search(
+                [
+                    ("active", "=", True),
+                    ("sale_ok", "=", True),
+                    ("type", "!=", "service"),
+                    "|",
+                    ("available_in_pos", "=", True),
+                    ("pos_categ_ids", "!=", False),
+                ],
+                order="name, id",
+                limit=500,
+            )
+        )
+        product_ids = templates.product_variant_ids.ids
+        quants = (
+            self.env["stock.quant"]
+            .sudo()
+            .search_read(
+                [
+                    ("product_id", "in", product_ids),
+                    ("location_id.usage", "=", "internal"),
+                ],
+                ["product_id", "location_id", "quantity", "reserved_quantity"],
+                order="product_id, location_id",
+                limit=2000,
+            )
+            if product_ids
+            else []
+        )
+        locations = self.env["stock.location"].sudo().search_read(
+            [
+                ("usage", "=", "internal"),
+                ("company_id", "in", (config.company_id.id, False)),
+            ],
+            ["name", "complete_name"],
+            order="complete_name, id",
+        )
+        rows = []
+        low_stock = 0
+        for template in templates:
+            quantity = sum(template.product_variant_ids.mapped("qty_available"))
+            if template.lr_min_stock > 0 and quantity <= template.lr_min_stock:
+                low_stock += 1
+            rows.append(
+                {
+                    "id": template.id,
+                    "product_id": template.product_variant_ids[:1].id or False,
+                    "name": template.name,
+                    "quantity": quantity,
+                    "min_stock": template.lr_min_stock,
+                    "available_in_pos": template.available_in_pos,
+                    "manual_86": template.lr_86_manual,
+                    "reason": template.lr_86_reason or "",
+                    "uom": template.uom_id.name or "",
+                    "tracking": template.tracking,
+                }
+            )
+        return {
+            "products": rows,
+            "quants": quants,
+            "locations": locations,
+            "auto_86": config.lr_auto_86,
+            "can_edit": self._lr_admin_is_manager(),
+            "counts": {
+                "products": len(rows),
+                "low_stock": low_stock,
+                "out_of_stock": len([row for row in rows if not row["available_in_pos"]]),
+                "locations": len(locations),
+            },
+        }
+
+    @api.model
+    def lr_inventory_save(self, config_id, template_id, vals):
+        self._lr_admin_require_manager()
+        if not isinstance(vals, dict):
+            raise UserError(self.env._("Los datos de inventario no son válidos."))
+        config = self._lr_admin_config(config_id)
+        try:
+            template_id = int(template_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El producto no es válido."))
+        template = self.env["product.template"].browse(template_id).exists()
+        if not template:
+            raise UserError(self.env._("El producto no existe."))
+        if template.company_id and template.company_id != config.company_id:
+            raise AccessError(
+                self.env._("El producto no pertenece a esta compañía.")
+            )
+
+        if "min_stock" in vals:
+            try:
+                min_stock = float(vals.get("min_stock") or 0.0)
+            except (TypeError, ValueError):
+                raise UserError(self.env._("El stock mínimo no es válido."))
+            if min_stock < 0:
+                raise UserError(self.env._("El stock mínimo no puede ser negativo."))
+            template.lr_min_stock = min_stock
+
+        if "location_id" in vals:
+            try:
+                location_id = int(vals.get("location_id") or 0)
+                quantity = float(vals.get("quantity") or 0.0)
+            except (TypeError, ValueError):
+                raise UserError(self.env._("La ubicación o cantidad no es válida."))
+            if quantity < 0:
+                raise UserError(self.env._("La cantidad no puede ser negativa."))
+            location = self.env["stock.location"].sudo().browse(location_id).exists()
+            if not location or location.usage != "internal":
+                raise UserError(self.env._("La ubicación no es válida."))
+            if location.company_id and location.company_id != config.company_id:
+                raise AccessError(
+                    self.env._("La ubicación no pertenece a esta compañía.")
+                )
+            product = template.product_variant_ids[:1]
+            if not product:
+                raise UserError(self.env._("El producto no tiene variante."))
+            Quant = self.env["stock.quant"].sudo()
+            quant = Quant.search(
+                [("product_id", "=", product.id), ("location_id", "=", location.id)],
+                limit=1,
+            )
+            if quant:
+                quant.write({"inventory_quantity": quantity})
+            else:
+                quant = Quant.with_context(inventory_mode=True).create(
+                    {
+                        "product_id": product.id,
+                        "location_id": location.id,
+                        "inventory_quantity": quantity,
+                    }
+                )
+            quant.action_apply_inventory()
+
+        if "is_86" in vals:
+            is_86 = bool(vals.get("is_86"))
+            template.write(
+                {
+                    "available_in_pos": not is_86,
+                    "lr_86_manual": is_86,
+                    "lr_86_reason": self.env._("Marcado en el POS") if is_86 else False,
+                }
+            )
+
+        if config.lr_auto_86 and not template.lr_86_manual:
+            config._lr_recompute_86(template)
+        return True
+
+    @api.model
+    def lr_inventory_set_auto(self, config_id, enabled):
+        self._lr_admin_require_manager()
+        config = self._lr_admin_config(config_id)
+        config.lr_auto_86 = bool(enabled)
+        if config.lr_auto_86:
+            templates = self.env["product.template"].search(
+                [("active", "=", True), ("lr_min_stock", ">", 0)]
+            )
+            config._lr_recompute_86(templates)
+        return True
+
+    def _lr_recompute_86(self, templates):
+        self.ensure_one()
+        for template in templates:
+            if template.lr_86_manual or template.lr_min_stock <= 0:
+                continue
+            quantity = sum(template.product_variant_ids.mapped("qty_available"))
+            should_be_available = quantity > template.lr_min_stock
+            if template.available_in_pos != should_be_available:
+                template.sudo().write({"available_in_pos": should_be_available})
+
+    @api.model
+    def _cron_lr_auto_86(self):
+        for config in self.search([("lr_auto_86", "=", True)]):
+            templates = self.env["product.template"].search(
+                [
+                    ("active", "=", True),
+                    ("lr_min_stock", ">", 0),
+                ]
+            )
+            config._lr_recompute_86(templates)
+
+    # ------------------------------------------------------------------
+    # Reportes y corte Z
+    # ------------------------------------------------------------------
+    @api.model
+    def _lr_reports_bounds(self, period):
+        today = fields.Date.context_today(self)
+        tz = ZoneInfo(self.env.user.tz or "UTC")
+        if period == "week":
+            start_date = today - timedelta(days=6)
+        elif period == "month":
+            start_date = today.replace(day=1)
+        else:
+            period = "today"
+            start_date = today
+        start_local = datetime.combine(start_date, time.min, tzinfo=tz)
+        end_local = datetime.combine(today + timedelta(days=1), time.min, tzinfo=tz)
+        return (
+            start_local.astimezone(UTC).replace(tzinfo=None),
+            end_local.astimezone(UTC).replace(tzinfo=None),
+            period,
+        )
+
+    @api.model
+    def lr_reports_data(self, config_id, period="today"):
+        self._lr_admin_require_viewer()
+        config = self._lr_admin_config(config_id)
+        start, end, period = self._lr_reports_bounds(period)
+        orders = self.env["pos.order"].search(
+            [
+                ("config_id", "=", config.id),
+                ("date_order", ">=", start),
+                ("date_order", "<", end),
+                ("state", "in", ("paid", "done", "invoiced")),
+            ]
+        )
+        sales = sum(orders.mapped("amount_total"))
+        taxes = sum(orders.mapped("amount_tax"))
+        order_count = len(orders)
+
+        payments = {}
+        for payment in orders.payment_ids:
+            method = payment.payment_method_id
+            row = payments.setdefault(
+                method.id,
+                {"id": method.id, "name": method.name, "type": method.type, "amount": 0.0},
+            )
+            row["amount"] += payment.amount
+
+        employees = {}
+        for order in orders:
+            employee = order.employee_id
+            key = employee.id if employee else 0
+            row = employees.setdefault(
+                key,
+                {"id": key, "name": employee.name if employee else "Sin empleado", "amount": 0.0, "orders": 0},
+            )
+            row["amount"] += order.amount_total
+            row["orders"] += 1
+
+        products = {}
+        for line in orders.lines:
+            product = line.product_id
+            row = products.setdefault(
+                product.id,
+                {
+                    "id": product.id,
+                    "name": product.display_name,
+                    "qty": 0.0,
+                    "amount": 0.0,
+                },
+            )
+            row["qty"] += line.qty
+            row["amount"] += line.price_subtotal_incl
+
+        hourly = {}
+        for order in orders:
+            local = fields.Datetime.context_timestamp(self, order.date_order)
+            row = hourly.setdefault(local.hour, {"hour": local.hour, "orders": 0, "amount": 0.0})
+            row["orders"] += 1
+            row["amount"] += order.amount_total
+
+        sessions = self.env["pos.session"].search(
+            [("config_id", "=", config.id)],
+            order="start_at desc, id desc",
+            limit=10,
+        )
+        session_rows = [
+            {
+                "id": session.id,
+                "name": session.name,
+                "state": session.state,
+                "start_at": fields.Datetime.to_string(session.start_at)
+                if session.start_at
+                else "",
+                "stop_at": fields.Datetime.to_string(session.stop_at)
+                if session.stop_at
+                else "",
+                "orders": session.order_count,
+                "total_payments": session.total_payments_amount,
+                "opening_balance": session.opening_balance,
+                "closing_balance": session.closing_balance,
+                "difference": session.closing_difference,
+            }
+            for session in sessions
+        ]
+
+        return {
+            "period": period,
+            "currency": config.currency_id.symbol or "$",
+            "totals": {
+                "orders": order_count,
+                "sales": sales,
+                "taxes": taxes,
+                "average_ticket": sales / order_count if order_count else 0.0,
+            },
+            "payments": sorted(payments.values(), key=lambda row: -row["amount"]),
+            "employees": sorted(employees.values(), key=lambda row: -row["amount"]),
+            "products": sorted(products.values(), key=lambda row: -row["amount"])[:10],
+            "hourly": [hourly[key] for key in sorted(hourly)],
+            "sessions": session_rows,
+        }
+
+    @api.model
+    def lr_session_z(self, config_id, session_id):
+        self._lr_admin_require_viewer()
+        config = self._lr_admin_config(config_id)
+        try:
+            session_id = int(session_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("La sesión no es válida."))
+        session = self.env["pos.session"].browse(session_id).exists()
+        if not session or session.config_id != config:
+            raise UserError(self.env._("La sesión no pertenece a este POS."))
+        orders = session.order_ids.filtered(
+            lambda order: order.state in ("paid", "done", "invoiced")
+        )
+        payments = {}
+        for payment in orders.payment_ids:
+            method = payment.payment_method_id
+            row = payments.setdefault(
+                method.id,
+                {"id": method.id, "name": method.name, "amount": 0.0},
+            )
+            row["amount"] += payment.amount
+        return {
+            "session": {
+                "id": session.id,
+                "name": session.name,
+                "state": session.state,
+                "start_at": fields.Datetime.to_string(session.start_at)
+                if session.start_at
+                else "",
+                "stop_at": fields.Datetime.to_string(session.stop_at)
+                if session.stop_at
+                else "",
+                "opening_balance": session.opening_balance,
+                "closing_balance": session.closing_balance,
+                "difference": session.closing_difference,
+                "employees": session.logged_employee_ids.mapped("name"),
+            },
+            "totals": {
+                "orders": len(orders),
+                "sales": sum(orders.mapped("amount_total")),
+                "taxes": sum(orders.mapped("amount_tax")),
+            },
+            "payments": sorted(payments.values(), key=lambda row: -row["amount"]),
+            "currency": config.currency_id.symbol or "$",
+            "company": config.company_id.name,
+            "config": config.name,
+        }
+
+    # ------------------------------------------------------------------
+    # Configuración completa
+    # ------------------------------------------------------------------
+    @api.model
+    def _lr_config_selection(self, field_name):
+        field = self.env["pos.config"]._fields[field_name]
+        selection = field.selection
+        if callable(selection):
+            selection = selection(self.env["pos.config"])
+        return [
+            {"value": value, "label": label}
+            for value, label in (selection or [])
+        ]
+
+    @api.model
+    def lr_config_data(self, config_id):
+        self._lr_admin_require_viewer()
+        config = self._lr_admin_config(config_id)
+        employees = (
+            self.env["hr.employee"]
+            .sudo()
+            .search_read(
+                [
+                    ("company_id", "in", (config.company_id.id, False)),
+                    ("active", "=", True),
+                ],
+                ["name"],
+                order="name, id",
+                limit=300,
+            )
+        )
+        return {
+            "values": {
+                "name": config.name,
+                "session_closing_mode": config.session_closing_mode,
+                "session_closing_daily_hour": config.session_closing_daily_hour,
+                "iface_tax_included": config.iface_tax_included,
+                "restrict_price_control": config.restrict_price_control,
+                "limit_categories": config.limit_categories,
+                "iface_print_auto": config.iface_print_auto,
+                "receipt_header": config.receipt_header or "",
+                "receipt_footer": config.receipt_footer or "",
+                "module_pos_hr": config.module_pos_hr,
+                "use_pricelist": config.use_pricelist,
+                "pricelist_id": config.pricelist_id.id or False,
+                "iface_tipproduct": config.iface_tipproduct,
+                "tip_product_id": config.tip_product_id.id or False,
+                "set_tip_after_payment": config.set_tip_after_payment,
+                "lr_theme": config.lr_theme,
+                "lr_floor_view": config.lr_floor_view,
+                "journal_id": config.journal_id.id or False,
+                "closing_journal_id": config.closing_journal_id.id or False,
+                "payment_method_ids": config.payment_method_ids.ids,
+                "floor_ids": config.floor_ids.ids,
+                "manager_employee_ids": config.manager_employee_ids.ids,
+                "cashier_employee_ids": config.cashier_employee_ids.ids,
+                "supervised_employee_ids": config.supervised_employee_ids.ids,
+                "restrictive_employee_ids": config.restrictive_employee_ids.ids,
+            },
+            "selections": {
+                "session_closing_mode": self._lr_config_selection("session_closing_mode"),
+                "iface_tax_included": self._lr_config_selection("iface_tax_included"),
+                "lr_theme": self._lr_config_selection("lr_theme"),
+                "lr_floor_view": self._lr_config_selection("lr_floor_view"),
+            },
+            "options": {
+                "payment_methods": self.env["pos.payment.method"].search_read(
+                    [("active", "=", True)], ["name"], order="name, id"
+                ),
+                "journals": self.env["account.journal"].search_read(
+                    [("company_id", "=", config.company_id.id), ("type", "in", ("sale", "cash", "bank"))],
+                    ["name", "code"],
+                    order="code, id",
+                ),
+                "pricelists": self.env["product.pricelist"].search_read(
+                    [("company_id", "in", (config.company_id.id, False))],
+                    ["name"],
+                    order="name, id",
+                ),
+                "tip_products": self.env["product.product"].search_read(
+                    [("active", "=", True), ("sale_ok", "=", True)],
+                    ["name"],
+                    order="name, id",
+                    limit=300,
+                ),
+                "floors": self.env["restaurant.floor"].search_read(
+                    [("active", "=", True)], ["name"], order="sequence, id"
+                ),
+                "employees": employees,
+            },
+            "checklist": self._lr_admin_checklist(config),
+            "can_edit": self._lr_admin_is_manager(),
+        }
+
+    @api.model
+    def _lr_config_ids(self, value):
+        if value in (None, False):
+            return []
+        if not isinstance(value, (list, tuple)):
+            raise UserError(self.env._("La selección no es válida."))
+        ids = []
+        for item in value:
+            try:
+                ids.append(int(item))
+            except (TypeError, ValueError):
+                raise UserError(self.env._("La selección no es válida."))
+        return sorted(set(ids))
+
+    @api.model
+    def lr_config_save(self, config_id, vals):
+        self._lr_admin_require_manager()
+        if not isinstance(vals, dict):
+            raise UserError(self.env._("La configuración no es válida."))
+        config = self._lr_admin_config(config_id)
+        clean = {}
+
+        selections = {
+            "session_closing_mode": ("daily", "closing"),
+            "iface_tax_included": ("subtotal", "total"),
+            "lr_theme": ("dark", "light"),
+            "lr_floor_view": ("kanban", "grid"),
+        }
+        for field_name, allowed in selections.items():
+            if field_name not in vals:
+                continue
+            value = vals.get(field_name)
+            if value not in allowed:
+                raise UserError(
+                    self.env._("Valor inválido para %s.", field_name)
+                )
+            clean[field_name] = value
+
+        if "session_closing_daily_hour" in vals:
+            try:
+                hour = float(vals.get("session_closing_daily_hour") or 0.0)
+            except (TypeError, ValueError):
+                raise UserError(self.env._("La hora de cierre no es válida."))
+            if not 0 <= hour <= 24:
+                raise UserError(self.env._("La hora de cierre debe estar entre 0 y 24."))
+            clean["session_closing_daily_hour"] = hour
+
+        for field_name in (
+            "restrict_price_control",
+            "limit_categories",
+            "iface_print_auto",
+            "module_pos_hr",
+            "use_pricelist",
+            "iface_tipproduct",
+            "set_tip_after_payment",
+        ):
+            if field_name in vals:
+                clean[field_name] = bool(vals.get(field_name))
+
+        for field_name in ("receipt_header", "receipt_footer"):
+            if field_name in vals:
+                clean[field_name] = str(vals.get(field_name) or "")[:4000]
+
+        for field_name, model_name in (
+            ("journal_id", "account.journal"),
+            ("closing_journal_id", "account.journal"),
+            ("pricelist_id", "product.pricelist"),
+            ("tip_product_id", "product.product"),
+        ):
+            if field_name not in vals:
+                continue
+            value = vals.get(field_name)
+            if value in (False, None, "", 0, "0"):
+                clean[field_name] = False
+                continue
+            try:
+                record = self.env[model_name].browse(int(value)).exists()
+            except (TypeError, ValueError):
+                record = self.env[model_name]
+            if not record:
+                raise UserError(self.env._("La opción seleccionada no existe."))
+            clean[field_name] = record.id
+
+        for field_name, model_name in (
+            ("payment_method_ids", "pos.payment.method"),
+            ("floor_ids", "restaurant.floor"),
+            ("manager_employee_ids", "hr.employee"),
+            ("cashier_employee_ids", "hr.employee"),
+            ("supervised_employee_ids", "hr.employee"),
+            ("restrictive_employee_ids", "hr.employee"),
+        ):
+            if field_name not in vals:
+                continue
+            ids = self._lr_config_ids(vals.get(field_name))
+            records = self.env[model_name].browse(ids).exists()
+            if len(records) != len(ids):
+                raise UserError(self.env._("Una opción seleccionada no existe."))
+            clean[field_name] = [(6, 0, ids)]
+
+        m2m_fields = {
+            "payment_method_ids",
+            "floor_ids",
+            "manager_employee_ids",
+            "cashier_employee_ids",
+            "supervised_employee_ids",
+            "restrictive_employee_ids",
+        }
+        write_vals = {}
+        for field_name, value in clean.items():
+            if field_name in m2m_fields:
+                new_ids = sorted(value[0][2])
+                if new_ids != sorted(config[field_name].ids):
+                    write_vals[field_name] = value
+            else:
+                current = config[field_name]
+                if hasattr(current, "id"):
+                    current = current.id
+                if current != value:
+                    write_vals[field_name] = value
+        if write_vals:
+            config.write(write_vals)
+
+        checklist = vals.get("checklist")
+        if isinstance(checklist, dict):
+            params = self.env["ir.config_parameter"].sudo()
+            check_map = {
+                "printers": "la_recaida.pos_config.check.printers",
+                "test_sale": "la_recaida.pos_config.check.test_sale",
+                "pins": "la_recaida.pos_config.check.pins",
+                "reports": "la_recaida.pos_config.check.reports",
+            }
+            for key, param in check_map.items():
+                if key in checklist:
+                    params.set_bool(f"{param}.{config.id}", bool(checklist[key]))
+        return True
+
+    @api.model
+    def lr_config_export(self, config_id):
+        self._lr_admin_require_manager()
+        config = self._lr_admin_config(config_id)
+        settings = self.env["res.config.settings"].new({"pos_config_id": config.id})
+        payload = settings._lr_build_payload()
+        return json.dumps(payload, ensure_ascii=False, indent=2)
+
+    @api.model
+    def lr_config_import(self, config_id, payload):
+        self._lr_admin_require_manager()
+        config = self._lr_admin_config(config_id)
+        if not isinstance(payload, str):
+            raise UserError(self.env._("El archivo no es válido."))
+        raw = payload.encode("utf-8")
+        if len(raw) > 8_000_000:
+            raise UserError(self.env._("El archivo es demasiado grande."))
+        try:
+            data = json.loads(payload)
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise UserError(self.env._("El archivo no es un JSON válido: %s", exc)) from exc
+        if not isinstance(data, dict) or data.get("format") != "la_recaida_pos_config.v1":
+            raise UserError(self.env._("Formato de archivo no reconocido."))
+        config_data = data.get("pos.config") or {}
+        if config_data.get("id") != config.id:
+            raise UserError(self.env._("El archivo pertenece a otro punto de venta."))
+        wizard = self.env["lr.config.import"].create(
+            {"data": BinaryBytes(raw, filename="la_recaida_pos_config.json")}
+        )
+        wizard.action_import()
+        return True
+
+    # ------------------------------------------------------------------
+    # Sistema y auditoría
+    # ------------------------------------------------------------------
+    @api.model
+    def lr_system_data(self, config_id):
+        self._lr_admin_require_viewer()
+        config = self._lr_admin_config(config_id)
+        start, end = self._lr_admin_today_bounds()
+        last_sale = self.env["pos.order"].search(
+            [
+                ("config_id", "=", config.id),
+                ("state", "in", ("paid", "done", "invoiced")),
+            ],
+            order="date_order desc, id desc",
+            limit=1,
+        )
+        last_session = self.env["pos.session"].search(
+            [("config_id", "=", config.id)],
+            order="start_at desc, id desc",
+            limit=1,
+        )
+        open_session = self.env["pos.session"].search(
+            [("config_id", "=", config.id), ("state", "=", "opened")], limit=1
+        )
+        audit_count = 0
+        audit_rows = []
+        can_view_audit = self._lr_admin_is_manager()
+        if "auditlog.log" in self.env.registry:
+            Audit = self.env["auditlog.log"].sudo()
+            audit_count = Audit.search_count(
+                [("create_date", ">=", start), ("create_date", "<", end)]
+            )
+            if can_view_audit:
+                rows = Audit.search_read(
+                    [],
+                    ["create_date", "user_id", "model_id", "method", "res_id", "name", "line_ids"],
+                    order="create_date desc, id desc",
+                    limit=100,
+                )
+                audit_rows = [
+                    {
+                        "id": row["id"],
+                        "date": fields.Datetime.to_string(row["create_date"]),
+                        "user": row["user_id"][1] if row["user_id"] else "—",
+                        "model": row["model_id"][1] if row["model_id"] else "—",
+                        "method": row["method"] or "",
+                        "record": row["name"] or "",
+                        "res_id": row["res_id"],
+                        "changes": len(row["line_ids"] or []),
+                    }
+                    for row in rows
+                ]
+        params = self.env["ir.config_parameter"].sudo()
+        return {
+            "system": {
+                "odoo_version": release.version,
+                "database": self.env.cr.dbname,
+                "config_id": config.id,
+                "audit_today": audit_count,
+                "backup_last": params.get_str("la_recaida.backup.last", ""),
+            },
+            "session": {
+                "state": open_session.state if open_session else "closed",
+                "name": open_session.name if open_session else "",
+                "last_name": last_session.name if last_session else "",
+                "last_state": last_session.state if last_session else "",
+                "last_start": fields.Datetime.to_string(last_session.start_at)
+                if last_session and last_session.start_at
+                else "",
+            },
+            "last_sale": {
+                "name": last_sale.name if last_sale else "",
+                "date": fields.Datetime.to_string(last_sale.date_order)
+                if last_sale and last_sale.date_order
+                else "",
+                "amount": last_sale.amount_total if last_sale else 0.0,
+            },
+            "audit": audit_rows,
+            "can_view_audit": can_view_audit,
+            "currency": config.currency_id.symbol or "$",
+        }

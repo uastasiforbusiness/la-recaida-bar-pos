@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_lr_employee" model="ir.actions.act_window">
+        <field name="name">Empleados</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="path">empleados</field>
+    </record>
+
+    <menuitem id="menu_lr_employee"
+              name="Empleados"
+              parent="point_of_sale.menu_point_root"
+              action="action_lr_employee"
+              sequence="25"
+              groups="hr.group_hr_user"/>
+</odoo>

@@ -20,6 +20,7 @@ const MODULES = [
     { key: "caja", label: "Caja", icon: "cash", title: "Caja, Cobros y Cierre" },
     { key: "inventario", label: "Inventario", icon: "box", title: "Control de Stock" },
     { key: "personal", label: "Personal", icon: "users", title: "Usuarios y Turnos" },
+    { key: "configuracion", label: "Configuración", icon: "settings", title: "Centro de control La Recaida" },
 ];
 
 export class LrSidebar extends Component {
@@ -29,11 +30,20 @@ export class LrSidebar extends Component {
         this.pos = usePos();
         this.state = proxy({
             module: sessionStorage.getItem("lr_active_module") || "mesas",
+            canConfigure: false,
         });
+        Promise.all([
+            user.hasGroup("base.group_system"),
+            user.hasGroup("la_recaida_pos_config.group_lr_config_viewer"),
+        ])
+            .then(([isAdmin, isViewer]) => {
+                this.state.canConfigure = isAdmin || isViewer;
+            })
+            .catch(() => {});
     }
 
     get modules() {
-        return MODULES;
+        return MODULES.filter((m) => m.key !== "configuracion" || this.state.canConfigure);
     }
 
     get isLogin() {
@@ -50,6 +60,15 @@ export class LrSidebar extends Component {
         }
         if (screen === "LrCatalogScreen") {
             return "carta";
+        }
+        if (screen === "LrAdminScreen") {
+            return "configuracion";
+        }
+        if (screen === "LrEmployeeScreen") {
+            return "personal";
+        }
+        if (screen === "LrInventoryScreen") {
+            return "inventario";
         }
         if (screen === "ProductScreen" || screen === "TicketScreen") {
             return "comandas";
@@ -95,6 +114,11 @@ export class LrSidebar extends Component {
     }
 
     async go(module) {
+        if (module === "configuracion") {
+            this._setModule(module);
+            this.pos.navigate("LrAdminScreen", { tab: "resumen" });
+            return;
+        }
         this._setModule(module);
         switch (module) {
             case "mesas":
@@ -110,10 +134,24 @@ export class LrSidebar extends Component {
                 await this._openCash();
                 break;
             case "impresion":
-            case "inventario":
-            case "personal":
-                this.pos.navigate("LrToolsScreen", { module });
+            case "personal": {
+                const hasStaff = this.pos.router?.registeredScreens?.().has("LrEmployeeScreen");
+                if (hasStaff) {
+                    this.pos.navigate("LrEmployeeScreen");
+                } else {
+                    this.pos.navigate("LrToolsScreen", { module });
+                }
                 break;
+            }
+            case "inventario": {
+                const hasInventory = this.pos.router?.registeredScreens?.().has("LrInventoryScreen");
+                if (hasInventory) {
+                    this.pos.navigate("LrInventoryScreen");
+                } else {
+                    this.pos.navigate("LrToolsScreen", { module });
+                }
+                break;
+            }
         }
     }
 
@@ -144,6 +182,9 @@ export class LrTopbarTitle extends Component {
             FloorScreen: "Salón y Mesas",
             ProductScreen: "Comandas",
             LrCatalogScreen: "Catálogo y Precios",
+            LrAdminScreen: "Consola de encargado",
+            LrEmployeeScreen: "Personal",
+            LrInventoryScreen: "Inventario",
             PaymentScreen: "Caja",
             TicketScreen: "Órdenes",
         };
@@ -171,10 +212,43 @@ export class LrOrderHeader extends Component {
 
     setup() {
         this.pos = usePos();
+        this.state = proxy({ sending: false });
     }
 
     get order() {
         return this.pos.getOrder();
+    }
+
+    get canSend() {
+        return Boolean(this.order && this.order.lines && this.order.lines.length);
+    }
+
+    async sendComanda() {
+        const order = this.order;
+        if (!this.canSend || this.state.sending) {
+            return;
+        }
+        this.state.sending = true;
+        try {
+            const send =
+                this.pos.sendOrderInPreparationUpdateLastChange ||
+                this.pos.sendOrderInPreparation;
+            await send.call(this.pos, order, { byPassPrint: true });
+            await this.pos.syncAllOrders({
+                orders: [order],
+                force: true,
+                throw: true,
+            });
+            this.pos.notification.add(_t("Comanda enviada a barra y cocina."), {
+                type: "success",
+            });
+        } catch {
+            this.pos.notification.add(_t("No se pudo enviar la comanda."), {
+                type: "danger",
+            });
+        } finally {
+            this.state.sending = false;
+        }
     }
 
     get tableName() {

@@ -19,6 +19,10 @@ extra-addons/*
 !extra-addons/la_recaida_kds/**
 !extra-addons/la_recaida_pos_config/
 !extra-addons/la_recaida_pos_config/**
+!extra-addons/la_recaida_pos_admin/
+!extra-addons/la_recaida_pos_admin/**
+!extra-addons/la_recaida_employees/
+!extra-addons/la_recaida_employees/**
 
 # Python
 __pycache__/

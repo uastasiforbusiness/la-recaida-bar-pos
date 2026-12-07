@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_employee_view_form_lr_employees" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.la.recaida.employees</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='hr_settings']" position="after">
+                <page name="lr_pos" string="POS La Recaida" groups="hr.group_hr_user">
+                    <group>
+                        <group string="Contacto de emergencia">
+                            <field name="lr_emergency_contact_name"/>
+                            <field name="lr_emergency_contact_phone" widget="phone"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
