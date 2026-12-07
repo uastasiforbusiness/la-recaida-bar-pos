@@ -176,6 +176,34 @@
                             </table>
                         </article>
                         <div class="lr-admin-message" t-if="this.state.reservationsError" t-out="this.state.reservationsError"/>
+                        <article class="lr-admin-card" t-if="this.state.checks">
+                            <div class="lr-admin-card-head">
+                                <h2>Cuentas abiertas</h2>
+                                <span class="lr-admin-pill" t-out="this.state.checks.length"/>
+                            </div>
+                            <div class="lr-admin-message" t-if="this.state.checksError" t-out="this.state.checksError"/>
+                            <table class="lr-admin-table" t-if="this.state.checks.length">
+                                <thead>
+                                    <tr><th>Mesa</th><th>Cuenta</th><th>Total</th><th>Ítems</th><th>Acciones</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.checks" t-as="check" t-key="check.id">
+                                        <td t-out="check.table"/>
+                                        <td>
+                                            <strong t-out="check.label"/>
+                                            <small t-if="check.is_child" class="lr-admin-hint">hija</small>
+                                        </td>
+                                        <td t-out="this.formatMoney(check.total)"/>
+                                        <td t-out="check.lines"/>
+                                        <td class="lr-admin-row-actions">
+                                            <button type="button" class="lr-admin-btn-small" t-if="check.can_combine" t-on-click="() => this.combineCheck(check)">Combinar con principal</button>
+                                            <button type="button" class="lr-admin-btn-small lr-admin-btn-danger" t-if="check.has_children" t-on-click="() => this.undoCheck(check)">Deshacer split</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="lr-admin-message" t-else="">No hay cuentas abiertas.</div>
+                        </article>
                     </section>
 
                     <!-- ============================== CARTA ============================== -->

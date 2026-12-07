@@ -89,6 +89,7 @@ export class LrAdminScreen extends Component {
             await this.load();
             if (this.state.tab === "salon") {
                 await this.loadReservations();
+                await this.loadChecks();
             }
             if (this.state.tab === "reportes") {
                 await this.loadReports();
@@ -174,6 +175,7 @@ export class LrAdminScreen extends Component {
         await this.load();
         if (this.state.tab === "salon") {
             await this.loadReservations();
+            await this.loadChecks();
         }
         if (this.state.tab === "reportes") {
             await this.loadReports();
@@ -335,6 +337,57 @@ export class LrAdminScreen extends Component {
             }
         };
         reader.readAsText(file, "utf-8");
+    }
+
+    async loadChecks() {
+        if (!this.orm) {
+            return;
+        }
+        this.state.checksLoading = true;
+        this.state.checksError = "";
+        try {
+            this.state.checks = await this.orm.call("pos.config", "lr_checks_data", [
+                this.pos.config.id,
+            ]);
+        } catch (error) {
+            this.state.checks = null;
+            this.state.checksError = this._errorMessage(error);
+        } finally {
+            this.state.checksLoading = false;
+        }
+    }
+
+    async combineCheck(check) {
+        if (!check?.can_combine) {
+            return;
+        }
+        try {
+            await this.orm.call("pos.config", "lr_checks_combine", [
+                this.pos.config.id,
+                check.id,
+                check.root_id,
+            ]);
+            await this.loadChecks();
+            await this.load();
+            this.pos.notification.add("Cuentas combinadas.", { type: "success" });
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
+    }
+
+    async undoCheck(check) {
+        const rootId = check?.root_id || check?.id;
+        try {
+            await this.orm.call("pos.config", "lr_checks_undo", [
+                this.pos.config.id,
+                rootId,
+            ]);
+            await this.loadChecks();
+            await this.load();
+            this.pos.notification.add("Split deshecho.", { type: "success" });
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
     }
 
     async loadReservations() {
@@ -594,6 +647,7 @@ export class LrAdminScreen extends Component {
         this.pos.navigate("LrAdminScreen", { tab });
         if (tab === "salon") {
             this.loadReservations();
+            this.loadChecks();
         }
         if (tab === "reportes") {
             this.loadReports();

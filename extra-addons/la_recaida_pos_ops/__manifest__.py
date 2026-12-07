@@ -17,6 +17,7 @@
     "assets": {
         "point_of_sale._assets_pos": [
             "la_recaida_pos_ops/static/src/js/floor_reservation.js",
+                "la_recaida_pos_ops/static/src/js/split_lineage.js",
         ],
     },
     "installable": True,

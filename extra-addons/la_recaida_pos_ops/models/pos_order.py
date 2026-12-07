@@ -1,8 +1,13 @@
-from odoo import api, models
+from odoo import api, fields, models
 
 
 class PosOrder(models.Model):
     _inherit = "pos.order"
+
+    lr_split_root_id = fields.Many2one("pos.order", string="Cuenta raíz", index=True, ondelete="set null")
+    lr_split_parent_id = fields.Many2one("pos.order", string="Cuenta origen", index=True, ondelete="set null")
+    lr_check_label = fields.Char(string="Etiqueta de cuenta")
+    lr_is_split_child = fields.Boolean(string="Cuenta hija")
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -30,4 +35,12 @@ class PosOrder(models.Model):
                 source_order_id=order.id,
                 payload=f"Mesa {order.table_id.table_number}",
             )
+        for order in orders:
+            if order.lr_split_parent_id:
+                self.env["lr.pos.operation"].log(
+                    "split_check",
+                    source_order_id=order.lr_split_parent_id.id,
+                    target_order_id=order.id,
+                    payload=order.lr_check_label or "",
+                )
         return orders
