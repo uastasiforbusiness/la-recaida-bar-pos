@@ -1,0 +1,193 @@
+/** @odoo-module **/
+/*
+ * La Recaída Bar — shell del POS (rail de módulos, título de pantalla y
+ * cabecera de la orden). Replica la estructura del design system de Stitch
+ * sobre el POS nativo de Odoo, sin sustituir la lógica de venta.
+ */
+
+import { Component, proxy } from "@odoo/owl";
+import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { _t } from "@web/core/l10n/translation";
+import { user } from "@web/core/user";
+import { LR_TOOL_SOURCES } from "./tools_screen";
+
+const MODULES = [
+    { key: "mesas", label: "Mesas", icon: "table", title: "Salón y Mesas" },
+    { key: "comandas", label: "Comandas", icon: "receipt", title: "Órdenes y Comandas" },
+    { key: "carta", label: "Carta", icon: "beer", title: "Catálogo y Precios" },
+    { key: "impresion", label: "Impresión", icon: "printer", title: "Impresión y Rutas" },
+    { key: "caja", label: "Caja", icon: "cash", title: "Caja, Cobros y Cierre" },
+    { key: "inventario", label: "Inventario", icon: "box", title: "Control de Stock" },
+    { key: "personal", label: "Personal", icon: "users", title: "Usuarios y Turnos" },
+];
+
+export class LrSidebar extends Component {
+    static template = "la_recaida_branding.LrSidebar";
+
+    setup() {
+        this.pos = usePos();
+        this.state = proxy({
+            module: sessionStorage.getItem("lr_active_module") || "mesas",
+        });
+    }
+
+    get modules() {
+        return MODULES;
+    }
+
+    get isLogin() {
+        return this.pos.router.currentScreen() === "LoginScreen";
+    }
+
+    get activeModule() {
+        const screen = this.pos.router.currentScreen();
+        if (screen === "FloorScreen") {
+            return "mesas";
+        }
+        if (screen === "PaymentScreen") {
+            return "caja";
+        }
+        if (screen === "LrCatalogScreen") {
+            return "carta";
+        }
+        if (screen === "ProductScreen" || screen === "TicketScreen") {
+            return "comandas";
+        }
+        return this.state.module;
+    }
+
+    get operatorName() {
+        return this.pos.accessRight?.cashier?.name || "Operador";
+    }
+
+    get operatorInitial() {
+        return (this.operatorName || "O").trim().charAt(0).toUpperCase();
+    }
+
+    _setModule(module) {
+        this.state.module = module;
+        sessionStorage.setItem("lr_active_module", module);
+    }
+
+    async _openCash() {
+        const order = this.pos.getOrder();
+        if (order && order.lines && order.lines.length) {
+            this.pos.pay();
+            return;
+        }
+        // Sin orden que cobrar, "Caja" es el cuadre/cierre de turno.
+        if (this.pos.session.state !== "opened") {
+            this.pos.dialog.add(AlertDialog, {
+                title: _t("Caja"),
+                body: _t("El turno todavía no está abierto."),
+            });
+            return;
+        }
+        if (!(await user.hasGroup("point_of_sale.group_pos_manager"))) {
+            this.pos.dialog.add(AlertDialog, {
+                title: _t("Caja"),
+                body: _t("Abre una mesa u orden para cobrar. El cierre de turno es solo para encargados."),
+            });
+            return;
+        }
+        await this.pos.closeSession();
+    }
+
+    async go(module) {
+        this._setModule(module);
+        switch (module) {
+            case "mesas":
+                this.pos.navigate("FloorScreen");
+                break;
+            case "comandas":
+                this.pos.navigate("TicketScreen");
+                break;
+            case "carta":
+                this.pos.navigate("LrCatalogScreen");
+                break;
+            case "caja":
+                await this._openCash();
+                break;
+            case "impresion":
+            case "inventario":
+            case "personal":
+                this.pos.navigate("LrToolsScreen", { module });
+                break;
+        }
+    }
+
+    toggleSidebar() {
+        document.body.classList.toggle("lr-sidebar-expanded");
+    }
+
+    lock() {
+        this.pos.resetCashier();
+        this.pos.navigate("LoginScreen");
+    }
+}
+
+export class LrTopbarTitle extends Component {
+    static template = "la_recaida_branding.LrTopbarTitle";
+
+    setup() {
+        this.pos = usePos();
+    }
+
+    get title() {
+        const screen = this.pos.router.currentScreen();
+        if (screen === "LrToolsScreen") {
+            const moduleKey = this.pos.router.currentScreenParams().module;
+            return LR_TOOL_SOURCES[moduleKey]?.title || "Módulo";
+        }
+        const titles = {
+            FloorScreen: "Salón y Mesas",
+            ProductScreen: "Comandas",
+            LrCatalogScreen: "Catálogo y Precios",
+            PaymentScreen: "Caja",
+            TicketScreen: "Órdenes",
+        };
+        return titles[screen] || "La Recaída Bar";
+    }
+
+    get occupancy() {
+        if (this.pos.router.currentScreen() !== "FloorScreen") {
+            return false;
+        }
+        try {
+            const tables = this.pos.models["restaurant.table"].filter((t) => !t.parent_id);
+            const busy = tables.filter(
+                (t) => this.pos.getActiveOrdersOnTable(t).length
+            ).length;
+            return `${busy} de ${tables.length} ocupadas`;
+        } catch {
+            return false;
+        }
+    }
+}
+
+export class LrOrderHeader extends Component {
+    static template = "la_recaida_branding.LrOrderHeader";
+
+    setup() {
+        this.pos = usePos();
+    }
+
+    get order() {
+        return this.pos.getOrder();
+    }
+
+    get tableName() {
+        const table = this.order?.table_id;
+        return table ? `Mesa ${table.table_number}` : "Barra";
+    }
+
+    get orderLabel() {
+        const name = this.order?.name;
+        return name && name !== "/" ? name : "Nueva orden";
+    }
+
+    get guests() {
+        return this.order?.customer_count || 0;
+    }
+}

@@ -7,7 +7,8 @@ Stack local de Odoo 20.0 Community con PostgreSQL 16 y el modulo
 
 | Servicio | Imagen | Puerto host |
 |---|---|---|
-| `odoo` | `odoo:20.0` | `127.0.0.1:8069` |
+| `odoo` | `odoo:20.0` | `0.0.0.0:8069` (HTTP, toda la red local) |
+| `proxy` | `nginx:alpine` | `0.0.0.0:8443` (HTTPS con certificado autofirmado) |
 | `db`   | `postgres:16` | solo red interna (no publicado) |
 
 Volumenes persistentes:
@@ -27,6 +28,25 @@ docker compose logs -f odoo
 ```
 
 Acceso: <http://localhost:8069>
+
+## Acceso desde la red local (tablets del bar)
+
+La máquina servidor tiene la IP de LAN `192.168.1.3` (hostname `LaRecaidaBar`).
+Cualquier dispositivo en la misma red (tablets, laptops) puede abrir el POS:
+
+- **Recomendado (HTTPS):** `https://192.168.1.3:8443/pos/ui/2`
+  - Proxy `nginx` en el puerto **8443** termina TLS y reenvía a Odoo
+    (`config/nginx/nginx.conf`), con soporte de WebSocket para el realtime.
+  - Certificado **autofirmado** en `config/nginx/certs/` con SAN
+    `LaRecaidaBar`, `localhost`, `127.0.0.1` y `192.168.1.3`.
+    En cada tablet, al entrar la primera vez, hay que **aceptar el certificado**.
+  - Para un dominio real con Let's Encrypt basta cambiar los certificados
+    por los del dominio y ajustar el `server_name`.
+- **HTTP plano:** `http://192.168.1.3:8069/pos/ui/2` (solo dentro de la LAN;
+  no usar fuera de casa).
+
+Odoo corre con `proxy_mode = True` (`config/odoo.conf`), así que los enlaces
+que genera ya salen con `https://…:8443` cuando se entra por el proxy.
 
 ## Base configurada: La Recaída Bar
 
@@ -106,16 +126,62 @@ fue cambiada por defecto y debe mantenerse fuera del repositorio.
   `rgba(255,255,255,0.07)`, texto `#FAFAFA` / `#8E8E93`.
 - Implementado en `la_recaida_branding`:
   - `static/src/css/login.css` — login web oscuro.
-  - `static/src/css/branding.css` — POS completo (barra, mesas, carta,
-    orden, cobro, ordenes, dialogos) + pantalla de NIP.
+  - `static/src/css/branding.css` — base oscura del POS (barra, mesas,
+    carta, orden, cobro, ordenes, dialogos) + pantalla de NIP.
+  - `static/src/css/pos_shell.css` — shell del design system Stitch.
   - `static/src/js/login_pin.js` — boton tactil de desbloqueo por NIP.
+  - `static/src/js/pos_sidebar.js` / `pos_shell.js` y
+    `static/src/xml/pos_shell.xml` — rail de modulos, titulo de pantalla,
+    cabecera de orden y tarjetas de mesa.
 - Fuentes empaquetadas localmente (`static/src/fonts/`, `fonts.css`):
   Plus Jakarta Sans, Geist y Geist Mono.
-- Layout: carta a la izquierda (64%) y panel de orden a la derecha (36%),
-  como en la maqueta; navegacion nativa de Odoo (Mesas/Caja/Ordenes) en la
-  barra superior en lugar del rail de 7 modulos del diseno.
-- Tras cambiar CSS/JS hay que regenerar assets, p. ej.:
-  `docker exec uastasi-odoo20-db psql -U odoo -d odoo_pos -c "DELETE FROM ir_attachment WHERE name LIKE '%_assets_pos%';" && docker compose restart odoo`
+
+### Shell del POS (adaptacion del diseno Stitch)
+
+- Rail lateral de 7 modulos (Mesas, Comandas, Carta, Impresion, Caja,
+  Inventario, Personal), colapsado a 76 px y expandible a 210 px; incluye
+  logo, indicador de terminal en linea, operador actual y bloqueo por PIN.
+- Barra superior de 52 px con titulo de pantalla, ocupacion del salon,
+  buscador de productos, cajero y menu.
+- **Mesas**: cuadricula de 3 columnas con numero, estado, total y tiempo de
+  la orden. Tocar una mesa abre su comanda (la navegacion nativa de Odoo se
+  mantiene).
+- **Carta / Comandas**: productos en 3 columnas con precio en Geist Mono,
+  pestanas de categoria con "Todo" activo y panel de orden al 36% a la
+  derecha, con cabecera Mesa/Orden, lineas, total, teclado y boton de pago
+  ambar.
+- **Caja** abre el cobro nativo del POS. **Impresion**, **Inventario** y
+  **Personal** muestran sus datos dentro del mismo POS (ruta
+  `/pos/ui/<config>/module/<modulo>`): impresoras KDS, existencias por
+  ubicacion y personal de la compania, con buscador y boton de actualizar.
+  Ya no abren el backend en otra pestana; las rutas `/odoo/lr-impresion`,
+  `/odoo/lr-inventario` y `/odoo/lr-personal` siguen existiendo como enlaces
+  directos al backend.
+- Pendiente para una siguiente iteracion: panel derecho de detalle de mesa
+  del mockup (hoy la mesa se abre directamente con un toque).
+- Tras cambiar CSS/JS/XML, Odoo regenera el bundle al recargar. Si hiciera
+  falta forzarlo:
+  `docker exec uastasi-odoo20-db psql -U odoo -d odoo_pos -c "DELETE FROM ir_attachment WHERE name LIKE 'point_of_sale.assets_prod%';" && docker compose restart odoo`
+
+## Centro de control de configuracion
+
+El modulo propio `la_recaida_pos_config` instala un panel unico en
+**Punto de Venta > Configuracion La Recaida**. Reune ocho secciones: general,
+salon, carta, comandas e impresion, cobros, usuarios, apariencia y operacion.
+El selector superior elige la configuracion POS (en esta base, id 2).
+
+- No duplica datos: usa campos `related` de `res.config.settings` sobre
+  `pos.config`. Solo anade `lr_theme` (oscuro/claro) y `lr_floor_view`
+  (tarjetas/cuadricula), que el shell del POS lee al iniciar sesion.
+- **Exportar/Importar JSON** respalda `pos.config`, impresoras KDS, estaciones
+  de categoria y parametros `la_recaida.*`. La importacion valida el formato
+  y aplica solo campos conocidos.
+- **Checklist de apertura** (impresoras, venta de prueba, PINs, informes) se
+  guarda por POS en `ir.config_parameter`.
+- Permisos: administradores y el grupo `group_lr_config_manager` editan;
+  `group_lr_config_viewer` solo lee.
+- Investigacion y decision de diseno: `docs/investigacion-modulo-configuracion.md`.
+  Detalles del modulo: `extra-addons/la_recaida_pos_config/README.md`.
 
 ## Modulos comunitarios y ecosistema Odoo 20.0
 
@@ -135,7 +201,20 @@ Estado real del ecosistema (verificado en GitHub/OCA, dic-2026):
     (Por preparar / En preparacion / Listo), reloj, contador y auto-refresco 5 s.
   - Estacion por categoria POS (`pos.category.kds_station`: bar/kitchen).
   - Estados en `pos.order.line` (`kds_state`): new -> preparing -> ready -> done.
-  - Solo muestra comandas enviadas (`pos.order.nb_print > 0`) o cobradas.
+  - Muestra las lineas enviadas a estacion (`kds_sent_at`); **al cobrar la orden
+    sus lineas pasan a "done" automaticamente** (el tablero no queda con
+    comandas viejas de ordenes ya pagadas). Hay recall manual (volver a "new").
+  - Las comandas se agrupan por orden; cada tarjeta tiene **Imprimir**
+    (ticket 80 mm en `/kds/ticket`) y **Cuenta** (`/kds/cuenta`). Todo el
+    contenido (producto, nota, mesa) se escapa contra XSS, en servidor y en
+    el tablero web.
+  - Rutas RPC usan `type="jsonrpc"`; los ids recibidos se validan (sin 500).
+  - La pagina KDS usa las fuentes locales (`fonts.css`), no Google Fonts.
+  - Impresion directa opcional por Ethernet ESC/POS: modelo `kds.printer`
+    (IP, puerto 9100, estacion y auto-impresion) en
+    Punto de Venta > Barra y Cocina > Impresoras. Reglas de acceso en
+    `security/ir.access.csv`. El ticket fija codepage PC437 (`ESC t 0`) y
+    envuelve el texto a 48 columnas (24 en negrita) para que no se corte.
   - Menu: Punto de Venta > Barra y Cocina > KDS Barra / KDS Cocina.
 - Impresion de comandas: gratis con el navegador (Ctrl+P) o impresora del sistema;
   `printer` viene en el core de Odoo 20. Opciones comerciales 20.0 en Odoo Apps Store:
@@ -181,9 +260,13 @@ docker compose down -v
 
 ## Seguridad local
 
-- El puerto 8069 se publica solo en `127.0.0.1`. Para exponerlo en la red
-  local cambia en `docker-compose.yml` a `"0.0.0.0:8069:8069"` y usa
-  firewall/HTTPS.
+- El POS se publica en la red local: HTTP en `0.0.0.0:8069` y HTTPS en
+  `0.0.0.0:8443` (proxy nginx con certificado autofirmado).
+- Recomendado: usar siempre el acceso **HTTPS 8443** desde las tablets y
+  dejar el firewall del servidor permitiendo 8069/8443 solo desde la LAN.
 - `.env` y `config/odoo.conf` contienen secretos y estan en `.gitignore`.
-- `admin_passwd` es la contrasena maestra de gestion de bases de datos;
-  no es la contrasena del usuario `admin`.
+  Los certificados autofirmados de `config/nginx/certs/` TAMBIEN deben
+  quedar fuera del repositorio (añadir a `.gitignore` si se publica el repo).
+- `admin_passwd` (`admin` en `config/odoo.conf`) es la contrasena maestra de
+  gestion de bases de datos; **cámbiala** antes de exponer el servicio fuera
+  de la red local. No es la contrasena del usuario `admin` de la base.

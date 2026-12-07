@@ -733,3 +733,62 @@
     flex: 1 1 auto !important;
     border-right: 0 !important;
 }
+
+/* ======================================================================
+   12. Salón: marca de agua detrás del contenido y mesas legibles
+   ====================================================================== */
+.pos::after {
+    z-index: 0 !important;
+}
+.pos > .pos-content,
+.pos .pos-topheader {
+    position: relative;
+    z-index: 1;
+}
+.pos .o_fp_canvas_inner {
+    position: relative;
+    z-index: 1;
+}
+
+/* Mesas: superficie sólida, borde visible y número grande */
+.pos .o_fp_table {
+    background: #1c1c1c !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 16px rgba(0, 0, 0, 0.45) !important;
+}
+.pos .o_fp_table:hover {
+    border-color: rgba(229, 154, 36, 0.75) !important;
+    background: #222222 !important;
+}
+.pos .o_fp_table .o_fp_table_number {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+    font-size: 26px !important;
+    font-weight: 700 !important;
+    color: #fafafa !important;
+}
+.pos .o_fp_table.o_fp_table_occupied,
+.pos .o_fp_table.table-occupied,
+.pos .o_fp_table.selected {
+    border-color: rgba(229, 154, 36, 0.85) !important;
+    background: #221a10 !important;
+}
+.pos .o_fp_table .table-timer-badge {
+    background: #e59a24 !important;
+    color: #120a00 !important;
+    border-radius: 9999px !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    padding: 2px 7px !important;
+}
+
+/* El contenido deja ver la marca de agua del .pos (detrás, no encima) */
+.pos > .pos-content {
+    background: transparent !important;
+}
+
+.pos .floor-screen .o_fp_canvas,
+.pos .floor-screen .o_fp_canvas_inner {
+    background: transparent !important;
+    background-image: none !important;
+}

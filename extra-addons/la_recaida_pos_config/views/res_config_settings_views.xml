@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.la.recaida.pos.config</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="100"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <t groups="base.group_system,la_recaida_pos_config.group_lr_config_viewer">
+                    <field name="pos_has_active_session" invisible="1"/>
+                </t>
+
+                <app string="La Recaida" name="la_recaida_pos_config" groups="base.group_system,la_recaida_pos_config.group_lr_config_viewer">
+                    <div class="o_lr_config_container">
+                        <div class="o_notification_alert alert alert-warning" invisible="not pos_has_active_session" role="alert">
+                            Hay una sesion abierta en este POS. Algunos cambios solo se aplican al cerrarla.
+                        </div>
+
+                        <setting type="header" string="Centro de control La Recaida">
+                            <field name="pos_config_id" options="{'no_open': True, 'no_create': True}"/>
+                        </setting>
+
+                        <block title="1. General y terminal" id="lr_general_block">
+                            <setting string="Cierre de sesion">
+                                <field name="pos_session_closing_mode"/>
+                                <field name="pos_session_closing_daily_hour" invisible="pos_session_closing_mode != 'daily'"/>
+                            </setting>
+                            <setting string="Impuestos y precios" groups="base.group_system">
+                                <field name="pos_iface_tax_included"/>
+                                <field name="pos_restrict_price_control"/>
+                                <field name="pos_limit_categories"/>
+                            </setting>
+                        </block>
+
+                        <block title="2. Salon y mesas" id="lr_floor_block">
+                            <setting string="Planos y mesas">
+                                <field name="pos_module_pos_restaurant" readonly="pos_has_active_session"/>
+                                <field name="pos_floor_ids" widget="many2many_tags"/>
+                                <field name="pos_default_screen" invisible="not pos_module_pos_restaurant"/>
+                            </setting>
+                            <setting string="Vista de mesas en el POS">
+                                <field name="lr_floor_view"/>
+                            </setting>
+                        </block>
+
+                        <block title="3. Carta y precios" id="lr_catalog_block">
+                            <setting string="Categorias y presets">
+                                <field name="pos_iface_available_categ_ids" widget="many2many_tags"/>
+                                <field name="pos_use_presets"/>
+                                <field name="pos_default_preset_id" invisible="not pos_use_presets"/>
+                                <field name="pos_available_preset_ids" widget="many2many_tags" invisible="not pos_use_presets"/>
+                                <button name="%(point_of_sale.product_pos_category_action)d" type="action" string="Editar categorias y estaciones KDS" icon="east" class="btn-link"/>
+                            </setting>
+                            <setting string="Precios e impuestos">
+                                <field name="pos_use_pricelist"/>
+                                <field name="pos_pricelist_id" invisible="not pos_use_pricelist"/>
+                                <field name="pos_tax_regime_selection" groups="base.group_system"/>
+                                <field name="pos_default_fiscal_position_id" groups="base.group_system"/>
+                            </setting>
+                        </block>
+
+                        <block title="4. Comandas e impresion" id="lr_print_block">
+                            <setting string="Impresoras">
+                                <field name="pos_receipt_printer_ids" widget="many2many_tags"/>
+                                <field name="pos_preparation_printer_ids" widget="many2many_tags"/>
+                                <field name="pos_iface_print_auto"/>
+                                <button name="%(la_recaida_kds.action_kds_printer)d" type="action" string="Configurar impresoras KDS (IP y puerto)" icon="east" class="btn-link" groups="point_of_sale.group_pos_manager"/>
+                            </setting>
+                            <setting string="Ticket">
+                                <field name="pos_use_header_or_footer"/>
+                                <field name="pos_receipt_header" invisible="not pos_use_header_or_footer"/>
+                                <field name="pos_receipt_footer" invisible="not pos_use_header_or_footer"/>
+                            </setting>
+                        </block>
+
+                        <block title="5. Cobros y facturacion" id="lr_payment_block">
+                            <setting string="Metodos de pago" groups="base.group_system">
+                                <field name="pos_payment_method_ids" widget="many2many_tags"/>
+                            </setting>
+                            <setting string="Diarios y redondeo" groups="base.group_system">
+                                <field name="pos_journal_id"/>
+                                <field name="pos_closing_journal_id"/>
+                                <field name="pos_cash_rounding"/>
+                                <field name="pos_only_round_cash_method" invisible="not pos_cash_rounding"/>
+                                <field name="pos_rounding_method" invisible="not pos_cash_rounding"/>
+                            </setting>
+                            <setting string="Propinas">
+                                <field name="pos_iface_tipproduct"/>
+                                <field name="pos_tip_product_id" invisible="not pos_iface_tipproduct"/>
+                                <field name="pos_set_tip_after_payment"/>
+                                <field name="pos_auto_validate_electronic_payment"/>
+                            </setting>
+                        </block>
+
+                        <block title="6. Usuarios y turnos" id="lr_users_block">
+                            <setting string="Empleados del POS">
+                                <field name="pos_module_pos_hr"/>
+                                <field name="pos_manager_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
+                                <field name="pos_cashier_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
+                                <field name="pos_supervised_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
+                                <field name="pos_restrictive_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
+                                <field name="point_of_sale_ticket_unique_code"/>
+                            </setting>
+                        </block>
+
+                        <block title="7. Apariencia" id="lr_appearance_block">
+                            <setting string="Tema e identidad">
+                                <field name="lr_theme"/>
+                                <field name="pos_custom_logo"/>
+                                <field name="pos_customer_display_bg_img"/>
+                            </setting>
+                        </block>
+
+                        <block title="8. Operacion y seguridad" id="lr_ops_block">
+                            <setting string="Checklist de apertura">
+                                <field name="lr_check_printers"/>
+                                <field name="lr_check_test_sale"/>
+                                <field name="lr_check_pins"/>
+                                <field name="lr_check_reports"/>
+                            </setting>
+                            <setting string="Respaldo de la configuracion" groups="base.group_system,la_recaida_pos_config.group_lr_config_manager">
+                                <button name="action_lr_export" type="object" string="Exportar configuracion (JSON)" icon="download" class="btn-primary"/>
+                                <button name="action_lr_import" type="object" string="Importar configuracion (JSON)" icon="upload" class="btn-secondary"/>
+                            </setting>
+                        </block>
+                    </div>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

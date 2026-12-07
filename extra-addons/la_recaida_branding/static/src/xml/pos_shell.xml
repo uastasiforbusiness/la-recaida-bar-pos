@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <!-- ============================================================ -->
+    <!-- Rail lateral de módulos (design system Stitch)                -->
+    <!-- ============================================================ -->
+    <t t-name="la_recaida_branding.LrSidebar" t-translation="off">
+        <aside class="lr-sidebar" t-if="!this.isLogin" aria-label="Módulos del sistema">
+            <div class="lr-sidebar-top">
+                <button type="button" class="lr-brand" t-on-click="() => this.toggleSidebar()"
+                        title="Expandir menú lateral" aria-label="Expandir menú lateral">
+                    <span class="lr-brand-logo">
+                        <img src="/la_recaida_branding/static/src/img/logo.png" alt="La Recaída Bar"/>
+                        <span class="lr-live-dot" title="Terminal en línea"/>
+                    </span>
+                    <span class="lr-brand-text">
+                        <strong>La Recaída</strong>
+                        <small>Barra POS</small>
+                    </span>
+                </button>
+
+                <nav class="lr-nav" aria-label="Navegación principal">
+                    <button t-foreach="this.modules" t-as="m" t-key="m.key" type="button"
+                            class="lr-nav-item"
+                            t-att-class="{'lr-active': this.activeModule === m.key}"
+                            t-att-title="m.title"
+                            t-on-click="() => this.go(m.key)">
+                        <t t-set="icon" t-value="m.icon"/>
+                        <t t-call="la_recaida_branding.LrIcon"/>
+                        <span class="lr-nav-label" t-out="m.label"/>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="lr-sidebar-bottom">
+                <div class="lr-operator" t-att-title="this.operatorName">
+                    <span class="lr-operator-avatar" t-out="this.operatorInitial"/>
+                    <div class="lr-operator-text">
+                        <strong t-out="this.operatorName"/>
+                        <small>Turno actual</small>
+                    </div>
+                </div>
+                <button type="button" class="lr-lock" t-on-click="() => this.lock()" title="Bloquear con PIN">
+                    <t t-set="icon" t-value="'lock'"/>
+                    <t t-call="la_recaida_branding.LrIcon"/>
+                    <span class="lr-nav-label">PIN</span>
+                </button>
+            </div>
+        </aside>
+    </t>
+
+    <t t-name="la_recaida_branding.LrIcon" t-translation="off">
+        <svg class="lr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <g t-if="icon === 'table'">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M3 10h18M9 4v16M15 4v16"/>
+            </g>
+            <g t-elif="icon === 'receipt'">
+                <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/>
+                <path d="M9 8h6M9 12h6"/>
+            </g>
+            <g t-elif="icon === 'beer'">
+                <path d="M6 4h9v17H6zM15 8h3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3"/>
+                <path d="M6 8h9"/>
+            </g>
+            <g t-elif="icon === 'printer'">
+                <path d="M6 9V3h12v6"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <path d="M6 14h12v7H6z"/>
+            </g>
+            <g t-elif="icon === 'cash'">
+                <rect x="3" y="9" width="18" height="11" rx="2"/>
+                <path d="M7 9V5h10v4M7 14h10M12 9v11"/>
+            </g>
+            <g t-elif="icon === 'box'">
+                <path d="M21 8l-9-5-9 5v8l9 5 9-5z"/>
+                <path d="M3 8l9 5 9-5M12 13v8"/>
+            </g>
+            <g t-elif="icon === 'users'">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            </g>
+            <g t-elif="icon === 'lock'">
+                <rect x="4" y="10" width="16" height="11" rx="2"/>
+                <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+            </g>
+        </svg>
+    </t>
+
+    <!-- Título de pantalla en la barra superior -->
+    <t t-name="la_recaida_branding.LrTopbarTitle" t-translation="off">
+        <div class="lr-topbar-title">
+            <span class="lr-topbar-screen" t-out="this.title"/>
+            <span class="lr-topbar-pill" t-if="this.occupancy">
+                <span class="lr-topbar-dot"/>
+                <span t-out="this.occupancy"/>
+            </span>
+        </div>
+    </t>
+
+    <!-- Cabecera del panel de orden -->
+    <t t-name="la_recaida_branding.LrOrderHeader" t-translation="off">
+        <div class="lr-orderhead">
+            <div class="lr-orderhead-main">
+                <h2 t-out="this.tableName"/>
+                <p t-out="this.orderLabel"/>
+            </div>
+            <span class="lr-orderhead-pill" t-if="this.guests" t-out="this.guests + 'p'"/>
+        </div>
+    </t>
+
+    <!-- ============================================================ -->
+    <!-- Parches a las plantillas del POS                              -->
+    <!-- ============================================================ -->
+    <t t-inherit="point_of_sale.Chrome" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('pos')]" position="inside">
+            <LrSidebar/>
+        </xpath>
+    </t>
+
+    <t t-inherit="point_of_sale.Navbar" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('navbar-menu')]" position="before">
+            <LrTopbarTitle/>
+        </xpath>
+    </t>
+
+    <t t-inherit="point_of_sale.ProductScreen" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('leftpane')]" position="inside">
+            <LrOrderHeader/>
+        </xpath>
+    </t>
+
+    <t t-inherit="point_of_sale.CategorySelector" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('category-button')]" position="inside">
+            <span class="lr-cat-active" t-if="category.isSelected"/>
+        </xpath>
+        <xpath expr="//div[contains(@t-attf-class, 'category-list')]" position="inside">
+            <button type="button"
+                    class="category-button lr-cat-all p-1 btn btn-light d-flex align-items-center rounded-3 gap-1"
+                    t-on-click="() => this.pos.setSelectedCategory(0)">
+                <div class="o_line_clamp o_line_clamp_2 flex-grow-1 text-center">
+                    <t t-out="'Todo'"/>
+                </div>
+                <span class="lr-cat-active"
+                      t-if="!this.pos.selectedCategory or this.pos.selectedCategory.id === 0"/>
+            </button>
+        </xpath>
+    </t>
+
+    <t t-inherit="point_of_sale.ProductCard" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('product-content')]" position="inside">
+            <span class="lr-product-price" t-if="this.props.product.displayPriceUnit"
+                  t-out="this.props.product.displayPriceUnit"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="pos_restaurant.floor_screen_element" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_fp_table_number')]/.." position="inside">
+            <div class="lr-table-info" t-if="this.isKanban">
+                <div class="lr-table-statusline">
+                    <span class="lr-table-dot"
+                          t-attf-class="lr-table-dot {{ this.lrTableStatus(table) === 'Disponible' ? 'lr-dot-free' : 'lr-dot-busy' }}"/>
+                    <span class="lr-table-status" t-out="this.lrTableStatus(table)"/>
+                </div>
+                <div class="lr-table-bottom">
+                    <span t-attf-class="lr-table-total {{ this.lrTableStatus(table) === 'Disponible' ? 'lr-free' : '' }}"
+                          t-out="this.lrTableTotal(table)"/>
+                    <span class="lr-table-meta" t-out="this.lrTableMeta(table)"/>
+                </div>
+            </div>
+        </xpath>
+    </t>
+
+</templates>

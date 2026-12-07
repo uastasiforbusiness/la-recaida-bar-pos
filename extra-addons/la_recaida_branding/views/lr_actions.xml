@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Enlaces directos al backend con ruta propia (lr-inventario, lr-personal).
+         El rail del POS ya no los usa: ahora muestra los datos en el mismo POS. -->
+    <record id="action_lr_inventario" model="ir.actions.act_window">
+        <field name="name">Inventario</field>
+        <field name="res_model">stock.quant</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">lr-inventario</field>
+    </record>
+
+    <record id="action_lr_personal" model="ir.actions.act_window">
+        <field name="name">Personal</field>
+        <field name="res_model">hr.employee.public</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">lr-personal</field>
+    </record>
+</odoo>

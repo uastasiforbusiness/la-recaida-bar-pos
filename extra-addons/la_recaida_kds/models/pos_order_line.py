@@ -1,4 +1,8 @@
+import logging
+
 from odoo import api, fields, models
+
+_logger = logging.getLogger(__name__)
 
 
 class PosOrderLine(models.Model):
@@ -31,6 +35,7 @@ class PosOrderLine(models.Model):
             else:
                 line.kds_station = False
 
+    @api.private
     def kds_set_state(self, state):
         for line in self:
             line.kds_state = state
@@ -52,4 +57,19 @@ class PosOrderLine(models.Model):
             order = self.env["pos.order"].browse(order_id) if order_id else None
             if order and order.table_id:
                 vals["kds_sent_at"] = now
-        return super().create(vals_list)
+        lines = super().create(vals_list)
+
+        # Impresión automática en impresoras LAN configuradas (opcional).
+        try:
+            pending = lines.filtered(
+                lambda l: l.kds_sent_at and l.kds_station and l.order_id.table_id
+            )
+            groups = {}
+            for line in pending:
+                groups.setdefault((line.order_id, line.kds_station), self.browse())
+                groups[(line.order_id, line.kds_station)] |= line
+            for (order, station), group in groups.items():
+                self.env["kds.printer"]._queue_ticket(order, station, group)
+        except Exception:  # nunca romper la creación de la orden
+            _logger.exception("KDS: fallo al imprimir comanda")
+        return lines

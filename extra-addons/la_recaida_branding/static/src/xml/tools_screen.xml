@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <!-- Datos de Impresión, Inventario y Personal: el rail no abandona el POS,
+         consulta la información en la misma pantalla. -->
+    <t t-name="la_recaida_branding.LrToolsScreen" t-translation="off">
+        <div class="lr-tools-screen">
+            <header class="lr-tools-head">
+                <div class="lr-tools-titles">
+                    <h1 t-out="this.currentSource().title"/>
+                    <p t-out="this.currentSource().hint"/>
+                </div>
+                <div class="lr-tools-actions">
+                    <label class="lr-tools-search">
+                        <svg class="lr-tools-icon" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                             aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"/>
+                            <path d="M20 20l-3.6-3.6"/>
+                        </svg>
+                        <input type="search"
+                               placeholder="Buscar en la lista..."
+                               aria-label="Buscar en la lista"
+                               t-att-value="this.state.query"
+                               t-on-input="(ev) => this.onQueryInput(ev)"/>
+                    </label>
+                    <button type="button" class="lr-btn lr-btn-secondary lr-tools-refresh"
+                            t-att-disabled="this.state.loading"
+                            t-on-click="() => this.refresh()">
+                        <svg class="lr-tools-icon" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                             stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 11a8 8 0 1 0-2.6 5.9"/>
+                            <path d="M20 4v7h-7"/>
+                        </svg>
+                        <span>Actualizar</span>
+                    </button>
+                </div>
+            </header>
+
+            <p class="lr-tools-count" t-if="!this.state.loading and !this.state.error">
+                <t t-out="this.visibleRows().length"/>
+                <span> de </span>
+                <t t-out="this.state.rows.length"/>
+                <span> registros</span>
+            </p>
+
+            <div class="lr-tools-message" t-if="this.state.loading">
+                Cargando información...
+            </div>
+            <div class="lr-tools-message lr-tools-error" t-elif="this.state.error"
+                 t-out="this.state.error"/>
+            <div class="lr-tools-message" t-elif="!this.state.rows.length"
+                 t-out="this.currentSource().empty"/>
+            <div class="lr-tools-message" t-elif="!this.visibleRows().length">
+                Ningún registro coincide con la búsqueda.
+            </div>
+
+            <div class="lr-tools-table" t-else="">
+                <div class="lr-tools-row lr-tools-row-head"
+                     t-att-style="'--lr-cols: ' + this.currentSource().columns.length">
+                    <span t-foreach="this.currentSource().columns" t-as="columnLabel"
+                          t-key="columnLabel" t-out="columnLabel"/>
+                </div>
+                <div t-foreach="this.visibleRows()" t-as="row" t-key="row.id"
+                     class="lr-tools-row"
+                     t-att-class="{'lr-tools-row-off': row.tone === 'off'}"
+                     t-att-style="'--lr-cols: ' + row.cells.length">
+                    <span t-foreach="row.cells" t-as="cell" t-key="cell_index" t-out="cell"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

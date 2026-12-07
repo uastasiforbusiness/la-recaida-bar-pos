@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="lr_pos_config_action" model="ir.actions.act_window">
+        <field name="name">Configuracion POS La Recaida</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="base.res_config_settings_view_form"/>
+    </record>
+
+    <menuitem id="lr_config_menu" name="Configuracion La Recaida" parent="point_of_sale.menu_point_root" action="lr_pos_config_action" sequence="30" groups="base.group_system,la_recaida_pos_config.group_lr_config_viewer"/>
+</odoo>

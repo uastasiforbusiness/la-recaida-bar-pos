@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="lr_config_export_view_form" model="ir.ui.view">
+        <field name="name">lr.config.export.view.form</field>
+        <field name="model">lr.config.export</field>
+        <field name="arch" type="xml">
+            <form string="Exportar configuracion POS">
+                <sheet>
+                    <group>
+                        <field name="name" invisible="1"/>
+                        <field name="data" filename="name" readonly="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Cerrar" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

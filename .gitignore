@@ -17,7 +17,12 @@ extra-addons/*
 !extra-addons/auto_backup/**
 !extra-addons/la_recaida_kds/
 !extra-addons/la_recaida_kds/**
+!extra-addons/la_recaida_pos_config/
+!extra-addons/la_recaida_pos_config/**
 
 # Python
 __pycache__/
 *.pyc
+
+# Certificados TLS del proxy nginx (autofirmados, privados)
+config/nginx/certs/

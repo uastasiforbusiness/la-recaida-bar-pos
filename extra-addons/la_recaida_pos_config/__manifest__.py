@@ -1,0 +1,25 @@
+{
+    "name": "La Recaida POS Config",
+    "version": "20.0.1.0.0",
+    "category": "Point of Sale",
+    "author": "La Recaida Bar",
+    "summary": "Centro de control de la configuracion del POS La Recaida",
+    "depends": [
+        "point_of_sale",
+        "pos_restaurant",
+        "pos_hr",
+        "l10n_mx",
+        "la_recaida_kds",
+        "la_recaida_branding",
+    ],
+    "data": [
+        "security/la_recaida_pos_config_security.xml",
+        "security/ir.access.csv",
+        "views/lr_config_export_views.xml",
+        "views/lr_config_import_views.xml",
+        "views/res_config_settings_views.xml",
+        "views/menu.xml",
+    ],
+    "installable": True,
+    "license": "LGPL-3",
+}
