@@ -233,9 +233,21 @@ export class LrOrderHeader extends Component {
         );
     }
 
-    openSplit() {
-        if (this.canSplit) {
-            this.pos.navigate("SplitBillScreen", { orderUuid: this.order.uuid });
+    async openSplit() {
+        if (!this.canSplit) {
+            return;
+        }
+        try {
+            await this.pos.syncAllOrders({
+                orders: [this.order],
+                force: true,
+                throw: true,
+            });
+            this.pos.navigate("LrSplitScreen", { orderUuid: this.order.uuid });
+        } catch {
+            this.pos.notification.add("No se pudo guardar la cuenta para dividir.", {
+                type: "danger",
+            });
         }
     }
 

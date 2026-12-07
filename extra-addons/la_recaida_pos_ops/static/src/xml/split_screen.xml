@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="la_recaida_pos_ops.LrSplitScreen">
+        <div class="lr-split-screen">
+            <header class="lr-split-head">
+                <button type="button" class="lr-split-back" t-on-click="() => this.back()">← Volver</button>
+                <div>
+                    <h2>Dividir cuenta</h2>
+                    <p t-if="this.state.data" t-out="this.state.data.table + ' · Total ' + this.formatMoney(this.state.data.total)"/>
+                </div>
+                <button type="button" class="lr-split-refresh" t-on-click="() => this.load()">Actualizar</button>
+            </header>
+            <div class="lr-split-error" t-if="this.state.error" t-out="this.state.error"/>
+            <div class="lr-split-loading" t-if="this.state.loading">Cargando cuenta...</div>
+            <main class="lr-split-main" t-if="this.state.data &amp;&amp; !this.state.loading">
+                <section class="lr-split-lines">
+                    <h3>Productos de la cuenta principal</h3>
+                    <table>
+                        <thead><tr><th>Producto</th><th>Total</th><th>Disponible</th><th>A mover</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="this.state.data.lines" t-as="line" t-key="line.id">
+                                <td><strong t-out="line.product"/><small t-if="line.course" t-out="' · ' + line.course"/></td>
+                                <td t-out="this.formatMoney(line.total)"/>
+                                <td t-out="line.qty"/>
+                                <td><input type="number" min="0" t-att-max="line.qty" step="0.01" t-att-value="this.state.qty[line.id]" t-on-input="(ev) => this.setQty(line, ev)"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+                <aside class="lr-split-side">
+                    <h3>Nueva cuenta hija</h3>
+                    <label>Etiqueta<input type="text" t-att-value="this.state.label" t-on-input="(ev) => this.state.label = ev.target.value"/></label>
+                    <p class="lr-split-hint">Selecciona cantidades y crea la cuenta. El POS recargará los datos del servidor.</p>
+                    <button type="button" class="lr-split-primary" t-att-disabled="!this.canApply" t-on-click="() => this.applySplit()">
+                        <t t-if="this.state.saving">Guardando...</t><t t-else="">Crear cuenta hija</t>
+                    </button>
+                    <h3>Cuentas de la mesa</h3>
+                    <div class="lr-split-checks">
+                        <article t-foreach="this.state.data.checks" t-as="check" t-key="check.id">
+                            <div><strong t-out="check.label"/><small t-out="check.lines + ' ítems'"/></div>
+                            <span t-out="this.formatMoney(check.total)"/>
+                            <button type="button" t-on-click="() => this.openCheck(check)">Abrir / Cobrar</button>
+                        </article>
+                    </div>
+                </aside>
+            </main>
+        </div>
+    </t>
+</templates>

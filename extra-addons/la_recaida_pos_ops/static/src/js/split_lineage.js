@@ -48,11 +48,22 @@ patch(SplitBillScreen.prototype, {
 
 
 patch(ControlButtons.prototype, {
-    openSplitPage() {
+    async openSplitPage() {
         if (!this.pos.config.lr_split_enabled) {
             this.pos.notification.add("Split check en mantenimiento.", { type: "warning" });
             return;
         }
-        return super.openSplitPage();
+        try {
+            await this.pos.syncAllOrders({
+                orders: [this.currentOrder],
+                force: true,
+                throw: true,
+            });
+            this.pos.navigate("LrSplitScreen", { orderUuid: this.currentOrder.uuid });
+        } catch {
+            this.pos.notification.add("No se pudo guardar la cuenta para dividir.", {
+                type: "danger",
+            });
+        }
     },
 });

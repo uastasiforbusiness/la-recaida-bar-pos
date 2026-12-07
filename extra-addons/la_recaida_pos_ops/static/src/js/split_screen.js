@@ -1,0 +1,126 @@
+/** @odoo-module **/
+/*
+ * La Recaída - Split Check server-first.
+ * Mueve cantidades en el servidor, recarga datos POS y evita que la UI local
+ * invente líneas o importes después de dividir.
+ */
+import { Component, onMounted, proxy, t, useProps } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+
+export class LrSplitScreen extends Component {
+    static template = "la_recaida_pos_ops.LrSplitScreen";
+    static storeOnOrder = false;
+
+    props = useProps({ orderUuid: t.string() });
+
+    setup() {
+        this.pos = usePos();
+        this.orm = this.pos.data?.orm;
+        this.state = proxy({
+            data: null,
+            loading: true,
+            error: "",
+            saving: false,
+            label: "",
+            qty: {},
+        });
+        onMounted(() => this.load());
+    }
+
+    async load() {
+        if (!this.orm) {
+            this.state.loading = false;
+            this.state.error = "El servicio de datos del POS no está disponible.";
+            return;
+        }
+        this.state.loading = true;
+        this.state.error = "";
+        try {
+            this.state.data = await this.orm.call("pos.config", "lr_split_snapshot", [
+                this.pos.config.id,
+                this.props.orderUuid,
+            ]);
+            this.state.label = this.state.data?.next_label || "";
+            this.state.qty = {};
+            for (const line of this.state.data?.lines || []) {
+                this.state.qty[line.id] = 0;
+            }
+        } catch (error) {
+            this.state.data = null;
+            this.state.error = this.errorMessage(error);
+        } finally {
+            this.state.loading = false;
+        }
+    }
+
+    errorMessage(error) {
+        return error?.data?.message || error?.message || "No se pudo cargar el split.";
+    }
+
+    setQty(line, ev) {
+        const value = parseFloat(ev.target.value || 0);
+        this.state.qty[line.id] = Math.max(0, Math.min(value || 0, line.qty));
+    }
+
+    get selectedItems() {
+        const lines = this.state.data?.lines || [];
+        return lines
+            .map((line) => ({ line_id: line.id, qty: this.state.qty[line.id] || 0 }))
+            .filter((item) => item.qty > 0);
+    }
+
+    get canApply() {
+        return Boolean(this.selectedItems.length && (this.state.label || "").trim() && !this.state.saving);
+    }
+
+    async applySplit() {
+        if (!this.canApply) {
+            return;
+        }
+        this.state.saving = true;
+        try {
+            await this.orm.call("pos.config", "lr_split_apply", [
+                this.pos.config.id,
+                this.state.data.root_id,
+                this.state.label.trim(),
+                this.selectedItems,
+            ]);
+            this.pos.notification.add("Cuenta hija creada.", { type: "success" });
+            await this.pos.data.resetIndexedDB();
+            window.location.reload();
+        } catch (error) {
+            this.state.error = this.errorMessage(error);
+            this.pos.notification.add(this.errorMessage(error), { type: "danger" });
+        } finally {
+            this.state.saving = false;
+        }
+    }
+
+    openCheck(check) {
+        const order = this.pos.models["pos.order"].find((o) => o.uuid === check.uuid);
+        if (!order) {
+            this.pos.notification.add("Recarga los datos del POS para abrir esta cuenta.", {
+                type: "warning",
+            });
+            return;
+        }
+        this.pos.setOrder(order);
+        this.pos.navigate("PaymentScreen", { orderUuid: order.uuid });
+    }
+
+    back() {
+        this.pos.navigate("ProductScreen", { orderUuid: this.props.orderUuid });
+    }
+
+    formatMoney(value) {
+        return this.pos.formatCurrency ? this.pos.formatCurrency(value || 0) : `$${(value || 0).toFixed(2)}`;
+    }
+}
+
+registry.category("pos_pages").add("LrSplitScreen", {
+    name: "LrSplitScreen",
+    component: LrSplitScreen,
+    route: `/pos/ui/${odoo.pos_config_id}/split/{string:orderUuid}`,
+    params: { orderUuid: true },
+});
