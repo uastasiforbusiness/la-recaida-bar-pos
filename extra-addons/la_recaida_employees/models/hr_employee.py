@@ -23,8 +23,14 @@ MAX_IMAGE_BYTES = 2 * 1024 * 1024
 class HrEmployee(models.Model):
     _inherit = "hr.employee"
 
-    lr_emergency_contact_name = fields.Char(string="Contacto de emergencia")
-    lr_emergency_contact_phone = fields.Char(string="Telefono de emergencia")
+    # Campos sólo de hr.employee: deben llevar grupo RRHH para que el
+    # fallback a hr.employee.public no intente prefetchearlos (Odoo 20).
+    lr_emergency_contact_name = fields.Char(
+        string="Contacto de emergencia", groups="hr.group_hr_user"
+    )
+    lr_emergency_contact_phone = fields.Char(
+        string="Telefono de emergencia", groups="hr.group_hr_user"
+    )
 
     def _lr_is_manager(self):
         user = self.env.user
