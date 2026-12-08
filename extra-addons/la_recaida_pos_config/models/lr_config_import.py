@@ -18,6 +18,7 @@ class LrConfigImport(models.TransientModel):
         if not (
             self.env.user.has_group("base.group_system")
             or self.env.user.has_group("la_recaida_pos_config.group_lr_config_manager")
+            or self.env.user.has_group("point_of_sale.group_pos_manager")
         ):
             raise AccessError(
                 _("Necesitas permisos de encargado para importar la configuracion del POS.")
