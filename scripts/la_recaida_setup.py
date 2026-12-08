@@ -6,6 +6,10 @@ Archiva (no borra) los datos demo para conservar el historial de órdenes.
 import base64
 import os
 import uuid
+from typing import Any, cast
+
+# `env` lo inyecta `odoo shell` antes de ejecutar el archivo.
+env = cast(Any, globals().get("env"))
 
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
 if not DRY_RUN and os.environ.get("CONFIRM_DESTRUCTIVE") != "1":
