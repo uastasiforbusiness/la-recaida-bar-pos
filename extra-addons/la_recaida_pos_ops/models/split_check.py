@@ -86,6 +86,8 @@ class PosConfig(models.Model):
             raise UserError(self.env._("Las cuentas deben ser de la misma mesa."))
         if not source.lr_is_split_child:
             raise UserError(self.env._("Solo puedes combinar una cuenta hija en su cuenta raíz."))
+        if target != source.lr_split_root_id:
+            raise UserError(self.env._("Solo puedes combinar una cuenta hija en su cuenta raíz."))
         lines = source.lines
         if not lines:
             raise UserError(self.env._("La cuenta no tiene productos."))
@@ -111,12 +113,12 @@ class PosConfig(models.Model):
         if root.lr_is_split_child:
             raise UserError(self.env._("Selecciona la cuenta raíz, no una cuenta hija."))
         children = self.env["pos.order"].search(
-            [("lr_split_root_id", "=", root.id), ("state", "=", "draft")]
+            [("lr_split_root_id", "=", root.id), ("state", "!=", "cancel")]
         )
         if not children:
             raise UserError(self.env._("No hay cuentas hijas para deshacer."))
         for child in children:
-            if child.payment_ids:
+            if child.state != "draft" or child.payment_ids:
                 raise UserError(
                     self.env._("No puedes deshacer: la cuenta %s tiene pagos aplicados.", child.lr_check_label or child.id)
                 )
@@ -242,10 +244,10 @@ class PosConfig(models.Model):
             if qty >= line.qty:
                 line.write({"order_id": child.id})
             else:
+                remaining = line.qty - qty
                 new_line = line.copy({"order_id": child.id, "qty": qty})
                 new_line.write(new_line._compute_amount_line_all(qty))
-                line.write({"qty": line.qty - qty})
-                line.write(line._compute_amount_line_all(line.qty - qty))
+                line.write({"qty": remaining, **line._compute_amount_line_all(remaining)})
             moved += qty
         if not moved:
             child.unlink()

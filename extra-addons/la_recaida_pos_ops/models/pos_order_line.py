@@ -12,8 +12,9 @@ class PosOrderLine(models.Model):
         return lines
 
     def write(self, vals):
+        orders = self.order_id
         res = super().write(vals)
-        for order in self.order_id:
+        for order in orders | self.order_id:
             order.with_context(lr_skip_pos_write=True)._compute_prices()
         return res
 
