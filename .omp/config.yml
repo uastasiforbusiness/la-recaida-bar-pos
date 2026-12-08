@@ -1,0 +1,6 @@
+# Solo estos servidores MCP en este proyecto: evita que se carguen
+# los de otros agentes (opencode: context7, deepwiki, rea) y limita el contexto.
+mcp:
+  allowedServers:
+    - codegraph
+    - odoo-db

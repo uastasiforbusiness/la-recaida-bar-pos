@@ -1,0 +1,28 @@
+{
+  "servers": {
+    "ruff": {
+      "command": "ruff",
+      "args": ["server"],
+      "fileTypes": [".py"],
+      "languageId": "python",
+      "rootMarkers": [".git"],
+      "isLinter": true
+    },
+    "ty": {
+      "command": "ty",
+      "args": ["server"],
+      "fileTypes": [".py"],
+      "languageId": "python",
+      "rootMarkers": [".git"]
+    },
+    "oxlint": {
+      "command": "oxlint",
+      "args": ["--lsp"],
+      "fileTypes": [".js", ".mjs", ".cjs", ".ts"],
+      "languageId": "javascript",
+      "rootMarkers": [".git"],
+      "isLinter": true
+    }
+  },
+  "idleTimeoutMs": 600000
+}

@@ -1,0 +1,25 @@
+target-version = "py312"
+line-length = 120
+
+# Addons de terceros: se lintean solo los propios y los scripts.
+exclude = [
+  "extra-addons/auditlog",
+  "extra-addons/auto_backup",
+  "extra-addons/web_dark_mode",
+  "extra-addons/web_responsive",
+]
+
+[lint]
+# Errores reales (sintaxis, imports, pyflakes, bugbear), sin estilo.
+select = ["E4", "E7", "E9", "F", "B"]
+# B904: Odoo traduce errores de entrada con UserError sin cadena `from`.
+# E741: `l` es el nombre convencional de linea en dominios/lambdas de Odoo.
+ignore = ["B904", "E741"]
+
+[lint.per-file-ignores]
+# Re-exports convencionales de Odoo.
+"**/__init__.py" = ["F401"]
+# El manifiesto es un dict literal a nivel de modulo.
+"**/__manifest__.py" = ["B018"]
+# Se ejecuta dentro de `odoo shell`: `env` lo inyecta Odoo.
+"scripts/la_recaida_setup.py" = ["F821"]

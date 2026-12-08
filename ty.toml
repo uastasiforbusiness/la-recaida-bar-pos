@@ -1,0 +1,4 @@
+# Odoo vive en el contenedor, no en el Python del host: sus imports no se
+# resuelven localmente y no son un error del codigo del addon.
+[rules]
+import-not-found = "ignore"

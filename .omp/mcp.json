@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/packages/coding-agent/src/config/mcp-schema.json",
+  "mcpServers": {
+    "codegraph": {
+      "type": "stdio",
+      "command": "/home/recaida/.local/bin/codegraph",
+      "args": ["serve", "--mcp", "--no-telemetry"],
+      "instructions": false,
+      "timeout": 60000
+    },
+    "odoo-db": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--network",
+        "uastasi-odoo20-net",
+        "-e",
+        "DSN",
+        "-v",
+        "/home/recaida/Desktop/UASTASI/.omp/dbhub.toml:/dbhub.toml:ro",
+        "bytebase/dbhub:2.1.0",
+        "--transport",
+        "stdio",
+        "--config",
+        "/dbhub.toml"
+      ],
+      "env": {
+        "DSN": "!python3 scripts/mcp_dsn.py"
+      },
+      "instructions": false,
+      "timeout": 60000
+    }
+  }
+}

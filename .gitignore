@@ -32,3 +32,11 @@ __pycache__/
 
 # Certificados TLS del proxy nginx (autofirmados, privados)
 config/nginx/certs/
+
+# Herramientas locales e indices (no versionar)
+.codegraph/
+.ruff_cache/
+.ty_cache/
+node_modules/
+*.log
+.omp/*.local.*

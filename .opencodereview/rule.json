@@ -1,0 +1,85 @@
+{
+  "rules": [
+    {
+      "path": "extra-addons/la_recaida_*/controllers/**/*.py",
+      "merge_system_rule": true,
+      "rule": "Controladores Odoo 20. Revisa: auth='public' solo si es intencional y sin datos sensibles; CSRF activo en POST; valida y normaliza toda entrada RPC (tipos, límites, ids existentes); no construyas dominios con datos del cliente sin sanear; no amplíes acceso con sudo(); no devuelvas objetos complejos ni secretos; maneja errores con UserError/AccessError traducidos. Reporta solo defectos explotables o fallos funcionales, con línea y corrección mínima."
+    },
+    {
+      "path": "extra-addons/la_recaida_*/models/**/*.py",
+      "merge_system_rule": true,
+      "rule": "Modelos Odoo 20. Revisa: ORM en lugar de SQL crudo; si hay SQL, parámetros y flush/invalidate correctos; sudo() mínimo y justificado; nada de create/write/search por registro dentro de bucles (batch); respeta record rules y company_id; traduce literales estáticos con self.env._(); _order termina en campo único; computes con depends completos y store coherente; constraints con mensajes traducidos; no uses eval/exec/pickle/getattr sobre datos externos; no dupliques lógica existente. Reporta solo defectos reales con evidencia."
+    },
+    {
+      "path": "extra-addons/la_recaida_*/**/*.py",
+      "merge_system_rule": true,
+      "rule": "Código Python de un addon Odoo 20. Aplica las reglas de .agents/skills/odoo-guidelines: imports ordenados y usados, nombres claros, sin estado global, sin credenciales, sin prints de depuración, transacciones y excepciones correctas, tests deterministas. Señala bugs, riesgos de seguridad y de datos; no comentes estilo menor."
+    },
+    {
+      "path": "extra-addons/la_recaida_*/static/src/**/*.js",
+      "merge_system_rule": true,
+      "rule": "JavaScript Owl 3 de Odoo. Revisa: sin getters nuevos, hooks Owl 3, sin parchear JS de terceros salvo necesidad documentada, sin innerHTML/insertAdjacentHTML con datos no confiables, listeners y observers con cleanup, sin carreras ni fugas, RPC en batch, nombres o_/lr_ y assets declarados. Señala solo defectos funcionales o de seguridad."
+    },
+    {
+      "path": "extra-addons/la_recaida_*/static/src/**/*.xml",
+      "merge_system_rule": true,
+      "rule": "Plantillas Owl de Odoo. Revisa: escape por defecto (t-esc/t-out), sin t-raw, iconos con rol y etiqueta o aria-hidden, keys estables en bucles, props y estado coherentes, sin lógica pesada en plantilla, accesibilidad táctil. Señala defectos reales."
+    },
+    {
+      "path": "extra-addons/la_recaida_*/static/src/**/*.scss",
+      "merge_system_rule": true,
+      "rule": "SCSS del POS. Revisa: selectores acotados a .pos/.o_ y sin estilos globales accidentales, !important solo para vencer estilos de Odoo, sin duplicar reglas, contraste y tamaños táctiles correctos, sin romper temas claro/oscuro. Señala defectos visuales o de mantenimiento con impacto."
+    },
+    {
+      "path": "extra-addons/la_recaida_*/views/**/*.xml",
+      "merge_system_rule": true,
+      "rule": "Vistas y datos XML de Odoo 20. Revisa: herencia anclada en name/hasclass estable, no en posición frágil; ids únicos; campos existentes y accesibles; grupos y permisos coherentes; sin duplicar acciones/menús; datos con noupdate correcto. Señala defectos que rompan instalación o acceso."
+    },
+    {
+      "path": "extra-addons/la_recaida_*/security/**/*",
+      "merge_system_rule": true,
+      "rule": "Seguridad Odoo. Revisa: cada modelo con ir.model.access; grupos mínimos; sin permiso write/create a todos; record rules coherentes con multi-compañía; campos sensibles restringidos; coherencia con sudo() en código. Señala escaladas de privilegio o datos expuestos."
+    },
+    {
+      "path": "extra-addons/la_recaida_*/__manifest__.py",
+      "merge_system_rule": true,
+      "rule": "Manifiesto Odoo 20. Revisa dependencias mínimas y existentes, orden de data, assets en el bundle correcto, versión, licencia, instalación limpia en base vacía. Señala fallos de carga."
+    },
+    {
+      "path": "scripts/**/*.py",
+      "merge_system_rule": true,
+      "rule": "Script de operación. Revisa: sin credenciales embebidas, validación de argumentos, idempotencia, manejo de errores, no borra datos sin confirmación explícita, rutas seguras. Señala riesgos de pérdida de datos o secretos."
+    },
+    {
+      "path": "scripts/**/*.sh",
+      "merge_system_rule": true,
+      "rule": "Shell de operación. Revisa: set -euo pipefail, comillas en variables, comprobación de comandos, sin secretos en argumentos/logs, sin rm -rf peligroso, idempotencia. Señala riesgos reales."
+    },
+    {
+      "path": "docker-compose.yml",
+      "merge_system_rule": true,
+      "rule": "Compose de producción. Revisa: secretos fuera del archivo, puertos expuestos solo lo necesario, volúmenes persistentes correctos, healthchecks, depends_on, redes, reinicio. Señala riesgos de seguridad o pérdida de datos."
+    }
+  ],
+  "exclude": [
+    "extra-addons/auditlog/**",
+    "extra-addons/auto_backup/**",
+    "extra-addons/web_dark_mode/**",
+    "extra-addons/web_responsive/**",
+    "docs/ui-reference/**",
+    ".agents/**",
+    ".opencodereview/**",
+    "**/i18n/**",
+    "**/*.po",
+    "**/*.pot",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.jpeg",
+    "**/*.gif",
+    "**/*.svg",
+    "**/*.woff2",
+    "**/*.xcf"
+  ]
+}

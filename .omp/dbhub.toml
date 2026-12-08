@@ -1,0 +1,12 @@
+# DBHub MCP: base odoo_pos en modo estrictamente solo lectura.
+# El DSN se inyecta por la variable de entorno DSN (ver .omp/mcp.json),
+# nunca se escribe aqui ni se versiona.
+[[sources]]
+id = "odoo_pos"
+dsn = "${DSN}"
+
+[[tools]]
+name = "execute_sql"
+source = "odoo_pos"
+readonly = true
+max_rows = 200
