@@ -19,6 +19,13 @@ class TestAdminServices(TransactionCase):
             company_id=cls.config.company_id.id,
             company_ids=[(6, 0, [cls.config.company_id.id])],
         )
+        cls.manager = new_test_user(
+            cls.env,
+            login="qa_admin_manager_f9",
+            groups="base.group_user,point_of_sale.group_pos_manager",
+            company_id=cls.config.company_id.id,
+            company_ids=[(6, 0, [cls.config.company_id.id])],
+        )
 
     def test_read_surfaces(self):
         config = self.config
@@ -46,6 +53,32 @@ class TestAdminServices(TransactionCase):
         data = self.config.with_user(self.cashier).lr_inventory_data(self.config.id)
         self.assertIn("products", data)
         self.assertFalse(data["can_edit"])
+
+    def test_pos_manager_can_edit_catalog_and_inventory(self):
+        manager_config = self.config.with_user(self.manager)
+        product_id = manager_config.lr_catalog_save(
+            self.config.id,
+            False,
+            {"name": "QA manager product", "list_price": 10.0},
+        )
+        self.assertTrue(product_id)
+        manager_config.lr_inventory_save(
+            self.config.id, product_id, {"min_stock": 3.0, "is_86": False}
+        )
+        product = self.env["product.template"].browse(product_id)
+        self.assertEqual(product.lr_min_stock, 3.0)
+        self.assertTrue(product.available_in_pos)
+
+    def test_pos_user_reads_employee_public_profile(self):
+        employee = self.env["hr.employee"].search([], limit=1)
+        self.assertTrue(employee)
+        self.assertTrue(employee.with_user(self.cashier).name)
+
+    def test_pos_manager_can_import_config(self):
+        payload = self.config.lr_config_export(self.config.id)
+        self.assertTrue(
+            self.config.with_user(self.manager).lr_config_import(self.config.id, payload)
+        )
 
     def test_spanish_config_labels(self):
         selections = self.config.lr_config_data(self.config.id)["selections"]

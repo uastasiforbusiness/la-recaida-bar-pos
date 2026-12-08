@@ -460,7 +460,9 @@ class PosConfig(models.Model):
             template_id = int(template_id)
         except (TypeError, ValueError):
             raise UserError(self.env._("El producto no es válido."))
-        template = self.env["product.template"].browse(template_id).exists()
+        # template writes (minimum stock / 86) are elevated after the manager
+        # check: point_of_sale.group_pos_manager only has read on products.
+        template = self.env["product.template"].sudo().browse(template_id).exists()
         if not template:
             raise UserError(self.env._("El producto no existe."))
         if template.company_id and template.company_id != config.company_id:
@@ -1028,10 +1030,15 @@ class PosConfig(models.Model):
         config_data = data.get("pos.config") or {}
         if config_data.get("id") != config.id:
             raise UserError(self.env._("El archivo pertenece a otro punto de venta."))
-        wizard = self.env["lr.config.import"].create(
-            {"data": BinaryBytes(raw, filename="la_recaida_pos_config.json")}
+        # The manager check already ran above; the wizard model only grants
+        # access to the custom manager group, while POS managers also reach
+        # this path from the in-POS console.
+        wizard = (
+            self.env["lr.config.import"]
+            .sudo()
+            .create({"data": BinaryBytes(raw, filename="la_recaida_pos_config.json")})
         )
-        wizard.action_import()
+        wizard.sudo().action_import()
         return True
 
     # ------------------------------------------------------------------
