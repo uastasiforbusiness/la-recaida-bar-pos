@@ -792,3 +792,29 @@
     background: transparent !important;
     background-image: none !important;
 }
+
+/* ======================================================================
+   13. Pantalla de reposo (SaverScreen): logo del restaurante a pantalla
+   completa en lugar del logo de Odoo.
+   Odoo pinta aquí <div class="pos-logo w-100 h-25"> con el SVG de Odoo.
+   ====================================================================== */
+.pos .login-overlay .pos-logo {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: min(76vh, 86vw) !important;
+    max-height: 100% !important;
+    background-image: url("/la_recaida_branding/static/src/img/logo.png") !important;
+    background-size: contain !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* En reposo el logo ya va centrado y grande: sobra la marca de agua. */
+.pos .login-overlay:has(.pos-logo)::after {
+    display: none !important;
+}
+
+/* Pantallas de bloqueo/reposo sin rail de módulos: el logo ocupa todo. */
+.pos.dvh-100:has(.login-overlay) .lr-sidebar {
+    display: none !important;
+}
