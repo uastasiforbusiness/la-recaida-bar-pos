@@ -163,7 +163,9 @@ class PosConfig(models.Model):
         if not isinstance(vals, dict):
             raise UserError(self.env._("Los datos del producto no son válidos."))
 
-        product = self.env["product.template"]
+        # product.template is read-only for POS managers, so the validated
+        # write is elevated instead of widening the stock/product ACLs.
+        product = self.env["product.template"].sudo()
         if product_id:
             try:
                 product_id = int(product_id)
@@ -296,7 +298,7 @@ class PosConfig(models.Model):
                         "No puedes archivar un producto con una orden abierta."
                     )
                 )
-            product.write(
+            product.sudo().write(
                 {
                     "active": False,
                     "available_in_pos": False,
@@ -304,5 +306,11 @@ class PosConfig(models.Model):
                 }
             )
         else:
-            product.write({"active": True, "lr_pos_archived": False})
+            product.sudo().write(
+                {
+                    "active": True,
+                    "available_in_pos": True,
+                    "lr_pos_archived": False,
+                }
+            )
         return True
