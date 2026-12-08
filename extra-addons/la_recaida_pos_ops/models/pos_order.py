@@ -10,12 +10,28 @@ class PosOrder(models.Model):
     lr_is_split_child = fields.Boolean(string="Cuenta hija")
 
     def _get_open_order(self, order):
-        # Split checks stay on the same table but must not be merged into the
-        # table's root check during POS sync.
+        # The order uuid is authoritative. Resolve it before the native
+        # same-table merge: otherwise syncing the root check would find the
+        # newest split child (id desc) and overwrite it with the root's data.
+        existing = self.search(
+            [("uuid", "=", order.get("uuid"))], limit=1, order="id desc"
+        )
+        if existing:
+            return existing
         if order.get("lr_is_split_child") or order.get("lr_split_parent_id"):
-            return self.search(
-                [("uuid", "=", order.get("uuid"))], limit=1, order="id desc"
+            return self.env["pos.order"]
+        # A new non-child order must not be merged into an existing split
+        # child if its own uuid is not on the server yet.
+        if order.get("table_id") and order.get("state") == "draft":
+            has_split_child = self.search_count(
+                [
+                    ("table_id", "=", order["table_id"]),
+                    ("state", "=", "draft"),
+                    ("lr_split_root_id", "!=", False),
+                ]
             )
+            if has_split_child:
+                return self.env["pos.order"]
         return super()._get_open_order(order)
 
     def write(self, vals):

@@ -104,6 +104,34 @@ class TestSplitCheck(CommonPosTest):
         self.assertEqual(len(root.lines), root_lines_before)
         self.assertTrue(second.lines)
 
+    def test_root_sync_does_not_resolve_to_child(self):
+        floor = self.env["restaurant.floor"].create({"name": "QA Split Floor"})
+        table = self.env["restaurant.table"].create(
+            {"floor_id": floor.id, "table_number": 99, "seats": 2}
+        )
+        order, _refund = self.create_backend_pos_order(
+            {
+                "pos_config": self.config,
+                "order_data": {"table_id": table.id},
+                "line_data": [{"product_id": self.product.id, "qty": 5}],
+            }
+        )
+        result = self._split(order, order.lines, 2, label="B")
+        child = self.env["pos.order"].browse(result["child_id"])
+        self.assertEqual(child.lr_split_root_id, order)
+
+        found = self.env["pos.order"]._get_open_order(
+            {
+                "uuid": order.uuid,
+                "session_id": self.session.id,
+                "table_id": table.id,
+                "state": "draft",
+                "config_id": self.config.id,
+            }
+        )
+        self.assertEqual(found, order)
+        self.assertNotEqual(found, child)
+
     def test_combine_requires_the_root_as_target(self):
         root, first, second = self._create_two_children()
 

@@ -12,7 +12,17 @@ class TestReservation(TransactionCase):
         )
         if not cls.config:
             raise cls.skipTest("No POS config with floors")
-        cls.table = cls.config.floor_ids[0].table_ids[:1]
+        tables = cls.config.floor_ids.table_ids
+        cls.table = next(
+            (
+                table
+                for table in tables
+                if not cls.env["pos.order"].search_count(
+                    [("table_id", "=", table.id), ("state", "=", "draft")]
+                )
+            ),
+            cls.env["restaurant.table"],
+        )
         if not cls.table:
             raise cls.skipTest("No table")
         cls.cashier = new_test_user(
