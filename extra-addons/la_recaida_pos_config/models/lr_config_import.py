@@ -3,7 +3,7 @@ import json
 from odoo import _, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from .res_config_settings import CATEGORY_FIELDS, EXPORT_CONFIG_FIELDS, PRINTER_FIELDS
+from .res_config_settings import EXPORT_CONFIG_FIELDS, PRINTER_FIELDS
 
 
 class LrConfigImport(models.TransientModel):

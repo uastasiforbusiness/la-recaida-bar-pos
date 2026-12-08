@@ -4,6 +4,7 @@ import io
 import ipaddress
 import json
 from datetime import UTC, datetime, time, timedelta
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from odoo import api, fields, models, release
@@ -888,7 +889,7 @@ class PosConfig(models.Model):
         if not isinstance(vals, dict):
             raise UserError(self.env._("La configuración no es válida."))
         config = self._lr_admin_config(config_id)
-        clean = {}
+        clean: dict[str, Any] = {}
 
         selections = {
             "session_closing_mode": ("daily", "closing"),
@@ -975,7 +976,7 @@ class PosConfig(models.Model):
             "supervised_employee_ids",
             "restrictive_employee_ids",
         }
-        write_vals = {}
+        write_vals: dict[str, Any] = {}
         for field_name, value in clean.items():
             if field_name in m2m_fields:
                 new_ids = sorted(value[0][2])
