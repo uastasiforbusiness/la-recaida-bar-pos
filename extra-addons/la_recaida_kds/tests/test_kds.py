@@ -59,11 +59,11 @@ class TestKdsComandas(CommonPosTest):
         )
         self.assertEqual(line.name, self.kds_product.display_name)
 
-    def test_payment_does_not_mark_served(self):
+    def test_payment_marks_served(self):
         order = self._create_order()
         order.write({"state": "paid"})
-        self.assertEqual(order.lines.kds_state, "new")
-        self.assertFalse(order.lines.kds_done_at)
+        self.assertEqual(order.lines.kds_state, "done")
+        self.assertTrue(order.lines.kds_done_at)
 
     def test_state_timestamps_and_recall(self):
         line = self._create_order().lines

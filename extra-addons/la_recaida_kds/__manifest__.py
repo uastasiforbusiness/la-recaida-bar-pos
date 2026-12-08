@@ -1,6 +1,6 @@
 {
     "name": "La Recaída KDS",
-    "version": "20.0.1.4.0",
+    "version": "20.0.1.5.0",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Pantalla de comandas para Barra y Cocina (KDS) sin costo",
