@@ -51,11 +51,11 @@ cat > config/odoo.conf <<EOF
 ; Modulos propios + modulos oficiales incluidos en la imagen odoo:20.0
 addons_path = /mnt/extra-addons,/usr/lib/python3/dist-packages/odoo/addons
 
-; Conexion a PostgreSQL (servicio "db" de docker-compose)
+; Conexion a PostgreSQL (servicio "db" de docker-compose).
+; La contrasena NO se escribe aqui: el entrypoint la toma de PASSWORD.
 db_host = db
 db_port = 5432
 db_user = ${POSTGRES_USER}
-db_password = ${POSTGRES_PASSWORD}
 
 ; Interfaz HTTP: 0.0.0.0 para que el puerto publicado sea accesible desde el host
 http_interface = 0.0.0.0
@@ -67,9 +67,8 @@ proxy_mode = True
 ; Solo esta base en produccion (staging la sobreescribe con --db-filter)
 dbfilter = ^odoo_pos$
 
-; Contrasena maestra para gestionar bases de datos (/web/database/manager).
-; NO es la contrasena del usuario "admin" de una base concreta.
-admin_passwd = ${ODOO_MASTER_PASSWORD}
+; La contrasena maestra se inyecta en /tmp/odoo.conf desde ADMIN_PASSWD
+; (ver config/odoo-entrypoint.sh), no se guarda en este archivo.
 
 ; Gestor de bases: desactivado por defecto en produccion.
 ; Para crear una base temporalmente: ODOO_LIST_DB=True ./setup.sh

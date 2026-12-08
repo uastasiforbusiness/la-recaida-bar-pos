@@ -4,7 +4,16 @@ Idempotente: se puede volver a ejecutar sin duplicar productos ni mesas.
 Archiva (no borra) los datos demo para conservar el historial de órdenes.
 """
 import base64
+import os
 import uuid
+
+DRY_RUN = os.environ.get("DRY_RUN") == "1"
+if not DRY_RUN and os.environ.get("CONFIRM_DESTRUCTIVE") != "1":
+    raise SystemExit(
+        "Este script reescribe la empresa, el catalogo, las sesiones y la "
+        "configuracion POS. Ejecutalo con CONFIRM_DESTRUCTIVE=1; para solo "
+        "ver el alcance usa DRY_RUN=1."
+    )
 
 COMPANY_NAME = "La Recaída Bar"
 LOGO_PATH = "/tmp/la-recaida-logo.jpg"
@@ -55,6 +64,41 @@ POS_CATEGORIES = [
 
 # ---------------------------------------------------------------- empresa/logo
 company = env.company
+
+if DRY_RUN:
+    print("DRY RUN: no se escribe nada")
+    print("  Empresa:", company.name)
+    print(
+        "  Sesiones abiertas:",
+        env["pos.session"].search_count(
+            [("state", "!=", "closed"), ("config_id.company_id", "=", company.id)]
+        ),
+    )
+    print(
+        "  Configuraciones POS:",
+        env["pos.config"].search_count([("company_id", "=", company.id)]),
+    )
+    print(
+        "  Productos activos de la compania:",
+        env["product.template"].search_count(
+            [("company_id", "in", (company.id, False))]
+        ),
+    )
+    raise SystemExit(0)
+
+target_config = env["pos.config"].search(
+    [("name", "=", COMPANY_NAME), ("company_id", "=", company.id)], limit=1
+)
+if target_config:
+    open_session = env["pos.session"].search(
+        [("config_id", "=", target_config.id), ("state", "!=", "closed")], limit=1
+    )
+    if open_session:
+        raise SystemExit(
+            "Hay una sesion POS abierta en la configuracion %s. "
+            "Cierrala en el POS antes de ejecutar este script." % target_config.name
+        )
+
 company.write({"name": COMPANY_NAME})
 company.partner_id.write({"name": COMPANY_NAME})
 mx = env["res.country"].search([("code", "=", "MX")], limit=1)
@@ -69,7 +113,7 @@ if es_mx:
     if not es_mx.active:
         es_mx.write({"active": True})
     company.partner_id.write({"lang": "es_MX"})
-    for user in env["res.users"].search([]):
+    for user in env["res.users"].search([("company_ids", "in", company.id)]):
         user.write({"lang": "es_MX"})
 else:
     print("AVISO: no se encontró el idioma es_MX; se omite el cambio de idioma")
@@ -104,7 +148,13 @@ if logo_b64:
     company.partner_id.write({"image_1920": logo_b64})
 
 # ------------------------------------------ cerrar sesiones demo abiertas
-for session in env["pos.session"].search([("state", "!=", "closed")]):
+for session in env["pos.session"].search(
+    [
+        ("state", "!=", "closed"),
+        ("config_id.company_id", "=", company.id),
+        ("config_id.name", "!=", COMPANY_NAME),
+    ]
+):
     for order in session.order_ids.filtered(lambda o: o.state == "draft"):
         order.write({"state": "cancel"})
     try:
@@ -114,7 +164,7 @@ for session in env["pos.session"].search([("state", "!=", "closed")]):
         session.write({"state": "closed"})
 
 # ------------------------------------------------- configuraciones POS demo
-for cfg in env["pos.config"].search([]):
+for cfg in env["pos.config"].search([("company_id", "=", company.id)]):
     if cfg.name != COMPANY_NAME:
         cfg.write({"active": False})
 
@@ -143,14 +193,24 @@ if not bebidas:
     )
 
 # ------------------------------------------- archivar catálogo demo (muebles)
-tips = env["product.template"].search([("name", "=", "Tips")], limit=1)
+tips = env["product.template"].search(
+    [("name", "=", "Tips"), ("company_id", "in", (company.id, False))], limit=1
+)
 if not tips:
     tips = env["product.template"].create(
-        {"name": "Tips", "type": "service", "sale_ok": False, "available_in_pos": False}
+        {
+            "name": "Tips",
+            "type": "service",
+            "sale_ok": False,
+            "available_in_pos": False,
+            "company_id": company.id,
+        }
     )
 tips.write({"active": True, "available_in_pos": False})
 
-for product in env["product.template"].search([]):
+for product in env["product.template"].search(
+    [("company_id", "in", (company.id, False))]
+):
     if product.id != tips.id:
         # No se toca available_in_pos: los productos demo pueden pertenecer a
         # combos y Odoo bloquea esa combinación. Archivado es suficiente para
@@ -163,9 +223,13 @@ created_products = []
 for cat_name, items in MENU.items():
     pos_cat = pos_cats[cat_name]
     for name, price in items:
-        product = env["product.template"].search([("name", "=", name)], limit=1)
+        product = env["product.template"].search(
+            [("name", "=", name), ("company_id", "in", (company.id, False))],
+            limit=1,
+        )
         values = {
             "name": name,
+            "company_id": company.id,
             "list_price": price,
             "available_in_pos": True,
             "sale_ok": True,
@@ -188,11 +252,23 @@ for cat_name, items in MENU.items():
 
 # ------------------------------------------------------------ métodos de pago
 cash = env["pos.payment.method"].search(
-    [("name", "in", ["Cash", "Efectivo"])], limit=1
-) or env["pos.payment.method"].search([("type", "=", "cash")], limit=1)
+    [
+        ("name", "in", ["Cash", "Efectivo"]),
+        ("company_id", "=", company.id),
+    ],
+    limit=1,
+) or env["pos.payment.method"].search(
+    [("type", "=", "cash"), ("company_id", "=", company.id)], limit=1
+)
 card = env["pos.payment.method"].search(
-    [("name", "in", ["Card", "Tarjeta"])], limit=1
-) or env["pos.payment.method"].search([("type", "=", "bank")], limit=1)
+    [
+        ("name", "in", ["Card", "Tarjeta"]),
+        ("company_id", "=", company.id),
+    ],
+    limit=1,
+) or env["pos.payment.method"].search(
+    [("type", "=", "bank"), ("company_id", "=", company.id)], limit=1
+)
 
 if cash:
     cash.write({"name": "Efectivo", "active": True})
@@ -201,23 +277,41 @@ if cash:
 if card:
     card.write({"name": "Tarjeta", "active": True})
 
-for method in env["pos.payment.method"].search([]):
+for method in env["pos.payment.method"].search(
+    [("company_id", "=", company.id)]
+):
     if method not in (cash | card):
         method.write({"active": False})
 
 # --------------------------------------------------------------- POS config
-journal = env["account.journal"].search([("code", "=", "POSS")], limit=1)
+journal = env["account.journal"].search(
+    [("code", "=", "POSS"), ("company_id", "=", company.id)], limit=1
+)
 if not journal:
-    journal = env["account.journal"].search([("type", "=", "sale")], limit=1)
-closing = env["account.journal"].search([("code", "=", "POSC")], limit=1)
+    journal = env["account.journal"].search(
+        [("type", "=", "sale"), ("company_id", "=", company.id)], limit=1
+    )
+closing = env["account.journal"].search(
+    [("code", "=", "POSC"), ("company_id", "=", company.id)], limit=1
+)
 
 if not journal:
     journal = env["account.journal"].create(
-        {"name": "La Recaída Bar", "code": "POSS", "type": "bank"}
+        {
+            "name": "La Recaída Bar",
+            "code": "POSS",
+            "type": "bank",
+            "company_id": company.id,
+        }
     )
 if not closing:
     closing = env["account.journal"].create(
-        {"name": "La Recaída Bar - Cierre", "code": "POSC", "type": "bank"}
+        {
+            "name": "La Recaída Bar - Cierre",
+            "code": "POSC",
+            "type": "bank",
+            "company_id": company.id,
+        }
     )
 
 if journal:
@@ -227,24 +321,47 @@ if closing:
 
 # En Odoo 20 el asiento de venta/cierre exige journal de tipo "sale":
 # asegurar que journal_id y closing_journal_id de la config sean de venta.
-sale_journal = env["account.journal"].search([("type", "=", "sale")], limit=1)
+sale_journal = env["account.journal"].search(
+    [("type", "=", "sale"), ("company_id", "=", company.id)], limit=1
+)
 
 if not cash:
-    cash_journal = env["account.journal"].search([("type", "=", "cash")], limit=1)
+    cash_journal = env["account.journal"].search(
+        [("type", "=", "cash"), ("company_id", "=", company.id)], limit=1
+    )
     if not cash_journal:
         cash_journal = env["account.journal"].create(
-            {"name": "Caja La Recaída", "code": "CSH1", "type": "cash"}
+            {
+                "name": "Caja La Recaída",
+                "code": "CSH1",
+                "type": "cash",
+                "company_id": company.id,
+            }
         )
     cash = env["pos.payment.method"].create(
-        {"name": "Efectivo", "type": "cash", "journal_id": cash_journal.id}
+        {
+            "name": "Efectivo",
+            "type": "cash",
+            "journal_id": cash_journal.id,
+            "company_id": company.id,
+        }
     )
 if not card:
-    card_journal = env["account.journal"].search([("type", "=", "bank")], limit=1)
+    card_journal = env["account.journal"].search(
+        [("type", "=", "bank"), ("company_id", "=", company.id)], limit=1
+    )
     card = env["pos.payment.method"].create(
-        {"name": "Tarjeta", "type": "bank", "journal_id": card_journal.id}
+        {
+            "name": "Tarjeta",
+            "type": "bank",
+            "journal_id": card_journal.id,
+            "company_id": company.id,
+        }
     )
 
-for method in env["pos.payment.method"].search([]):
+for method in env["pos.payment.method"].search(
+    [("company_id", "=", company.id)]
+):
     if method not in (cash | card):
         method.write({"active": False})
 
@@ -279,7 +396,9 @@ if logo_b64:
     config_values["custom_logo"] = logo_b64
     config_values["custom_logo_name"] = logo_name
 
-pos_config = env["pos.config"].search([("name", "=", COMPANY_NAME)], limit=1)
+pos_config = env["pos.config"].search(
+    [("name", "=", COMPANY_NAME), ("company_id", "=", company.id)], limit=1
+)
 if pos_config:
     pos_config.write(config_values)
 else:

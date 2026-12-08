@@ -89,13 +89,18 @@ docker compose ps                              # estado de contenedores
 docker compose logs -f odoo                    # logs de Odoo
 docker exec uastasi-odoo20-db psql -U odoo -d odoo_pos -c "SELECT ..."
 ./setup.sh                                     # regenera .env/config (idempotente)
-docker compose run --rm -T odoo odoo shell -d odoo_pos --no-http < scripts/la_recaida_setup.py
+docker compose run --rm -T -e CONFIRM_DESTRUCTIVE=1 odoo odoo shell -d odoo_pos --no-http < scripts/la_recaida_setup.py
 ```
 
-Reaplicar la configuracion del bar (idempotente, con logo opcional montado en /tmp):
+Reaplicar la configuracion del bar. El script reescribe empresa, catalogo,
+sesiones y configuracion POS: primero mira el alcance con `DRY_RUN=1` y luego
+confirma con `CONFIRM_DESTRUCTIVE=1`. El logo es opcional:
 
 ```bash
-docker compose run --rm -T \
+docker compose run --rm -T -e DRY_RUN=1 \
+  odoo odoo shell -d odoo_pos --no-http < scripts/la_recaida_setup.py
+
+docker compose run --rm -T -e CONFIRM_DESTRUCTIVE=1 \
   -v /ruta/al/logo.jpg:/tmp/la-recaida-logo.jpg:ro \
   odoo odoo shell -d odoo_pos --no-http < scripts/la_recaida_setup.py
 ```
@@ -268,8 +273,11 @@ docker compose down -v
 - El POS para tablets va por **HTTPS 8443** (proxy nginx con certificado
   autofirmado). Deja el firewall permitiendo solo 8443 desde la LAN.
 - `list_db = False` bloquea el listado/gestión de bases desde el navegador.
-- `.env` y `config/odoo.conf` contienen secretos y estan en `.gitignore`.
-  Los certificados autofirmados de `config/nginx/certs/` TAMBIEN deben
-  quedar fuera del repositorio (añadir a `.gitignore` si se publica el repo).
+- `.env` contiene los secretos y esta en `.gitignore`. `config/odoo.conf`
+  ya no guarda `db_password` ni `admin_passwd`: la contrasena de PostgreSQL
+  llega por `PASSWORD` y la maestra se inyecta en un `/tmp/odoo.conf` con
+  permisos 600 desde `config/odoo-entrypoint.sh`.
+- Los certificados autofirmados de `config/nginx/certs/` tambien quedan
+  fuera del repositorio.
 - `admin_passwd` se genera aleatorio desde `ODOO_MASTER_PASSWORD` en `.env`
   (no es `admin`). No es la contrasena del usuario `admin` de la base.

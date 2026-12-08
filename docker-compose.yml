@@ -43,10 +43,14 @@ services:
       PORT: 5432
       USER: ${POSTGRES_USER}
       PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_PASSWD: ${ODOO_MASTER_PASSWORD:?Define ODOO_MASTER_PASSWORD en .env}
+
+    entrypoint: ["/odoo-entrypoint.sh"]
 
     volumes:
       - odoo-web-data:/var/lib/odoo
       - ./config/odoo.conf:/etc/odoo/odoo.conf:ro
+      - ./config/odoo-entrypoint.sh:/odoo-entrypoint.sh:ro
       - ./extra-addons:/mnt/extra-addons
 
     healthcheck:
