@@ -163,8 +163,8 @@ function card(t) {
   div.className = "card " + t.state;
   const late = t.minutes >= 10 ? " late" : "";
   const items = t.lines.map(lineHtml).join("");
-  const multi = (t.order_ids || []).length > 1;
-  const checks = multi ? '<span class="course">' + esc((t.order_ids || []).length) + " cuentas</span>" : "";
+  const checkCount = (t.order_ids || []).length;
+  const checks = checkCount > 1 ? '<span class="course">' + esc(checkCount + " cuentas") + "</span>" : "";
   const paid = t.paid ? '<span class="paid">Pagada</span>' : "";
   const orderNote = t.order_note ? '<div class="order-note">' + esc(t.order_note) + "</div>" : "";
   div.innerHTML =
@@ -205,15 +205,13 @@ function card(t) {
   const p = document.createElement("button");
   p.textContent = "Imprimir";
   p.style.flex = "0 0 auto";
-  p.disabled = multi;
-  p.title = multi ? "Imprime la comanda desde el POS: la mesa tiene varias cuentas" : "";
+  p.title = "Reimprime la comanda de la mesa y curso";
   p.onclick = () => window.open("/kds/ticket?order_id=" + t.order_id + "&station=" + STATION, "_blank", "width=380,height=640");
   actions.appendChild(p);
   const c = document.createElement("button");
   c.textContent = "Cuenta";
   c.style.flex = "0 0 auto";
-  c.disabled = multi;
-  c.title = multi ? "Cobra desde el POS: la mesa tiene varias cuentas" : "";
+  c.title = "Imprime la pre-cuenta";
   c.onclick = () => window.open("/kds/cuenta?order_id=" + t.order_id, "_blank", "width=380,height=640");
   actions.appendChild(c);
   div.appendChild(actions);
@@ -413,6 +411,21 @@ class KdsController(http.Controller):
         lines.kds_set_state(state)
         return True
 
+    def _kds_ticket_orders(self, table, station):
+        """Todas las cuentas con comanda pendiente en la mesa para la
+        estación dada, el mismo conjunto que /kds/data agrupa en un ticket."""
+        return table.env["pos.order"].search(
+            [
+                ("table_id", "=", table.id),
+                ("session_id.state", "=", "opened"),
+                ("state", "!=", "cancel"),
+            ]
+        ).filtered(
+            lambda order: order.lines.filtered(
+                lambda l: l.kds_station == station and l._kds_visible()
+            )
+        )
+
     @http.route("/kds/ticket", auth="user", type="http")
     def kds_ticket(self, order_id=None, station="bar", **kw):
         self._check()
@@ -421,7 +434,18 @@ class KdsController(http.Controller):
         if not order:
             return request.not_found()
         station = station if station in STATIONS else "bar"
-        lines = order.lines.filtered(
+        html = self._kds_ticket_html(order, station)
+        return request.make_response(
+            html, headers=[("Content-Type", "text/html; charset=utf-8")]
+        )
+
+    def _kds_ticket_html(self, order, station):
+        # Un ticket de mesa agrupa todas las cuentas de la mesa con el mismo
+        # curso: la reimpresión debe incluir cada cuenta, no solo la primera.
+        ticket_orders = order
+        if order.table_id:
+            ticket_orders = self._kds_ticket_orders(order.table_id, station)
+        lines = ticket_orders.mapped("lines").filtered(
             lambda l: l.kds_station == station and l._kds_visible()
         )
         rows = []
@@ -445,17 +469,24 @@ class KdsController(http.Controller):
         if not rows:
             rows = ['<div class="item">Sin articulos pendientes</div>']
         table = _order_label(order)
-        html = TICKET % {
+        checks = len(ticket_orders)
+        check_names = ", ".join(
+            name for name in ticket_orders.mapped("name") if name
+        )
+        return TICKET % {
             "table": escape(table),
             "station": STATIONS[station],
             "time": fields.Datetime.context_timestamp(order, fields.Datetime.now()).strftime("%H:%M"),
             "order_name": escape(order.name or ""),
             "items": "".join(rows),
-            "footer": escape("Comanda %s" % (order.name or "")),
+            "footer": escape(
+                "Comanda %s%s"
+                % (
+                    order.name or "",
+                    f" · {checks} cuentas: {check_names}" if checks > 1 else "",
+                )
+            ),
         }
-        return request.make_response(
-            html, headers=[("Content-Type", "text/html; charset=utf-8")]
-        )
 
     @http.route("/kds/cuenta", auth="user", type="http")
     def kds_cuenta(self, order_id=None, **kw):

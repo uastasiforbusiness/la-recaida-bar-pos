@@ -63,6 +63,42 @@ class TestKdsComandas(CommonPosTest):
     def _board(self):
         return self.env["pos.order.line"]._kds_board_lines("bar")
 
+    def test_mesa_ticket_reprint_includes_all_checks(self):
+        floor = self.env["restaurant.floor"].create({"name": "QA KDS Mesa"})
+        table = self.env["restaurant.table"].create(
+            {"floor_id": floor.id, "table_number": 31, "seats": 4}
+        )
+        root, _refund = self.create_backend_pos_order(
+            {
+                "pos_config": self.pos_config_usd,
+                "order_data": {"table_id": table.id},
+                "line_data": [{"product_id": self.kds_product.id, "qty": 2}],
+            }
+        )
+        child, _refund2 = self.create_backend_pos_order(
+            {
+                "pos_config": self.pos_config_usd,
+                "order_data": {"table_id": table.id},
+                "line_data": [{"product_id": self.kds_product.id, "qty": 1}],
+            }
+        )
+        self.assertTrue(root.lines.kds_sent_at)
+        self.assertTrue(child.lines.kds_sent_at)
+
+        # La reimpresión con la primera cuenta debe traer las líneas de
+        # todas las cuentas de la mesa: es un ticket mesa+curso. El HTML
+        # lista las comandas incluidas en el pie.
+        from odoo.addons.la_recaida_kds.controllers.kds import KdsController
+
+        controller = KdsController()
+        html = controller._kds_ticket_html(root, "bar")
+        self.assertIn("Mesa 31", html)
+        self.assertIn("2 cuentas", html)
+        # Ambas cuentas entran: qty 2 de la raíz y qty 1 de la hija.
+        self.assertEqual(html.count('<div class="item">'), 2)
+        self.assertIn(">2</span>", html)
+        self.assertIn(">1</span>", html)
+
     def test_bar_order_is_sent_without_table(self):
         order = self._create_order()
         self.assertFalse(order.table_id)
