@@ -9,6 +9,9 @@
         "views/lr_actions.xml",
     ],
     "assets": {
+        "web.assets_tests": [
+            "la_recaida_branding/static/tests/tours/*",
+        ],
         "web.assets_backend": [
             "la_recaida_branding/static/src/css/backend.css",
         ],

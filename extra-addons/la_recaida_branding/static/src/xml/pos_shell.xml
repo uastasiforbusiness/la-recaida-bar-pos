@@ -22,6 +22,7 @@
                 <nav class="lr-nav" aria-label="Navegación principal">
                     <button t-foreach="this.modules()" t-as="m" t-key="m.key" type="button"
                             class="lr-nav-item"
+                            t-att-data-lr-module="m.key"
                             t-att-class="{'lr-active': this.activeModule() === m.key}"
                             t-att-title="m.title"
                             t-on-click="() => this.go(m.key)">
