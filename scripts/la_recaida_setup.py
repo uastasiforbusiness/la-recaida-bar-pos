@@ -163,9 +163,14 @@ for session in env["pos.session"].search(
         order.write({"state": "cancel"})
     try:
         session.close_session_from_ui({})
-    except Exception as exc:  # datos demo: no bloquear la configuración
-        print(f"AVISO: cierre forzado de sesión {session.id}: {exc}")
-        session.write({"state": "closed"})
+    except Exception as exc:
+        # No forzar state='closed': dejaría la sesión sin asiento de cierre
+        # ni facturación. Abortar deja la sesión como está.
+        raise SystemExit(
+            f"No se pudo cerrar la sesion POS {session.id} "
+            f"({session.name}): {exc}\n"
+            "Cierrala manualmente desde el POS y vuelve a ejecutar el script."
+        )
 
 # ------------------------------------------------- configuraciones POS demo
 for cfg in env["pos.config"].search([("company_id", "=", company.id)]):
@@ -210,7 +215,15 @@ if not tips:
             "company_id": company.id,
         }
     )
-tips.write({"active": True, "available_in_pos": False})
+# El campo tip_product_id referencia product.product: guardar la variante,
+# nunca el id de la plantilla (distinto cuando hay varias).
+tips.write(
+    {
+        "active": True,
+        "available_in_pos": False,
+        "taxes_id": [(6, 0, [])],
+    }
+)
 
 for product in env["product.template"].search(
     [("company_id", "in", (company.id, False))]
@@ -222,6 +235,12 @@ for product in env["product.template"].search(
         product.write({"active": False})
 
 # ------------------------------------------------------------ menú de bebidas
+# IVA incluido: el precio de carta es el precio final. Los productos del menú
+# llevan el impuesto de venta configurado en la empresa; Tips queda sin IVA.
+sale_tax = company.account_sale_tax_id
+if sale_tax and sale_tax.price_include_override != "tax_included":
+    sale_tax.write({"price_include_override": "tax_included"})
+
 sequence = 10
 created_products = []
 for cat_name, items in MENU.items():
@@ -243,7 +262,7 @@ for cat_name, items in MENU.items():
             # requieren quants (stock.quant rechaza consumibles no almacenables).
             "is_storable": True,
             "categ_id": bebidas.id,
-            "taxes_id": [(6, 0, [])],
+            "taxes_id": [(6, 0, sale_tax.ids)],
             "supplier_taxes_id": [(6, 0, [])],
             "pos_categ_ids": [(6, 0, [pos_cat.id])],
             "pos_sequence": sequence,
@@ -290,13 +309,11 @@ for method in env["pos.payment.method"].search(
         method.write({"active": False})
 
 # --------------------------------------------------------------- POS config
+# Renombrar solo diarios identificados con seguridad: por codigo (POSS/POSC)
+# o creados por este script. Nunca un diario tomado por tipo.
 journal = env["account.journal"].search(
     [("code", "=", "POSS"), ("company_id", "=", company.id)], limit=1
 )
-if not journal:
-    journal = env["account.journal"].search(
-        [("type", "=", "sale"), ("company_id", "=", company.id)], limit=1
-    )
 closing = env["account.journal"].search(
     [("code", "=", "POSC"), ("company_id", "=", company.id)], limit=1
 )
@@ -320,10 +337,9 @@ if not closing:
         }
     )
 
-if journal:
-    journal.write({"name": "La Recaída Bar"})
-if closing:
-    closing.write({"name": "La Recaída Bar - Cierre"})
+# Los diarios creados arriba ya nacen con el nombre correcto; los hallados
+# por codigo se dejan con el nombre que la BD les dio (no se renombran a
+# ciegas por ser el unico de su tipo).
 
 # En Odoo 20 el asiento de venta/cierre exige journal de tipo "sale":
 # asegurar que journal_id y closing_journal_id de la config sean de venta.
@@ -391,7 +407,7 @@ config_values = {
     "iface_available_categ_ids": [(6, 0, [c.id for c in pos_cats.values()])],
     "iface_group_by_categ": True,
     "iface_tipproduct": True,
-    "tip_product_id": tips.id,
+    "tip_product_id": tips.product_variant_id.id,
     "show_product_images": False,
     "receipt_header": "<div>LA RECAÍDA BAR</div><div>CANTARITOS • CERVEZAS</div>",
     "receipt_footer": "<div>¡Gracias por su visita!</div>",
