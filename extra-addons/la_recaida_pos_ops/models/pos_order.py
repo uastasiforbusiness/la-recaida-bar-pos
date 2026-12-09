@@ -149,10 +149,10 @@ class PosOrder(models.Model):
         # POS sync may receive the split child before the root. Reconcile all
         # open checks of each table by creation order; the oldest is the root.
         logged = set()
-        for table in orders.mapped("table_id"):
+        for config, table in {(order.config_id, order.table_id) for order in orders if order.table_id}:
             drafts = self.search(
                 [
-                    ("config_id", "=", orders[0].config_id.id),
+                    ("config_id", "=", config.id),
                     ("table_id", "=", table.id),
                     ("state", "=", "draft"),
                 ],
