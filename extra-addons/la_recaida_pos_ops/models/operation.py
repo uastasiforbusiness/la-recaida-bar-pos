@@ -15,11 +15,8 @@ class LrPosOperation(models.Model):
             ("split_check", "Dividir cuenta"),
             ("combine_check", "Combinar cuentas"),
             ("undo_split", "Deshacer split"),
-            ("split_check", "Dividir cuenta"),
             ("move_item", "Mover ítem"),
             ("split_item", "Dividir ítem"),
-            ("combine", "Combinar cuentas"),
-            ("undo", "Deshacer split"),
             ("transfer_table", "Transferir mesa"),
             ("transfer_server", "Transferir mesero"),
             ("fire_course", "Disparar curso"),
@@ -42,7 +39,12 @@ class LrPosOperation(models.Model):
         "res.company", default=lambda self: self.env.company, required=True
     )
 
+    @api.private
     @api.model
     def log(self, operation_type, **vals):
         vals["operation_type"] = operation_type
+        # El autor y la compañía son siempre el entorno actual: un llamador RPC
+        # no puede atribuir la operación a otro usuario ni a otra compañía.
+        vals["user_id"] = self.env.user.id
+        vals["company_id"] = self.env.company.id
         return self.sudo().create(vals)

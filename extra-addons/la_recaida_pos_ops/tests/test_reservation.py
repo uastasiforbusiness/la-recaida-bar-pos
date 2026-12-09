@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from odoo import fields
 from odoo.exceptions import AccessError, ValidationError
-from odoo.tests import TransactionCase, new_test_user
+from odoo.addons.point_of_sale.tests.common import CommonPosTest
+from odoo.tests import TransactionCase, new_test_user, tagged
 
 
 class TestReservation(TransactionCase):
@@ -87,3 +90,70 @@ class TestReservation(TransactionCase):
                     "duration": 60,
                 },
             )
+
+
+@tagged("post_install", "-at_install")
+class TestReservationSeat(CommonPosTest):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.config = cls.pos_config_usd
+        if not cls.config.current_session_id:
+            cls.config.open_ui()
+        cls.session = cls.config.current_session_id
+        cls.session.set_opening_control(0, None)
+        cls.floor = cls.env["restaurant.floor"].create({"name": "QA"})
+        cls.table = cls.env["restaurant.table"].create(
+            {"floor_id": cls.floor.id, "table_number": 900, "seats": 4}
+        )
+        cls.cashier = new_test_user(
+            cls.env,
+            login="lr_cashier_seat",
+            groups="base.group_user,point_of_sale.group_pos_user",
+            company_id=cls.config.company_id.id,
+            company_ids=[(6, 0, [cls.config.company_id.id])],
+        )
+
+    def _reservation(self, start_at):
+        return self.env["lr.table.reservation"].create(
+            {
+                "table_id": self.table.id,
+                "partner_name": "QA",
+                "party_size": 3,
+                "start_at": start_at,
+                "end_at": start_at + timedelta(hours=1),
+                "company_id": self.config.company_id.id,
+            }
+        )
+
+    def _order_as_cashier(self):
+        return (
+            self.env["pos.order"]
+            .with_user(self.cashier)
+            .create(
+                {
+                    "company_id": self.config.company_id.id,
+                    "session_id": self.config.current_session_id.id,
+                    "table_id": self.table.id,
+                    "amount_tax": 0,
+                    "amount_total": 0,
+                    "amount_paid": 0,
+                    "amount_return": 0,
+                }
+            )
+        )
+
+    def test_cashier_sync_seats_current_reservation(self):
+        reservation = self._reservation(fields.Datetime.now())
+        self.env.invalidate_all()
+        order = self._order_as_cashier()
+        self.assertEqual(reservation.state, "seated")
+        self.assertEqual(reservation.order_id, order)
+        self.assertEqual(order.customer_count, 3)
+
+    def test_future_reservation_stays_reserved(self):
+        reservation = self._reservation(fields.Datetime.now() + timedelta(days=3))
+        self.env.invalidate_all()
+        self._order_as_cashier()
+        self.assertEqual(reservation.state, "reserved")
+        self.assertFalse(reservation.order_id)

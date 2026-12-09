@@ -1,0 +1,208 @@
+# Invariantes del POS — La Recaída Bar (20)
+
+Reglas que SIEMPRE deben cumplirse. Cada una: enunciado, riesgo de negocio y verificación
+concreta. Al revisar un cambio del POS se recorre esta lista; una violación es un bug
+aunque compile y pase lint.
+
+Bases de verificación (2026-12-09): columnas de Odoo contrastadas contra `odoo/odoo` rama
+20.0 commit `4585e0391b`; campos `kds_*` y `auditlog` contra el repo del bar en GitHub main
+commit `63d57f5131`. La copia local puede diferir: si una columna no existe, confirma con
+`SELECT name FROM ir_model_fields WHERE model = '<modelo>' ORDER BY name;` (MCP `odoo-db`,
+solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
+
+## I1 — Total de orden = suma de líneas
+- **Enunciado:** en toda orden, `amount_total` = Σ `price_subtotal_incl` de sus líneas (±0.01).
+- **Riesgo:** cobrar de más o de menos; reportes e IVA que no cuadran con lo vendido.
+- **Verificación (SQL, esperado 0 filas):**
+  ```sql
+  SELECT o.id, o.amount_total, SUM(l.price_subtotal_incl) AS suma_lineas
+  FROM pos_order o JOIN pos_order_line l ON l.order_id = o.id
+  GROUP BY o.id, o.amount_total
+  HAVING ABS(o.amount_total - SUM(l.price_subtotal_incl)) > 0.01;
+  ```
+
+## I2 — IVA incluido en la config del bar
+- **Enunciado:** la config POS 2 usa `iface_tax_included = 'total'`; ningún flujo suma IVA encima del precio de carta.
+- **Riesgo:** doble impuesto al cliente; precios de carta que no coinciden con el ticket.
+- **Verificación (SQL + QA):**
+  ```sql
+  SELECT id, iface_tax_included FROM pos_config WHERE id = 2;  -- esperado: total
+  ```
+  QA: venta de prueba de un producto de $95 → ticket $95 con base e IVA desglosados por dentro.
+
+## I3 — Conservación de pagos y cambio
+- **Enunciado:** en órdenes pagadas, Σ pagos confirmados = `amount_total`; el cambio es un pago negativo y `amount_return` ≥ 0.
+- **Riesgo:** efectivo fantasma en caja; conciliación de tarjeta imposible; cambio registrado como ingreso.
+- **Verificación (SQL, esperado 0 filas en ambas):**
+  ```sql
+  SELECT o.id, o.amount_total, SUM(p.amount) AS pagado
+  FROM pos_order o JOIN pos_payment p ON p.pos_order_id = o.id
+  WHERE o.state IN ('paid','done')
+    AND (p.payment_status IS NULL OR p.payment_status = 'done')
+  GROUP BY o.id, o.amount_total
+  HAVING ABS(o.amount_total - SUM(p.amount)) > 0.01;
+
+  SELECT id FROM pos_order WHERE amount_return < 0;
+  ```
+
+## I4 — División de cuenta conserva centavos
+- **Enunciado:** Σ partes = total original; el residuo de centavos se asigna a una sola parte; cada parte cumple I1 e I3.
+- **Riesgo:** pérdida sistemática de centavos; cuentas que no suman; clientes cobrados de más.
+- **Verificación (tour/QA + SQL):** orden de $260 dividida en 3 → 86.67 + 86.67 + 86.66; ejecutar I1/I3 sobre las órdenes resultantes. Tour JS con plantilla de `point_of_sale/static/tests/pos/tours/`.
+- **[NECESITA VALIDACIÓN]** La división es lógica del frontend en 20 (no hay método `split` en los modelos). Falta confirmar que el shell propio del bar expone la acción nativa de dividir; probar en la UI antes de escribir una división propia.
+
+## I5 — Propina no gravada
+- **Enunciado:** el producto de propina ("Tips", `default_code = TIPS`) no tiene impuestos de venta y la propina no aparece como venta gravada.
+- **Riesgo:** IVA declarado de más; reporte de ventas inflado; propina tratada como ingreso del bar.
+- **Verificación (SQL, esperado impuesto NULL):**
+  ```sql
+  SELECT pt.id, pt.name, t.name AS impuesto
+  FROM product_template pt
+  LEFT JOIN product_taxes_rel rel ON rel.prod_id = pt.id
+  LEFT JOIN account_tax t ON t.id = rel.tax_id
+  WHERE pt.name = 'Tips';
+
+  SELECT iface_tipproduct, tip_product_id FROM pos_config WHERE id = 2;
+  ```
+- **[NECESITA VALIDACIÓN]** No puedo leer la BD local: falta confirmar si la config 2 tiene `iface_tipproduct` activo y a qué cuenta contable se registra la propina en este bar. El flujo nativo existe en 20 (ver skill `odoo-pos-20`); la decisión de activarlo y su contabilización son del dueño.
+
+## I6 — Trazabilidad de órdenes y sesiones
+- **Enunciado:** `auditlog` tiene reglas confirmadas sobre `pos.order` y `pos.session`; ninguna orden pagada se edita después del pago.
+- **Riesgo:** fraude sin rastro; imposible auditar cancelaciones, descuentos o cambios de precio.
+- **Verificación (SQL + QA):**
+  ```sql
+  SELECT model_name, state FROM auditlog_rule
+  WHERE model_name IN ('pos.order','pos.session');  -- esperado: state = confirmed
+  ```
+  QA: intentar editar una orden pagada desde el backend → debe rechazarse o quedar registrada; reembolso siempre como orden negativa (`is_refund`) ligada a la original.
+
+## I7 — Mesa ocupada ⇔ órdenes abiertas
+- **Enunciado:** ninguna mesa libre con órdenes sin pagar, ni ocupada sin ellas; la ocupación se deriva de órdenes (la mesa no tiene estado almacenado en 20).
+- **Riesgo:** mesas liberadas con deuda (pérdida directa) o mesas bloqueadas sin venta (menos rotación).
+- **Verificación (SQL + QA):**
+  ```sql
+  SELECT table_id, COUNT(*) AS ordenes_abiertas
+  FROM pos_order WHERE state = 'draft' AND table_id IS NOT NULL GROUP BY table_id;
+  ```
+  Cruzar con la pantalla de mesas. QA: dividir una cuenta y pagar una parte → la mesa sigue ocupada; pagar todo → se libera.
+
+## I8 — Sin líneas huérfanas
+- **Enunciado:** toda `pos.order.line` tiene orden existente.
+- **Riesgo:** totales corruptos y reportes falsos tras escrituras fuera del ORM.
+- **Verificación (SQL, esperado 0 filas):**
+  ```sql
+  SELECT l.id FROM pos_order_line l
+  LEFT JOIN pos_order o ON o.id = l.order_id WHERE o.id IS NULL;
+  ```
+  Nota: `order_id` es required con `ondelete=cascade`, así que por ORM es estructuralmente imposible; esta consulta detecta escrituras SQL directas (ver I20).
+
+## I9 — Navegación sin pérdida de líneas
+- **Enunciado:** ir mesas → carta → cobro → mesas conserva líneas, cantidades y notas de la orden.
+- **Riesgo:** artículos perdidos = venta no cobrada; comandas incompletas en barra/cocina.
+- **Verificación (tour JS):** tour con plantilla de `point_of_sale/static/tests/pos/tours/`: agregar 2 bebidas + 1 alimento, nota en una línea, navegar entre pantallas y verificar que la orden llega intacta al cobro.
+
+## I10 — Una sesión abierta por configuración
+- **Enunciado:** como máximo una `pos.session` en estado `opened` por `pos.config`.
+- **Riesgo:** caja dividida en dos sesiones; secuencias y arqueo que no cuadran.
+- **Verificación (SQL, esperado 0 filas):**
+  ```sql
+  SELECT config_id, COUNT(*) FROM pos_session
+  WHERE state = 'opened' GROUP BY config_id HAVING COUNT(*) > 1;
+  ```
+
+## I11 — Arqueo honesto
+- **Enunciado:** el extracto de la sesión cerrada cumple `balance_end` ≈ `balance_start` + Σ movimientos; `balance_end_real` es el conteo físico y su diferencia contra lo esperado queda registrada, no eliminada.
+- **Riesgo:** faltantes de caja ocultos (robo hormiga); corte que "siempre cuadra" y no detecta nada.
+- **Verificación (SQL + test Odoo):**
+  ```sql
+  SELECT s.id AS sesion, b.balance_start, b.balance_end, b.balance_end_real,
+         COALESCE(SUM(l.amount), 0) AS movimientos
+  FROM pos_session s
+  JOIN account_bank_statement b ON b.id = s.bank_statement_id
+  LEFT JOIN account_bank_statement_line l ON l.statement_id = b.id
+  WHERE s.state = 'closed' AND s.config_id = 2
+  GROUP BY s.id, b.balance_start, b.balance_end, b.balance_end_real
+  ORDER BY s.id DESC LIMIT 10;
+  ```
+  Test: cerrar sesión con faltante deliberado de $50 → la diferencia queda visible en el cierre y en el extracto; nadie la "corrige".
+
+## I12 — Sesión cerrada inmutable
+- **Enunciado:** ninguna orden se crea en una sesión después de su cierre (`stop_at`); la sesión cerrada no se reabre.
+- **Riesgo:** historia contable alterada; asientos y reportes de un día que cambian retroactivamente.
+- **Verificación (SQL, esperado 0 filas + auditlog):**
+  ```sql
+  SELECT o.id FROM pos_order o JOIN pos_session s ON s.id = o.session_id
+  WHERE s.state = 'closed' AND o.create_date > s.stop_at;
+  ```
+  Revisar `auditlog` de `pos.session` (I6) ante cualquier write sobre sesiones cerradas.
+
+## I13 — Sin comandas vivas en órdenes pagadas
+- **Enunciado:** ninguna línea con `kds_state` en new/preparing/ready pertenece a una orden en estado paid/done (regla local: al cobrar, las líneas con estación pasan a done).
+- **Riesgo:** tablero de cocina con comandas viejas; doble preparación de platillos ya cobrados.
+- **Verificación (SQL, esperado 0 filas):**
+  ```sql
+  SELECT l.id FROM pos_order_line l JOIN pos_order o ON o.id = l.order_id
+  WHERE l.kds_state IN ('new','preparing','ready') AND o.state IN ('paid','done');
+  ```
+  Campos `kds_*` del módulo `la_recaida_kds` (verificados en GitHub main; el hook está en `pos.order.write`).
+
+## I14 — Envío a estación idempotente
+- **Enunciado:** reintentos, doble clic o reconexión no duplican comandas; solo se envían líneas sin `kds_sent_at` o modificadas después del último envío.
+- **Riesgo:** comandas duplicadas = producto regalado y cocina saturada; pérdida de confianza en el tablero.
+- **Verificación (test Odoo + QA):** test al estilo de `extra-addons/la_recaida_kds/tests/test_kds.py`: enviar la misma orden dos veces → una sola tarjeta por orden y `kds_sent_at` escrito una vez. QA: doble clic rápido en "enviar" con la red lenta.
+
+## I15 — Impresora caída no bloquea el cobro
+- **Enunciado:** una impresora sin respuesta (timeout 3 s) registra warning y el flujo de venta/cobro termina; el ticket queda pendiente de reintento.
+- **Riesgo:** venta detenida en hora pico por hardware; fila de clientes y ventas perdidas.
+- **Verificación (QA + código):** apagar la impresora de barra, completar una venta con pago en efectivo → el cobro termina y el log muestra el warning de `kds_printer` (`OSError` → `_logger.warning`, verificado en el módulo). Reconectar y reintentar la impresión.
+
+## I16 — Ticket legible en 80 mm
+- **Enunciado:** el ticket ESC/POS usa codepage PC437 (`ESC t 0`), envuelve a 48 columnas (24 en negrita) y no corta texto ni rompe acentos/ñ.
+- **Riesgo:** comandas ilegibles en cocina = errores de preparación; tickets con caracteres basura.
+- **Verificación (QA):** imprimir un producto de nombre largo (>48 caracteres) y una nota con "¿ñandú?" → texto envuelto, acentos correctos, sin truncamiento (constantes `COLS = 48` y `ESC t 0` verificadas en `kds_printer.py`).
+
+## I17 — Atribución por empleado
+- **Enunciado:** con `module_pos_hr` activo, toda orden pagada tiene `employee_id` (cajero con PIN).
+- **Riesgo:** ventas sin responsable; imposible auditar quién canceló, descontó o cobró.
+- **Verificación (SQL, esperado 0 filas en la segunda):**
+  ```sql
+  SELECT module_pos_hr FROM pos_config WHERE id = 2;  -- esperado: true
+
+  SELECT id FROM pos_order
+  WHERE state IN ('paid','done') AND employee_id IS NULL;
+  ```
+
+## I18 — Addons de terceros intactos
+- **Enunciado:** ningún cambio local vive en addons vendorizados de terceros; todo cambio propio está en `extra-addons/la_recaida_*`.
+- **Riesgo:** actualizaciones imposibles de aplicar; parches perdidos al subir de versión; comportamiento no reproducible.
+- **Verificación (comando, esperado sin salida):**
+  ```bash
+  git diff --stat HEAD -- extra-addons/auditlog extra-addons/auto_backup \
+    extra-addons/web_dark_mode extra-addons/web_responsive
+  ```
+  Revisar también que los commits propios no toquen esas rutas (`git log --oneline -- <ruta>`).
+
+## I19 — Secretos fuera del repositorio
+- **Enunciado:** `.env`, `config/odoo.conf` y certificados no están versionados; ningún secreto aparece en código, commits ni logs.
+- **Riesgo:** credenciales de producción expuestas en GitHub; acceso externo a la BD del bar.
+- **Verificación (comando, esperado solo `.env.example` o vacío):**
+  ```bash
+  git ls-files | grep -E '(^|/)\.env$|(^|/)config/odoo\.conf$|config/nginx/certs/'
+  ```
+  Revisar hits de `git grep -nE 'admin_passwd|MASTER_PASSWORD'` → solo nombres de variable en entrypoints/ejemplos, nunca valores reales.
+
+## I20 — Escrituras solo por ORM o scripts autorizados
+- **Enunciado:** ningún flujo nuevo escribe SQL directo; el MCP `odoo-db` sigue en solo lectura; las mutaciones pasan por ORM, `data/` o scripts idempotentes con `CONFIRM_DESTRUCTIVE=1`.
+- **Riesgo:** corrupción de producción sin paso por validaciones ni auditoría; bypass de permisos.
+- **Verificación (comandos + revisión):**
+  ```bash
+  grep -RInE 'cr\.execute|psql' extra-addons/la_recaida_* scripts
+  grep -n 'readonly' .omp/dbhub.toml   # esperado: readonly = true
+  ```
+  Cada hit de `cr.execute` se revisa: solo se admite en scripts de operación idempotentes, nunca en módulos ni controladores.
+
+## Automatización prioritaria
+
+Convertir en test fijo (Odoo `--test-tags` o tour JS): I1, I3, I4, I8, I10, I11, I13, I14.
+Las demás quedan como consulta programada de solo lectura o checklist de QA en
+`docs/qa-final.md` antes de cada entrega.

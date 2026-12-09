@@ -77,5 +77,19 @@ EOF
 
 chmod 644 config/odoo.conf
 
+# Certificados del proxy TLS: una instalación desde cero no arranca nginx
+# sin ellos; se generan solo si no existen (idempotente).
+CERT_DIR="config/nginx/certs"
+if [[ ! -f "$CERT_DIR/larecaida.crt" || ! -f "$CERT_DIR/larecaida.key" ]]; then
+  echo "==> Generando certificado autofirmado en $CERT_DIR"
+  mkdir -p "$CERT_DIR"
+  openssl req -x509 -nodes -newkey rsa:2048 -days 825 \
+    -keyout "$CERT_DIR/larecaida.key" -out "$CERT_DIR/larecaida.crt" \
+    -subj "/CN=LaRecaidaBar" \
+    -addext "subjectAltName=DNS:LaRecaidaBar,DNS:localhost,IP:127.0.0.1"
+  chmod 644 "$CERT_DIR/larecaida.crt"
+  chmod 600 "$CERT_DIR/larecaida.key"
+fi
+
 echo "==> Listo: .env y config/odoo.conf preparados."
 echo "    Siguiente paso: docker compose up -d"

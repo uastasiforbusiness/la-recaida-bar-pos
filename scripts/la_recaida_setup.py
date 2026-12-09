@@ -239,7 +239,9 @@ for cat_name, items in MENU.items():
             "sale_ok": True,
             "purchase_ok": False,
             "type": "consu",
-            "is_storable": False,
+            # Almacenable: el 86 automático y los ajustes de inventario del POS
+            # requieren quants (stock.quant rechaza consumibles no almacenables).
+            "is_storable": True,
             "categ_id": bebidas.id,
             "taxes_id": [(6, 0, [])],
             "supplier_taxes_id": [(6, 0, [])],

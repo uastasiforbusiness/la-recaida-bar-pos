@@ -387,6 +387,7 @@ class PosConfig(models.Model):
                     ("active", "=", True),
                     ("sale_ok", "=", True),
                     ("type", "!=", "service"),
+                    ("is_storable", "=", True),
                     "|",
                     ("available_in_pos", "=", True),
                     ("pos_categ_ids", "!=", False),
@@ -500,6 +501,12 @@ class PosConfig(models.Model):
             product = template.product_variant_ids[:1]
             if not product:
                 raise UserError(self.env._("El producto no tiene variante."))
+            if not product.is_storable:
+                raise UserError(
+                    self.env._(
+                        "El producto no tiene seguimiento de inventario; no se puede ajustar existencias."
+                    )
+                )
             Quant = self.env["stock.quant"].sudo()
             quant = Quant.search(
                 [("product_id", "=", product.id), ("location_id", "=", location.id)],
@@ -546,7 +553,9 @@ class PosConfig(models.Model):
     def _lr_recompute_86(self, templates):
         self.ensure_one()
         for template in templates:
-            if template.lr_86_manual or template.lr_min_stock <= 0:
+            # Un producto no almacenable nunca tiene quants; contarlo como
+            # agotado sacaría del POS todo lo que no tiene stock real.
+            if not template.is_storable or template.lr_86_manual or template.lr_min_stock <= 0:
                 continue
             quantity = sum(template.product_variant_ids.mapped("qty_available"))
             should_be_available = quantity > template.lr_min_stock

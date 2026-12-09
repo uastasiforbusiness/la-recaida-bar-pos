@@ -91,6 +91,38 @@ class TestAdminServices(TransactionCase):
         self.assertTrue(employee)
         self.assertTrue(employee.with_user(self.cashier).name)
 
+    def test_employee_directory_hides_credentials_from_cashier(self):
+        employee = self.env["hr.employee"].search(
+            [("company_id", "in", (self.config.company_id.id, False))], limit=1
+        )
+        if not employee:
+            raise SkipTest("No employees")
+        employee.barcode = "LR-SECRET-1"
+        employee.lr_emergency_contact_name = "Contacto QA"
+        employee.lr_emergency_contact_phone = "5512345678"
+        self.env.invalidate_all()
+        cashier_data = (
+            self.env["hr.employee"]
+            .with_user(self.cashier)
+            .lr_pos_employee_directory(self.config.id)
+        )
+        cashier_row = next(
+            row for row in cashier_data["employees"] if row["id"] == employee.id
+        )
+        self.assertEqual(cashier_row["barcode"], "")
+        self.assertEqual(cashier_row["emergency_contact_name"], "")
+        self.assertFalse(cashier_data["can_edit"])
+        manager_data = (
+            self.env["hr.employee"]
+            .with_user(self.manager)
+            .lr_pos_employee_directory(self.config.id)
+        )
+        manager_row = next(
+            row for row in manager_data["employees"] if row["id"] == employee.id
+        )
+        self.assertEqual(manager_row["barcode"], "LR-SECRET-1")
+        self.assertEqual(manager_row["emergency_contact_name"], "Contacto QA")
+
     def test_pos_manager_can_import_config(self):
         payload = self.config.lr_config_export(self.config.id)
         self.assertTrue(

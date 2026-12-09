@@ -339,6 +339,7 @@ class HrEmployee(models.Model):
         roles = self._lr_role_map(config, employees)
         attendance = self._lr_attendance_data(employees)
         sales = self._lr_sales_data(config, employees)
+        manager = self._lr_is_manager()
         rows = []
         for employee in employees:
             attendance_values = attendance.get(
@@ -358,7 +359,9 @@ class HrEmployee(models.Model):
                     "department_id": employee.department_id.id or 0,
                     "phone": employee.work_phone or "",
                     "email": employee.work_email or "",
-                    "barcode": employee.barcode or "",
+                    # El barcode inicia sesión en el POS: es una credencial y
+                    # solo sale para encargados; lo mismo con la PII de contacto.
+                    "barcode": employee.barcode if manager else "",
                     "image": self._lr_image_payload(images.get(employee.id)),
                     "role": roles.get(employee.id, "none"),
                     "role_locked": is_pos_manager,
@@ -368,8 +371,12 @@ class HrEmployee(models.Model):
                     and fields.Datetime.to_string(attendance_values["check_in"]),
                     "hours_today": attendance_values["hours_today"],
                     "sales_today": sales.get(employee.id, 0.0),
-                    "emergency_contact_name": employee.lr_emergency_contact_name or "",
-                    "emergency_contact_phone": employee.lr_emergency_contact_phone or "",
+                    "emergency_contact_name": (
+                        employee.lr_emergency_contact_name or "" if manager else ""
+                    ),
+                    "emergency_contact_phone": (
+                        employee.lr_emergency_contact_phone or "" if manager else ""
+                    ),
                 }
             )
         return {

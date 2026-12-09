@@ -40,3 +40,6 @@ config/nginx/certs/
 node_modules/
 *.log
 .omp/*.local.*
+
+# Fuente de referencia de Odoo (scripts/fetch-odoo-src.sh)
+reference/

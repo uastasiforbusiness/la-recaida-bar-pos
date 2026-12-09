@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import api, fields, models
 
 
@@ -54,7 +56,9 @@ class PosOrder(models.Model):
                 [("order_id", "in", self.ids), ("state", "=", "seated")]
             )
             for reservation in reservations:
-                reservation.write({"state": "cancelled"})
+                # El cajero que sincroniza no puede escribir reservas; la
+                # reserva ya quedó vinculada a esta orden al sentarla.
+                reservation.sudo().write({"state": "cancelled"})
                 self.env["lr.pos.operation"].log(
                     "reservation_cancel",
                     reservation_id=reservation.id,
@@ -103,7 +107,7 @@ class PosOrder(models.Model):
             [("order_id", "in", self.ids), ("state", "=", "seated")]
         )
         for reservation in reservations:
-            reservation.write({"state": "cancelled"})
+            reservation.sudo().write({"state": "cancelled"})
         return super().unlink()
 
     @api.model_create_multi
@@ -112,11 +116,16 @@ class PosOrder(models.Model):
         for order in orders:
             if not order.table_id or order.state != "draft":
                 continue
+            now = fields.Datetime.now()
+            # Misma ventana que _compute_lr_reservation: no sentar reservas
+            # de otros días ni de dentro de una semana.
             reservation = self.env["lr.table.reservation"].search(
                 [
                     ("table_id", "=", order.table_id.id),
                     ("state", "=", "reserved"),
                     ("order_id", "=", False),
+                    ("start_at", "<=", now + timedelta(hours=12)),
+                    ("end_at", ">=", now - timedelta(hours=1)),
                 ],
                 order="start_at, id",
                 limit=1,
@@ -125,7 +134,12 @@ class PosOrder(models.Model):
                 continue
             if not order.customer_count:
                 order.customer_count = reservation.party_size
-            reservation.write({"state": "seated", "order_id": order.id})
+            if reservation.company_id and reservation.company_id != order.company_id:
+                continue
+            # El cajero que sincroniza solo tiene lectura sobre reservas; el
+            # asiento ya se validó contra la mesa y compañía de la orden, se
+            # eleva únicamente esta escritura.
+            reservation.sudo().write({"state": "seated", "order_id": order.id})
             self.env["lr.pos.operation"].log(
                 "reservation_seat",
                 reservation_id=reservation.id,
