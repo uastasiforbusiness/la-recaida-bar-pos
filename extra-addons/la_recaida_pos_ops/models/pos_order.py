@@ -21,6 +21,8 @@ class PosOrder(models.Model):
         if existing:
             return existing
         if order.get("lr_is_split_child") or order.get("lr_split_parent_id"):
+            # Las hijas solo nacen por lr_split_apply: un split del cliente
+            # no puede crear cuentas por su cuenta (server-first).
             return self.env["pos.order"]
         # A new non-child order must not be merged into an existing split
         # child if its own uuid is not on the server yet.
@@ -68,37 +70,33 @@ class PosOrder(models.Model):
         for order in self:
             if order.state != "draft" or not order.table_id:
                 continue
-            covers = order.customer_count or 0
+            if not order.lr_is_split_child:
+                # Server-first: un draft normal nunca se convierte en hija
+                # por orden de id; la raíz de la mesa es la única cuenta.
+                order.with_context(lr_skip_pos_write=True)._compute_prices()
+                continue
             root = self.search(
                 [
                     ("config_id", "=", order.config_id.id),
                     ("table_id", "=", order.table_id.id),
                     ("state", "=", "draft"),
-                    ("id", "<", order.id),
+                    ("lr_is_split_child", "=", False),
                 ],
                 order="id asc",
                 limit=1,
             )
-            if root:
-                if (
-                    not order.lr_is_split_child
-                    or order.lr_split_root_id != root
-                    or order.lr_split_parent_id != root
-                    or order.customer_count
-                ):
-                    super(PosOrder, order).write(
-                        {
-                            "lr_split_root_id": root.id,
-                            "lr_split_parent_id": root.id,
-                            "lr_is_split_child": True,
-                            "lr_check_label": order.lr_check_label
-                            or order.floating_order_name
-                            or f"{order.table_id.table_number}-{order.id}",
-                            "customer_count": 0,
-                        }
-                    )
-                if (root.customer_count or 0) < covers:
-                    super(PosOrder, root).write({"customer_count": covers})
+            if root and (
+                order.lr_split_root_id != root or order.lr_split_parent_id != root
+            ):
+                super(PosOrder, order).write(
+                    {
+                        "lr_split_root_id": root.id,
+                        "lr_split_parent_id": root.id,
+                        "lr_check_label": order.lr_check_label
+                        or order.floating_order_name
+                        or f"{order.table_id.table_number}-{order.id}",
+                    }
+                )
             order.with_context(lr_skip_pos_write=True)._compute_prices()
         return res
 
@@ -146,42 +144,40 @@ class PosOrder(models.Model):
                 source_order_id=order.id,
                 payload=f"Mesa {order.table_id.table_number}",
             )
-        # POS sync may receive the split child before the root. Reconcile all
-        # open checks of each table by creation order; the oldest is the root.
-        logged = set()
-        for config, table in {(order.config_id, order.table_id) for order in orders if order.table_id}:
-            drafts = self.search(
+        # Server-first: las hijas solo las crea lr_split_apply. Si un split
+        # propio llega a sincronizarse antes que su raíz, se reconcilia el
+        # linaje; un draft nuevo sin marca nunca se convierte en hija.
+        for order in orders.filtered(
+            lambda o: o.table_id
+            and o.state == "draft"
+            and o.lr_is_split_child
+            and not o.lr_split_root_id
+        ):
+            root = self.search(
                 [
-                    ("config_id", "=", config.id),
-                    ("table_id", "=", table.id),
+                    ("config_id", "=", order.config_id.id),
+                    ("table_id", "=", order.table_id.id),
                     ("state", "=", "draft"),
+                    ("lr_is_split_child", "=", False),
                 ],
                 order="id asc",
+                limit=1,
             )
-            if len(drafts) < 2:
+            if not root:
                 continue
-            root = drafts[0]
-            for child in drafts[1:]:
-                covers = child.customer_count or 0
-                child.write(
-                    {
-                        "lr_split_root_id": root.id,
-                        "lr_split_parent_id": root.id,
-                        "lr_is_split_child": True,
-                        "lr_check_label": child.lr_check_label
-                        or child.floating_order_name
-                        or f"{table.table_number}-{child.id}",
-                        "customer_count": 0,
-                    }
-                )
-                if (root.customer_count or 0) < covers:
-                    root.customer_count = covers
-                if child.id not in logged:
-                    logged.add(child.id)
-                    self.env["lr.pos.operation"].log(
-                        "split_check",
-                        source_order_id=root.id,
-                        target_order_id=child.id,
-                        payload=child.lr_check_label or "",
-                    )
+            order.write(
+                {
+                    "lr_split_root_id": root.id,
+                    "lr_split_parent_id": root.id,
+                    "lr_check_label": order.lr_check_label
+                    or f"{order.table_id.table_number}-{order.id}",
+                    "customer_count": 0,
+                }
+            )
+            self.env["lr.pos.operation"].log(
+                "split_check",
+                source_order_id=root.id,
+                target_order_id=order.id,
+                payload=order.lr_check_label or "",
+            )
         return orders

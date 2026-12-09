@@ -51,12 +51,13 @@ class TestSplitCheck(CommonPosTest):
     def _kds_board(self):
         return self.env["pos.order.line"]._kds_board_lines("bar")
 
-    def _split(self, order, line, qty, label="B"):
+    def _split(self, order, line, qty, label="B", operation_uuid=None):
         return self.config.lr_split_apply(
             self.config.id,
             order.id,
             label,
             [{"line_id": line.id, "qty": qty}],
+            operation_uuid,
         )
 
     def test_split_apply_rejects_bad_items(self):
@@ -196,6 +197,61 @@ class TestSplitCheck(CommonPosTest):
         )
         self.assertEqual(found, order)
         self.assertNotEqual(found, child)
+
+    def test_split_apply_is_idempotent_per_operation(self):
+        order = self._create_order(qty=5)
+        line = order.lines
+        operation_uuid = "qa-split-op-0001"
+
+        first = self._split(order, line, 2, label="B", operation_uuid=operation_uuid)
+        # Simular el reintento de la tablet sobre la operación ya aplicada:
+        # la segunda llamada lleva el mismo uuid de la primera.
+        replay = self.config.lr_split_apply(
+            self.config.id,
+            order.id,
+            "B",
+            [{"line_id": line.id, "qty": 2}],
+            operation_uuid,
+        )
+
+        self.assertEqual(replay["child_id"], first["child_id"])
+        self.assertTrue(replay["replayed"])
+        children = self.env["pos.order"].search(
+            [("lr_split_root_id", "=", order.id), ("state", "!=", "cancel")]
+        )
+        self.assertEqual(len(children), 1)
+
+    def test_new_draft_is_never_converted_to_child(self):
+        floor = self.env["restaurant.floor"].create({"name": "QA Single Root"})
+        table = self.env["restaurant.table"].create(
+            {"floor_id": floor.id, "table_number": 97, "seats": 2}
+        )
+        root, _refund = self.create_backend_pos_order(
+            {
+                "pos_config": self.config,
+                "order_data": {"table_id": table.id},
+                "line_data": [{"product_id": self.product.id, "qty": 2}],
+            }
+        )
+        other, _refund2 = self.create_backend_pos_order(
+            {
+                "pos_config": self.config,
+                "order_data": {"table_id": table.id},
+                "line_data": [{"product_id": self.product.id, "qty": 1}],
+            }
+        )
+        root.invalidate_recordset()
+        other.invalidate_recordset()
+
+        self.assertFalse(other.lr_is_split_child)
+        self.assertFalse(other.lr_split_root_id)
+        self.assertFalse(root.lr_is_split_child)
+        self.assertEqual(
+            self.env["pos.order"].search_count(
+                [("table_id", "=", table.id), ("state", "=", "draft")]
+            ),
+            2,
+        )
 
     def test_salon_multi_check_course_and_payment_flow(self):
         floor = self.env["restaurant.floor"].create({"name": "QA Salon Floor"})

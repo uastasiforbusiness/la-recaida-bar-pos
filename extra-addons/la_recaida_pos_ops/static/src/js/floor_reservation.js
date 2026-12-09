@@ -30,7 +30,7 @@ patch(FloorPlan.prototype, {
                     label:
                         order.lr_check_label ||
                         order.floating_order_name ||
-                        order.name ||
+                        (order.name && order.name !== "/" ? order.name : "") ||
                         `Cuenta ${index + 1}`,
                     total: order.currencyDisplayPriceIncl || "—",
                     state:

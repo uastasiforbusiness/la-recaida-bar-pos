@@ -39,6 +39,15 @@ class PosConfig(models.Model):
             raise UserError(self.env._("El identificador de la operación no es válido."))
         return value.strip()
 
+    def _lr_split_already_applied(self, operation_uuid):
+        if not operation_uuid:
+            return False
+        return bool(
+            self.env["lr.pos.operation"].sudo().search_count(
+                [("operation_type", "=", "split_check"), ("payload", "=", operation_uuid)]
+            )
+        )
+
     def _lr_split_label(self, label, source):
         if label is not None and not isinstance(label, str):
             raise UserError(self.env._("El nombre de la cuenta no es válido."))
@@ -268,10 +277,22 @@ class PosConfig(models.Model):
         }
 
     @api.model
-    def lr_split_apply(self, config_id, source_order_id, label, items):
+    def lr_split_apply(self, config_id, source_order_id, label, items, operation_uuid=None):
         config = self._lr_split_config(config_id)
         self._lr_split_require_user()
         self._lr_split_require_enabled(config)
+        operation_uuid = self._lr_split_operation_uuid(operation_uuid)
+        if self._lr_split_already_applied(operation_uuid):
+            # Reintento de la misma operación: devolver el resultado previo
+            # sin crear una segunda cuenta hija.
+            op = (
+                self.env["lr.pos.operation"]
+                .sudo()
+                .search([("operation_type", "=", "split_check"), ("payload", "=", operation_uuid)], limit=1)
+            )
+            child = op.target_order_id
+            if child and child.exists() and child.lr_is_split_child:
+                return {"child_id": child.id, "child_uuid": child.uuid, "replayed": True}
         source = self.env["pos.order"].browse(
             self._lr_split_id(source_order_id, "la cuenta origen")
         ).exists()
@@ -350,10 +371,10 @@ class PosConfig(models.Model):
             "split_check",
             source_order_id=source.id,
             target_order_id=child.id,
-            payload=child.lr_check_label or "",
+            payload=operation_uuid or child.lr_check_label or "",
             qty=moved,
         )
-        return {"child_id": child.id, "child_uuid": child.uuid}
+        return {"child_id": child.id, "child_uuid": child.uuid, "operation_uuid": operation_uuid}
 
     @api.model
     def lr_split_open_check(self, config_id, order_uuid):

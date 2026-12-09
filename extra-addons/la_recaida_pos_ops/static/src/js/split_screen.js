@@ -25,6 +25,9 @@ export class LrSplitScreen extends Component {
             saving: false,
             label: "",
             qty: {},
+            // Un uuid por intento: si la tablet reintenta tras una caída,
+            // el servidor devuelve la cuenta ya creada en vez de duplicarla.
+            operationUuid: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
         });
         onMounted(() => this.load());
     }
@@ -82,6 +85,7 @@ export class LrSplitScreen extends Component {
                 this.state.data.root_id,
                 this.state.label.trim(),
                 this.selectedItems(),
+                this.state.operationUuid,
             ]);
             this.pos.notification.add("Cuenta hija creada.", { type: "success" });
             await this.pos.data.resetIndexedDB();
