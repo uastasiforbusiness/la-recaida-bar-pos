@@ -568,6 +568,71 @@ body.lr-sidebar-expanded .lr-operator-text {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+.pos .lr-table-info:has(.lr-table-checks) {
+    position: static;
+    margin-top: 8px;
+    padding-bottom: 28px;
+}
+.pos .lr-table-info:has(.lr-table-checks) .lr-table-statusline {
+    top: 20px;
+    right: 20px;
+}
+.pos .lr-table-info:has(.lr-table-checks) .lr-table-bottom {
+    right: 20px;
+    bottom: 20px;
+    left: 20px;
+}
+.pos .lr-table-checks {
+    max-height: 180px;
+    overflow-y: auto;
+    pointer-events: auto;
+    scrollbar-width: thin;
+}
+.pos .lr-table-check {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    padding: 5px 0;
+    border-top: 1px solid var(--lr-line);
+}
+.pos .lr-table-check-label {
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pos .lr-table-check-total {
+    color: var(--lr-sand);
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    text-align: right;
+}
+.pos .lr-table-check-state {
+    color: var(--lr-muted);
+    font-size: 10px;
+    line-height: 1.3;
+}
+.pos .lr-table-check-open {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--lr-accent);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+}
+.pos .lr-table-check-open:hover {
+    color: var(--lr-text);
+}
+.pos .lr-table-check-open:focus-visible {
+    outline: 1px solid var(--lr-accent);
+    outline-offset: 2px;
+}
 
 /* ------------------------------------------------------------------ */
 /* Carta: pestañas de categoría y tarjetas de producto                 */

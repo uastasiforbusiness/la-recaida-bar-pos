@@ -176,10 +176,20 @@
     <t t-inherit="pos_restaurant.floor_screen_element" t-inherit-mode="extension">
         <xpath expr="//div[contains(@t-attf-class, 'o_fp_table ')]" position="inside">
             <div class="lr-table-info" t-if="this.isKanban and this.lrTableStatus">
+                <t t-set="lrChecks" t-value="this.lrTableChecks(table)"/>
                 <div class="lr-table-statusline">
                     <span class="lr-table-dot"
                           t-attf-class="lr-table-dot {{ this.lrTableStatus(table) === 'Disponible' ? 'lr-dot-free' : 'lr-dot-busy' }}"/>
                     <span class="lr-table-status" t-out="this.lrTableStatus(table)"/>
+                </div>
+                <div class="lr-table-checks" t-if="lrChecks.length > 1">
+                    <div class="lr-table-check" t-foreach="lrChecks" t-as="check" t-key="check.key">
+                        <span class="lr-table-check-label" t-out="check.label" t-att-title="check.label"/>
+                        <span class="lr-table-check-total" t-out="check.total"/>
+                        <span class="lr-table-check-state" t-out="check.state"/>
+                        <button type="button" class="lr-table-check-open"
+                                t-on-click="(ev) => this.lrOpenCheck(check.order, ev)">Abrir</button>
+                    </div>
                 </div>
                 <div class="lr-table-bottom">
                     <span t-attf-class="lr-table-total {{ this.lrTableStatus(table) === 'Disponible' ? 'lr-free' : '' }}"
