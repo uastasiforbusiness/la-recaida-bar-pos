@@ -1,7 +1,7 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from odoo import fields
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tests import TransactionCase, new_test_user, tagged
 
@@ -90,6 +90,75 @@ class TestReservation(TransactionCase):
                     "duration": 60,
                 },
             )
+
+    def test_parse_start_explicit_z_is_utc(self):
+        parsed = self.config._lr_reservation_parse_start("2026-12-08T10:00:00Z")
+        self.assertEqual(parsed, datetime(2026, 12, 8, 10, 0))
+        self.assertIsNone(parsed.tzinfo)
+
+    def test_parse_start_nonzero_offset_converted(self):
+        parsed = self.config._lr_reservation_parse_start("2026-12-08T10:00:00+02:00")
+        self.assertEqual(parsed, datetime(2026, 12, 8, 8, 0))
+
+    def test_parse_start_offset_same_as_user_tz(self):
+        tokyo_user = new_test_user(
+            self.env, login="lr_tokyo_parse", tz="Asia/Tokyo"
+        )
+        parsed = self.config.with_user(tokyo_user)._lr_reservation_parse_start(
+            "2026-12-08T10:00:00+09:00"
+        )
+        self.assertEqual(parsed, datetime(2026, 12, 8, 1, 0))
+
+    def test_parse_start_naive_uses_user_tz(self):
+        tokyo_user = new_test_user(
+            self.env, login="lr_tokyo_naive", tz="Asia/Tokyo"
+        )
+        parsed = self.config.with_user(tokyo_user)._lr_reservation_parse_start(
+            "2026-12-08 10:00"
+        )
+        self.assertEqual(parsed, datetime(2026, 12, 8, 1, 0))
+
+    def test_reservation_create_rejects_bad_inputs(self):
+        base = {"partner_name": "X", "party_size": 2, "start_at": self._start(), "duration": 60}
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_create(self.config.id, self.table.id, "no-dict")
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_create(self.config.id, "abc", base)
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_create(self.config.id, self.table.id, {**base, "party_size": 0})
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_create(self.config.id, self.table.id, {**base, "party_size": 2.5})
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_create(self.config.id, self.table.id, {**base, "party_size": float("inf")})
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_create(self.config.id, self.table.id, {**base, "duration": 5})
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_create(self.config.id, self.table.id, {**base, "duration": 721})
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_create(self.config.id, self.table.id, {**base, "duration": float("nan")})
+        self.assertEqual(
+            self.env["lr.table.reservation"].search_count(
+                [("table_id", "=", self.table.id), ("state", "in", ("reserved", "seated"))]
+            ),
+            0,
+        )
+
+    def test_reservation_cancel_and_no_show_reject_bad_ids(self):
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_cancel(self.config.id, "no-sirvo")
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_cancel(self.config.id, 0)
+        with self.assertRaises(UserError):
+            self.config.lr_reservation_no_show(self.config.id, -1)
+
+    def test_parse_start_invalid_string(self):
+        with self.assertRaises(UserError):
+            self.config._lr_reservation_parse_start("no-es-fecha")
+
+    def test_parse_start_default_now(self):
+        with self.mock_datetime_and_now("2026-12-08 15:00:00"):
+            parsed = self.config._lr_reservation_parse_start(False)
+        self.assertEqual(parsed, datetime(2026, 12, 8, 15, 0))
 
 
 @tagged("post_install", "-at_install")

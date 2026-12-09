@@ -7,6 +7,7 @@
 import { Component, onMounted, proxy, t, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import { errorMessage } from "@la_recaida_branding/js/utils";
 
 export class LrSplitScreen extends Component {
     static template = "la_recaida_pos_ops.LrSplitScreen";
@@ -48,14 +49,10 @@ export class LrSplitScreen extends Component {
             }
         } catch (error) {
             this.state.data = null;
-            this.state.error = this.errorMessage(error);
+            this.state.error = errorMessage(error, "No se pudo cargar el split.");
         } finally {
             this.state.loading = false;
         }
-    }
-
-    errorMessage(error) {
-        return error?.data?.message || error?.message || "No se pudo cargar el split.";
     }
 
     setQty(line, ev) {
@@ -63,19 +60,19 @@ export class LrSplitScreen extends Component {
         this.state.qty[line.id] = Math.max(0, Math.min(value || 0, line.qty));
     }
 
-    get selectedItems() {
+    selectedItems() {
         const lines = this.state.data?.lines || [];
         return lines
             .map((line) => ({ line_id: line.id, qty: this.state.qty[line.id] || 0 }))
             .filter((item) => item.qty > 0);
     }
 
-    get canApply() {
-        return Boolean(this.selectedItems.length && (this.state.label || "").trim() && !this.state.saving);
+    canApply() {
+        return Boolean(this.selectedItems().length && (this.state.label || "").trim() && !this.state.saving);
     }
 
     async applySplit() {
-        if (!this.canApply) {
+        if (!this.canApply()) {
             return;
         }
         this.state.saving = true;
@@ -84,14 +81,16 @@ export class LrSplitScreen extends Component {
                 this.pos.config.id,
                 this.state.data.root_id,
                 this.state.label.trim(),
-                this.selectedItems,
+                this.selectedItems(),
             ]);
             this.pos.notification.add("Cuenta hija creada.", { type: "success" });
             await this.pos.data.resetIndexedDB();
             window.location.reload();
         } catch (error) {
-            this.state.error = this.errorMessage(error);
-            this.pos.notification.add(this.errorMessage(error), { type: "danger" });
+            this.state.error = errorMessage(error, "No se pudo cargar el split.");
+            this.pos.notification.add(errorMessage(error, "No se pudo cargar el split."), {
+                type: "danger",
+            });
         } finally {
             this.state.saving = false;
         }

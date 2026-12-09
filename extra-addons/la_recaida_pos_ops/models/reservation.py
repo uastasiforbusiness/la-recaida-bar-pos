@@ -1,3 +1,4 @@
+import math
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -187,14 +188,37 @@ class PosConfig(models.Model):
         )
 
     @api.model
+    def _lr_reservation_int(self, value, description):
+        if isinstance(value, bool) or value is None:
+            raise UserError(self.env._("El valor de %s no es válido.", description))
+        try:
+            number = float(value)
+            result = int(number)
+        except (TypeError, ValueError, OverflowError):
+            raise UserError(self.env._("El valor de %s no es válido.", description)) from None
+        if not math.isfinite(number) or number != result:
+            raise UserError(self.env._("El valor de %s no es válido.", description))
+        return result
+
+    @api.model
+    def _lr_reservation_id(self, value, description):
+        result = self._lr_reservation_int(value, description)
+        if result <= 0:
+            raise UserError(self.env._("El valor de %s no es válido.", description))
+        return result
+
+    @api.model
     def _lr_reservation_parse_start(self, value):
         if not value:
             local_now = fields.Datetime.context_timestamp(self, fields.Datetime.now())
             return local_now.replace(second=0, microsecond=0).astimezone(UTC).replace(tzinfo=None)
-        value = str(value).replace("Z", "")
+        value = str(value)
+        # Preserve the explicit offset: Z is UTC, not the user timezone.
+        if value.endswith(("Z", "z")):
+            value = value[:-1] + "+00:00"
         try:
             parsed = datetime.fromisoformat(value)
-        except ValueError:
+        except (ValueError, OverflowError):
             raise UserError(self.env._("La hora de la reserva no es válida."))
         tz = ZoneInfo(self.env.user.tz or "UTC")
         if parsed.tzinfo is None:
@@ -258,7 +282,11 @@ class PosConfig(models.Model):
         config = self._lr_reservation_config(config_id)
         if not self._lr_reservation_manager():
             raise AccessError(self.env._("Necesitas permisos de encargado."))
-        table = self.env["restaurant.table"].browse(int(table_id)).exists()
+        table_id = self._lr_reservation_id(table_id, "la mesa")
+        if not isinstance(vals, dict):
+            raise UserError(self.env._("Los datos de la reserva no son válidos."))
+        vals = dict(vals)
+        table = self.env["restaurant.table"].browse(table_id).exists()
         if (
             not table
             or not table.active
@@ -266,10 +294,19 @@ class PosConfig(models.Model):
             or table.floor_id not in config.floor_ids
         ):
             raise UserError(self.env._("La mesa no pertenece a este POS."))
-        vals = dict(vals or {})
         start_at = self._lr_reservation_parse_start(vals.get("start_at"))
-        duration = int(vals.get("duration") or 90)
-        party_size = int(vals.get("party_size") or 2)
+        raw_duration = vals.get("duration")
+        duration = (
+            90 if raw_duration is None
+            else self._lr_reservation_int(raw_duration, "la duración")
+        )
+        if not 15 <= duration <= 720:
+            raise UserError(self.env._("La duración debe estar entre 15 y 720 minutos."))
+        raw_party_size = vals.get("party_size")
+        party_size = (
+            2 if raw_party_size is None
+            else self._lr_reservation_int(raw_party_size, "los comensales")
+        )
         if party_size < 1:
             raise UserError(self.env._("Los comensales deben ser mayores a cero."))
         self.env["lr.table.reservation"]._lr_assert_slot_free(
@@ -301,7 +338,7 @@ class PosConfig(models.Model):
         if not self._lr_reservation_manager():
             raise AccessError(self.env._("Necesitas permisos de encargado."))
         reservation = self.env["lr.table.reservation"].browse(
-            int(reservation_id)
+            self._lr_reservation_id(reservation_id, "la reserva")
         ).exists()
         if not reservation or reservation.company_id != config.company_id:
             raise UserError(self.env._("La reserva no existe."))
@@ -314,7 +351,7 @@ class PosConfig(models.Model):
         if not self._lr_reservation_manager():
             raise AccessError(self.env._("Necesitas permisos de encargado."))
         reservation = self.env["lr.table.reservation"].browse(
-            int(reservation_id)
+            self._lr_reservation_id(reservation_id, "la reserva")
         ).exists()
         if not reservation or reservation.company_id != config.company_id:
             raise UserError(self.env._("La reserva no existe."))

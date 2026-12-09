@@ -1,3 +1,6 @@
+from unittest import mock
+
+from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -14,6 +17,18 @@ class TestSplitCheck(CommonPosTest):
         cls.session = cls.config.current_session_id
         cls.session.set_opening_control(0, None)
         cls.product = cls.ten_dollars_with_15_excl.product_variant_id
+        kds_category = cls.env["pos.category"].create(
+            {"name": "KDS Split Bar", "kds_station": "bar"}
+        )
+        kds_template = cls.env["product.template"].create(
+            {
+                "name": "KDS Split Beer",
+                "available_in_pos": True,
+                "list_price": 10.0,
+                "pos_categ_ids": [(6, 0, [kds_category.id])],
+            }
+        )
+        cls.kds_product = kds_template.product_variant_id
 
     def _create_order(self, qty=5):
         order, _refund = self.create_backend_pos_order(
@@ -24,6 +39,18 @@ class TestSplitCheck(CommonPosTest):
         )
         return order
 
+    def _create_kds_order(self, qty=2):
+        order, _refund = self.create_backend_pos_order(
+            {
+                "pos_config": self.config,
+                "line_data": [{"product_id": self.kds_product.id, "qty": qty}],
+            }
+        )
+        return order
+
+    def _kds_board(self):
+        return self.env["pos.order.line"]._kds_board_lines("bar")
+
     def _split(self, order, line, qty, label="B"):
         return self.config.lr_split_apply(
             self.config.id,
@@ -31,6 +58,35 @@ class TestSplitCheck(CommonPosTest):
             label,
             [{"line_id": line.id, "qty": qty}],
         )
+
+    def test_split_apply_rejects_bad_items(self):
+        order = self._create_order(qty=2)
+        line = order.lines
+        bad_calls = [
+            (order.id, "B", "no-lista"),
+            (order.id, "B", ["x"]),
+            (order.id, "B", [{"line_id": line.id, "qty": float("nan")}]),
+            (order.id, "B", [{"line_id": line.id, "qty": float("inf")}]),
+            (order.id, "B", [{"line_id": "x", "qty": 1}]),
+            (order.id, 2.5, [{"line_id": line.id, "qty": 1}]),
+        ]
+        for source_id, label, items in bad_calls:
+            with self.assertRaises(UserError):
+                self.config.lr_split_apply(self.config.id, source_id, label, items)
+        order.invalidate_recordset()
+        self.assertEqual(order.lines.qty, 2.0)
+
+    def test_split_entry_points_reject_bad_ids_and_uuids(self):
+        with self.assertRaises(UserError):
+            self.config.lr_checks_data("abc")
+        with self.assertRaises(UserError):
+            self.config.lr_checks_combine(self.config.id, "x", 1)
+        with self.assertRaises(UserError):
+            self.config.lr_checks_undo(self.config.id, 0)
+        with self.assertRaises(UserError):
+            self.config.lr_split_snapshot(self.config.id, 12345)
+        with self.assertRaises(UserError):
+            self.config.lr_split_open_check(self.config.id, None)
 
     def test_partial_split_keeps_line_and_order_amounts(self):
         order = self._create_order(qty=5)
@@ -155,3 +211,77 @@ class TestSplitCheck(CommonPosTest):
         self.config.lr_checks_combine(self.config.id, first.id, root.id)
         self.assertEqual(first.state, "cancel")
         self.assertTrue(root.lines)
+
+    def test_split_preparing_line_does_not_duplicate_active_tasks(self):
+        order = self._create_kds_order(qty=2)
+        line = order.lines
+        line.kds_set_state("preparing")
+        total_before = order.amount_total
+        self.assertGreater(total_before, 0)
+
+        result = self._split(order, line, 1)
+        child = self.env["pos.order"].browse(result["child_id"])
+        copy = child.lines
+
+        self.assertEqual(line.qty, 1.0)
+        self.assertEqual(line.kds_state, "preparing")
+        self.assertEqual(copy.qty, 1.0)
+        # La estación ya recibió la comanda: la copia parcial no vuelve
+        # a aparecer en el tablero como nueva o en preparación.
+        self.assertEqual(copy.kds_state, "done")
+        self.assertEqual(copy.kds_sent_at, line.kds_sent_at)
+        self.assertFalse(copy._kds_visible())
+        board = self._kds_board()
+        self.assertEqual(len(board), 1)
+        self.assertEqual(board, line)
+        # La division conserva los importes.
+        self.assertAlmostEqual(order.amount_total + child.amount_total, total_before, places=2)
+        self.assertAlmostEqual(child.amount_total, total_before / 2, places=2)
+
+    def test_split_ready_line_never_returns_to_active(self):
+        order = self._create_kds_order(qty=2)
+        line = order.lines
+        line.kds_set_state("ready")
+
+        result = self._split(order, line, 1)
+        child = self.env["pos.order"].browse(result["child_id"])
+        copy = child.lines
+
+        self.assertEqual(line.kds_state, "ready")
+        self.assertEqual(copy.kds_state, "done")
+        self.assertFalse(copy._kds_visible())
+        board = self._kds_board()
+        self.assertEqual(len(board), 1)
+        self.assertEqual(board, line)
+
+    def test_split_unsent_line_keeps_normal_behavior(self):
+        order = self._create_kds_order(qty=2)
+        course = self.env["restaurant.order.course"].create(
+            {"order_id": order.id, "name": "Fuerte", "fired": False}
+        )
+        line = order.lines
+        line.course_id = course
+        line.kds_sent_at = False
+        line.kds_state = "new"
+        self.assertFalse(line.kds_sent_at)
+
+        result = self._split(order, line, 1)
+        child = self.env["pos.order"].browse(result["child_id"])
+        copy = child.lines
+
+        # Sin disparar el curso, ninguna parte se ve en el tablero; las
+        # dos se envían (y se imprimen, una comanda por cuenta) al disparar.
+        self.assertEqual(line.kds_state, "new")
+        self.assertEqual(copy.kds_state, "new")
+        self.assertFalse(line.kds_sent_at)
+        self.assertFalse(copy.kds_sent_at)
+        self.assertFalse(copy._kds_visible())
+        self.assertFalse(self._kds_board())
+
+        with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
+            course.write({"fired": True})
+        self.assertTrue(line.kds_sent_at)
+        self.assertTrue(copy.kds_sent_at)
+        self.assertTrue(line._kds_visible())
+        self.assertTrue(copy._kds_visible())
+        self.assertEqual(queue.call_count, 2)

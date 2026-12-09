@@ -31,7 +31,7 @@
                     <h3>Nueva cuenta hija</h3>
                     <label>Etiqueta<input type="text" t-att-value="this.state.label" t-on-input="(ev) => this.state.label = ev.target.value"/></label>
                     <p class="lr-split-hint">Selecciona cantidades y crea la cuenta. El POS recargará los datos del servidor.</p>
-                    <button type="button" class="lr-split-primary" t-att-disabled="!this.canApply" t-on-click="() => this.applySplit()">
+                    <button type="button" class="lr-split-primary" t-att-disabled="!this.canApply()" t-on-click="() => this.applySplit()">
                         <t t-if="this.state.saving">Guardando...</t><t t-else="">Crear cuenta hija</t>
                     </button>
                     <h3>Cuentas de la mesa</h3>

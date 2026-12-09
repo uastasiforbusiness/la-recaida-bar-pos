@@ -1,3 +1,5 @@
+import math
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
@@ -7,8 +9,55 @@ class PosConfig(models.Model):
 
     lr_split_enabled = fields.Boolean(string="Split check habilitado", default=False)
 
+    def _lr_split_int(self, value, description):
+        if isinstance(value, bool) or value is None:
+            raise UserError(self.env._("El valor de %s no es válido.", description))
+        try:
+            number = float(value)
+            result = int(number)
+        except (TypeError, ValueError, OverflowError):
+            raise UserError(self.env._("El valor de %s no es válido.", description)) from None
+        if not math.isfinite(number) or number != result:
+            raise UserError(self.env._("El valor de %s no es válido.", description))
+        return result
+
+    def _lr_split_id(self, value, description):
+        result = self._lr_split_int(value, description)
+        if result <= 0:
+            raise UserError(self.env._("El valor de %s no es válido.", description))
+        return result
+
+    def _lr_split_uuid(self, value):
+        if not isinstance(value, str) or not value.strip() or len(value) > 256:
+            raise UserError(self.env._("El identificador de la cuenta no es válido."))
+        return value.strip()
+
+    def _lr_split_operation_uuid(self, value):
+        if value is None:
+            return ""
+        if not isinstance(value, str) or not value.strip() or len(value) > 256:
+            raise UserError(self.env._("El identificador de la operación no es válido."))
+        return value.strip()
+
+    def _lr_split_label(self, label, source):
+        if label is not None and not isinstance(label, str):
+            raise UserError(self.env._("El nombre de la cuenta no es válido."))
+        return (label or "").strip() or f"{source.id}B"
+
+    def _lr_split_qty(self, value):
+        if isinstance(value, bool) or value is None:
+            raise UserError(self.env._("La cantidad no es válida."))
+        try:
+            qty = float(value)
+        except (TypeError, ValueError, OverflowError):
+            raise UserError(self.env._("La cantidad no es válida.")) from None
+        if not math.isfinite(qty):
+            raise UserError(self.env._("La cantidad no es válida."))
+        return qty
+
     def _lr_split_config(self, config_id):
-        config = self.browse(int(config_id or 0)).exists()
+        config_id = self._lr_split_id(config_id, "el punto de venta")
+        config = self.browse(config_id).exists()
         if not config or config.company_id not in self.env.companies:
             raise UserError(self.env._("El punto de venta no es válido."))
         return config
@@ -84,8 +133,13 @@ class PosConfig(models.Model):
         config = self._lr_split_config(config_id)
         self._lr_split_require_manager()
         self._lr_split_require_enabled(config)
-        source = self.env["pos.order"].browse(int(source_order_id or 0)).exists()
-        target = self.env["pos.order"].browse(int(target_order_id or 0)).exists()
+        operation_uuid = self._lr_split_operation_uuid(operation_uuid)
+        source = self.env["pos.order"].browse(
+            self._lr_split_id(source_order_id, "la cuenta origen")
+        ).exists()
+        target = self.env["pos.order"].browse(
+            self._lr_split_id(target_order_id, "la cuenta destino")
+        ).exists()
         if not source or not target or source == target:
             raise UserError(self.env._("Selecciona dos cuentas distintas."))
         self._lr_split_validate(source, config)
@@ -115,7 +169,10 @@ class PosConfig(models.Model):
         config = self._lr_split_config(config_id)
         self._lr_split_require_manager()
         self._lr_split_require_enabled(config)
-        root = self.env["pos.order"].browse(int(root_order_id or 0)).exists()
+        operation_uuid = self._lr_split_operation_uuid(operation_uuid)
+        root = self.env["pos.order"].browse(
+            self._lr_split_id(root_order_id, "la cuenta raíz")
+        ).exists()
         if not root or root.config_id != config:
             raise UserError(self.env._("La cuenta raíz no existe."))
         self._lr_split_validate(root, config)
@@ -152,6 +209,7 @@ class PosConfig(models.Model):
         config = self._lr_split_config(config_id)
         self._lr_split_require_user()
         self._lr_split_require_enabled(config)
+        order_uuid = self._lr_split_uuid(order_uuid)
         source = self.env["pos.order"].search(
             [("uuid", "=", order_uuid), ("config_id", "=", config.id)], limit=1
         )
@@ -214,12 +272,15 @@ class PosConfig(models.Model):
         config = self._lr_split_config(config_id)
         self._lr_split_require_user()
         self._lr_split_require_enabled(config)
-        source = self.env["pos.order"].browse(int(source_order_id or 0)).exists()
+        source = self.env["pos.order"].browse(
+            self._lr_split_id(source_order_id, "la cuenta origen")
+        ).exists()
         if not source or source.config_id != config:
             raise UserError(self.env._("La cuenta origen no existe."))
         self._lr_split_validate(source, config)
-        if not items:
+        if not isinstance(items, (list, tuple)) or not items:
             raise UserError(self.env._("Selecciona al menos un producto."))
+        items = list(items)
         root = source.lr_split_root_id or source
         child = self.env["pos.order"].create(
             {
@@ -240,13 +301,17 @@ class PosConfig(models.Model):
                 "lr_split_root_id": root.id,
                 "lr_split_parent_id": source.id,
                 "lr_is_split_child": True,
-                "lr_check_label": (label or "").strip() or f"{source.id}B",
+                "lr_check_label": self._lr_split_label(label, source),
             }
         )
         moved = 0
         for item in items:
-            line = source.lines.filtered(lambda ln, item=item: ln.id == int(item.get("line_id", 0)))
-            qty = float(item.get("qty") or 0)
+            if not isinstance(item, dict):
+                raise UserError(self.env._("Los productos seleccionados no son válidos."))
+            line_id = self._lr_split_id(item.get("line_id") or 0, "la línea")
+            raw_qty = item.get("qty")
+            qty = self._lr_split_qty(0 if raw_qty is None else raw_qty)
+            line = source.lines.filtered(lambda ln, line_id=line_id: ln.id == line_id)
             if not line or qty <= 0:
                 continue
             qty = min(qty, line.qty)
@@ -266,6 +331,14 @@ class PosConfig(models.Model):
                         "kds_done_at",
                     )
                 }
+                if line.kds_sent_at or line.kds_state in ("preparing", "ready"):
+                    # La estación ya recibió la línea original: la copia
+                    # parcial es la misma comida repartida entre cuentas,
+                    # no una comanda nueva. Queda entregada para que no
+                    # aparezca otra tarjeta en el tablero.
+                    kds_values["kds_state"] = "done"
+                    if not kds_values["kds_done_at"]:
+                        kds_values["kds_done_at"] = fields.Datetime.now()
                 new_line = line.with_context(lr_skip_kds_print=True).copy(
                     {"order_id": child.id, "qty": qty, **kds_values}
                 )
@@ -290,6 +363,7 @@ class PosConfig(models.Model):
         config = self._lr_split_config(config_id)
         self._lr_split_require_manager()
         self._lr_split_require_enabled(config)
+        order_uuid = self._lr_split_uuid(order_uuid)
         order = self.env["pos.order"].search(
             [("uuid", "=", order_uuid), ("config_id", "=", config.id)], limit=1
         )
