@@ -18,6 +18,8 @@
     "assets": {
         "point_of_sale._assets_pos": [
             "la_recaida_pos_ops/static/src/js/floor_reservation.js",
+            "la_recaida_pos_ops/static/src/js/guest_count.js",
+            "la_recaida_pos_ops/static/src/js/auto_login.js",
                 "la_recaida_pos_ops/static/src/xml/split_screen.xml",
                 "la_recaida_pos_ops/static/src/js/split_screen.js",
                 "la_recaida_pos_ops/static/src/css/split_screen.css",
