@@ -7,7 +7,7 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from odoo import api, fields, models, release
+from odoo import Command, api, fields, models, release
 from odoo.exceptions import AccessError, UserError
 from odoo.tools.binary import BinaryBytes
 
@@ -1045,7 +1045,7 @@ class PosConfig(models.Model):
             records = self.env[model_name].browse(ids).exists()
             if len(records) != len(ids):
                 raise UserError(self.env._("Una opción seleccionada no existe."))
-            clean[field_name] = [(6, 0, ids)]
+            clean[field_name] = Command.set(ids)
 
         m2m_fields = {
             "payment_method_ids",
