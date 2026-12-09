@@ -98,7 +98,9 @@ class ResConfigSettings(models.TransientModel):
         return {
             "format": "la_recaida_pos_config.v1",
             "pos.config": cfg_values,
-            "kds.printer": self.env["kds.printer"].search([]).read(PRINTER_FIELDS, load=False),
+            "kds.printer": self.env["kds.printer"]
+            .search([("company_id", "in", (config.company_id.id, False))])
+            .read(PRINTER_FIELDS, load=False),
             "pos.category": self.env["pos.category"].search([]).read(CATEGORY_FIELDS, load=False),
             "ir.config_parameter": {
                 row["key"]: row["value"]

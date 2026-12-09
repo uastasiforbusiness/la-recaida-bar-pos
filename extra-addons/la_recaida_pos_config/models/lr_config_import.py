@@ -46,6 +46,8 @@ class LrConfigImport(models.TransientModel):
         config_data = payload.get("pos.config")
         if isinstance(config_data, dict) and isinstance(config_data.get("id"), int):
             config = self.env["pos.config"].browse(config_data["id"]).exists()
+            if not config or config.company_id not in self.env.companies:
+                raise AccessError(_("No tienes acceso a la compania de esta configuracion POS."))
             if config:
                 config.write(
                     {
@@ -60,6 +62,8 @@ class LrConfigImport(models.TransientModel):
                 if not isinstance(row, dict) or not isinstance(row.get("id"), int):
                     continue
                 printer = self.env["kds.printer"].browse(row["id"]).exists()
+                if printer and printer.company_id and printer.company_id not in self.env.companies:
+                    raise AccessError(_("La impresora pertenece a otra compania."))
                 if printer:
                     printer.write(
                         {key: value for key, value in row.items() if key in PRINTER_FIELDS}
