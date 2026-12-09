@@ -162,7 +162,7 @@
                             </label>
                             <label>
                                 <span>PIN de caja</span>
-                                <input type="text" inputmode="numeric" maxlength="6"
+                                <input type="password" inputmode="numeric" maxlength="6"
                                        placeholder="Dejar vacío para no cambiar"
                                        t-att-value="this.state.draft.pin"
                                        t-on-input="(ev) => this.setField('pin', ev.target.value)"/>

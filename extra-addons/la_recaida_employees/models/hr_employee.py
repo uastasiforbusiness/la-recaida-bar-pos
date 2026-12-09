@@ -4,7 +4,7 @@ import re
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 EMPLOYEE_MANAGER_GROUP = "la_recaida_employees.group_employee_manager"
@@ -59,10 +59,10 @@ class HrEmployee(models.Model):
             config_id = int(config_id)
         except (TypeError, ValueError):
             raise UserError(self.env._("El punto de venta no es valido."))
-        config = self.env["pos.config"].sudo().browse(config_id).exists()
+        config = self.env["pos.config"].browse(config_id).exists()
         if not config:
             raise UserError(self.env._("El punto de venta no existe."))
-        if config.company_id not in self.env.companies:
+        if not config.company_id or config.company_id not in self.env.companies:
             raise AccessError(
                 self.env._("No tienes acceso a la compania de este punto de venta.")
             )
@@ -91,8 +91,10 @@ class HrEmployee(models.Model):
                 [
                     ("employee_id", "in", employees.ids),
                     "|",
+                    "|",
                     ("check_in", ">=", start),
                     ("check_out", "=", False),
+                    ("check_out", ">=", start),
                 ]
             )
         )
@@ -122,20 +124,16 @@ class HrEmployee(models.Model):
         if not employees:
             return {}
         start, end = self._lr_today_bounds()
-        rows = (
-            self.env["pos.order"]
-            .sudo()
-            ._read_group(
-                [
-                    ("employee_id", "in", employees.ids),
-                    ("config_id", "=", config.id),
-                    ("date_order", ">=", start),
-                    ("date_order", "<", end),
-                    ("state", "in", ("paid", "done", "invoiced")),
-                ],
-                ["employee_id"],
-                ["amount_total:sum"],
-            )
+        rows = self.env["pos.order"]._read_group(
+            [
+                ("employee_id", "in", employees.ids),
+                ("config_id", "=", config.id),
+                ("date_order", ">=", start),
+                ("date_order", "<", end),
+                ("state", "in", ("paid", "done")),
+            ],
+            ["employee_id"],
+            ["amount_total:sum"],
         )
         return {employee.id: amount for employee, amount in rows}
 
@@ -299,9 +297,9 @@ class HrEmployee(models.Model):
         for role_key, field_name in ROLE_FIELDS.items():
             current = sudo_config[field_name]
             if role_key == role:
-                values[field_name] = [(6, 0, (current | employee).ids)]
+                values[field_name] = [Command.set((current | employee).ids)]
             else:
-                values[field_name] = [(6, 0, (current - employee).ids)]
+                values[field_name] = [Command.set((current - employee).ids)]
         sudo_config.write(values)
 
     @api.model
@@ -309,7 +307,7 @@ class HrEmployee(models.Model):
         sudo_config = config.sudo()
         values = {}
         for field_name in ROLE_FIELDS.values():
-            values[field_name] = [(6, 0, (sudo_config[field_name] - employee).ids)]
+            values[field_name] = [Command.set((sudo_config[field_name] - employee).ids)]
         sudo_config.write(values)
 
     @api.model
@@ -435,7 +433,7 @@ class HrEmployee(models.Model):
                 raise UserError(
                     self.env._("Cierra el turno del empleado antes de archivarlo.")
                 )
-            open_session = self.env["pos.session"].sudo().search(
+            open_session = self.env["pos.session"].search(
                 [
                     ("state", "=", "opened"),
                     ("logged_employee_ids", "in", employee.id),

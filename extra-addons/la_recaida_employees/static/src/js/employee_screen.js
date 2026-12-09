@@ -11,10 +11,15 @@
  * Escritura: grupo manager (encargados) y validación en servidor.
  */
 
-import { Component, onMounted, proxy } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import {
+    errorMessage,
+    initial as initialOf,
+    toInt as toIntValue,
+} from "@la_recaida_branding/js/utils";
 
 const ROLE_LABELS = {
     manager: "Encargado",
@@ -54,6 +59,7 @@ export class LrEmployeeScreen extends Component {
         });
         this._toastTimer = null;
         onMounted(() => this.load());
+        onWillUnmount(() => clearTimeout(this._toastTimer));
     }
 
     blankDraft() {
@@ -91,18 +97,10 @@ export class LrEmployeeScreen extends Component {
             );
         } catch (error) {
             this.state.data = null;
-            this.state.error = this.errorMessage(error);
+            this.state.error = errorMessage(error, "No se pudo cargar el personal.");
         } finally {
             this.state.loading = false;
         }
-    }
-
-    errorMessage(error) {
-        return (
-            error?.data?.message ||
-            error?.message ||
-            "No se pudo cargar el personal."
-        );
     }
 
     showToast(message) {
@@ -157,12 +155,11 @@ export class LrEmployeeScreen extends Component {
     }
 
     toInt(value) {
-        const parsed = parseInt(value, 10);
-        return Number.isFinite(parsed) ? parsed : 0;
+        return toIntValue(value);
     }
 
     initial(name) {
-        return String(name || "?").trim().charAt(0).toUpperCase() || "?";
+        return initialOf(name);
     }
 
     imageSrc(image) {
@@ -291,7 +288,7 @@ export class LrEmployeeScreen extends Component {
                 this.state.employeeId ? "Empleado actualizado." : "Empleado creado."
             );
         } catch (error) {
-            this.showToast(this.errorMessage(error));
+            this.showToast(errorMessage(error, "No se pudo cargar el personal."));
         } finally {
             this.state.saving = false;
         }
@@ -326,7 +323,7 @@ export class LrEmployeeScreen extends Component {
                         archiving ? "Empleado archivado." : "Empleado reactivado."
                     );
                 } catch (error) {
-                    this.showToast(this.errorMessage(error));
+                    this.showToast(errorMessage(error, "No se pudo cargar el personal."));
                 }
             },
         });
