@@ -3,23 +3,26 @@ import csv
 import io
 import ipaddress
 import json
-from datetime import UTC, datetime, time, timedelta
+from datetime import timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from odoo import Command, api, fields, models, release
 from odoo.exceptions import AccessError, UserError
 from odoo.tools.binary import BinaryBytes
 
+from odoo.addons.la_recaida_branding.models.lr_dates import lr_day_bounds
+from odoo.addons.la_recaida_pos_config.models.res_config_settings import (
+    CHECK_PARAMS as _LR_CHECK_PARAMS_BY_FIELD,
+)
+
 ADMIN_VIEWER_GROUP = "la_recaida_pos_config.group_lr_config_viewer"
 ADMIN_MANAGER_GROUP = "la_recaida_pos_config.group_lr_config_manager"
 POS_MANAGER_GROUP = "point_of_sale.group_pos_manager"
 
+# Misma fuente que res.config.settings: lr_check_<key> -> parametro.
 CHECK_PARAMS = {
-    "printers": "la_recaida.pos_config.check.printers",
-    "test_sale": "la_recaida.pos_config.check.test_sale",
-    "pins": "la_recaida.pos_config.check.pins",
-    "reports": "la_recaida.pos_config.check.reports",
+    field.removeprefix("lr_check_"): param
+    for field, param in _LR_CHECK_PARAMS_BY_FIELD.items()
 }
 
 CONFIG_FIELDS = [
@@ -96,12 +99,9 @@ class PosConfig(models.Model):
     @api.model
     def _lr_admin_today_bounds(self):
         today = fields.Date.context_today(self)
-        tz = ZoneInfo(self.env.user.tz or "UTC")
-        start_local = datetime.combine(today, time.min, tzinfo=tz)
-        end_local = start_local + timedelta(days=1)
-        start = start_local.astimezone(UTC).replace(tzinfo=None)
-        end = end_local.astimezone(UTC).replace(tzinfo=None)
-        return start, end
+        return lr_day_bounds(
+            self.env.user.tz, today, today + timedelta(days=1)
+        )
 
     @api.model
     def _lr_admin_checklist(self, config):
@@ -647,7 +647,6 @@ class PosConfig(models.Model):
     @api.model
     def _lr_reports_bounds(self, period):
         today = fields.Date.context_today(self)
-        tz = ZoneInfo(self.env.user.tz or "UTC")
         if period == "week":
             start_date = today - timedelta(days=6)
         elif period == "month":
@@ -655,13 +654,10 @@ class PosConfig(models.Model):
         else:
             period = "today"
             start_date = today
-        start_local = datetime.combine(start_date, time.min, tzinfo=tz)
-        end_local = datetime.combine(today + timedelta(days=1), time.min, tzinfo=tz)
-        return (
-            start_local.astimezone(UTC).replace(tzinfo=None),
-            end_local.astimezone(UTC).replace(tzinfo=None),
-            period,
+        start, end = lr_day_bounds(
+            self.env.user.tz, start_date, today + timedelta(days=1)
         )
+        return start, end, period
 
     @api.model
     def lr_reports_data(self, config_id, period="today"):
@@ -1073,13 +1069,7 @@ class PosConfig(models.Model):
         checklist = vals.get("checklist")
         if isinstance(checklist, dict):
             params = self.env["ir.config_parameter"].sudo()
-            check_map = {
-                "printers": "la_recaida.pos_config.check.printers",
-                "test_sale": "la_recaida.pos_config.check.test_sale",
-                "pins": "la_recaida.pos_config.check.pins",
-                "reports": "la_recaida.pos_config.check.reports",
-            }
-            for key, param in check_map.items():
+            for key, param in CHECK_PARAMS.items():
                 if key in checklist:
                     params.set_bool(f"{param}.{config.id}", bool(checklist[key]))
         return True
