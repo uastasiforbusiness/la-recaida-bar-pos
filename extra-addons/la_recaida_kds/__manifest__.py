@@ -6,6 +6,7 @@
     "summary": "Pantalla de comandas para Barra y Cocina (KDS) sin costo",
     "depends": ["point_of_sale", "pos_restaurant"],
     "data": [
+        "security/la_recaida_kds_security.xml",
         "security/ir.access.csv",
         "views/pos_category_views.xml",
         "views/kds_views.xml",

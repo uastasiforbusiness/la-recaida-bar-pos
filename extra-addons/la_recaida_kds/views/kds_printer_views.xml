@@ -6,6 +6,7 @@
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
                 <field name="station"/>
                 <field name="ip"/>
                 <field name="port"/>
@@ -23,6 +24,7 @@
                 <sheet>
                     <group>
                         <field name="name"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
                         <field name="station"/>
                         <field name="ip"/>
                         <field name="port"/>

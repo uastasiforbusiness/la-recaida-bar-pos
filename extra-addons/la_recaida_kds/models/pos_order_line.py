@@ -102,5 +102,6 @@ class PosOrderLine(models.Model):
             and not l.order_id.is_refund
             and (not l.course_id or l.course_id.fired)
         )
-        printable._kds_print()
+        if not self.env.context.get("lr_skip_kds_print"):
+            printable._kds_print()
         return lines

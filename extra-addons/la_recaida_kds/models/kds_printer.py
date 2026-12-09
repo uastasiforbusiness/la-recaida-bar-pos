@@ -48,6 +48,9 @@ class KdsPrinter(models.Model):
     _description = "Impresora de comandas (Ethernet ESC/POS)"
 
     name = fields.Char(required=True)
+    company_id = fields.Many2one(
+        "res.company", default=lambda self: self.env.company, required=True, index=True
+    )
     station = fields.Selection(
         [("bar", "Barra"), ("kitchen", "Cocina")], required=True, default="bar"
     )
@@ -135,8 +138,13 @@ class KdsPrinter(models.Model):
         en un hilo por impresora una vez confirmado el commit. Así el sync del
         POS no espera a la impresora y una transacción abortada no imprime.
         """
-        printers = self.search(
-            [("station", "=", station), ("active", "=", True), ("auto_print", "=", True)]
+        printers = self.sudo().search(
+            [
+                ("station", "=", station),
+                ("active", "=", True),
+                ("auto_print", "=", True),
+                ("company_id", "=", order.company_id.id),
+            ]
         )
         if not printers:
             return False
