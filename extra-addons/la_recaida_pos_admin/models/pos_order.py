@@ -6,7 +6,7 @@ class PosOrder(models.Model):
 
     def write(self, vals):
         result = super().write(vals)
-        if vals.get("state") in ("paid", "done", "invoiced"):
+        if vals.get("state") in ("paid", "done"):
             for order in self:
                 config = order.config_id
                 if not config.lr_auto_86:

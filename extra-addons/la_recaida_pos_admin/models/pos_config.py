@@ -125,7 +125,7 @@ class PosConfig(models.Model):
                 ("config_id", "=", config.id),
                 ("date_order", ">=", start),
                 ("date_order", "<", end),
-                ("state", "in", ("paid", "done", "invoiced")),
+                ("state", "in", ("paid", "done")),
             ]
         )
         sales = sum(orders.mapped("amount_total"))
@@ -376,6 +376,38 @@ class PosConfig(models.Model):
             raise AccessError(self.env._("No tienes acceso al inventario del POS."))
 
     @api.model
+    def _lr_quantities_by_product(self, product_ids):
+        # Replicates product.product.qty_available (stock/models/product.py,
+        # _compute_quantities_dict): one _read_group over the quants under the
+        # warehouses of env.companies, inactive quants included, quantity (not
+        # reserved), rounded per product UoM.
+        if not product_ids:
+            return {}
+        location_ids = (
+            self.env["stock.warehouse"]
+            .sudo()
+            .search([("company_id", "in", self.env.companies.ids)])
+            .mapped("view_location_id")
+            .ids
+        )
+        if not location_ids:
+            return {}
+        groups = (
+            self.env["stock.quant"]
+            .sudo()
+            .with_context(active_test=False)
+            ._read_group(
+                [
+                    ("product_id", "in", product_ids),
+                    ("location_id", "child_of", location_ids),
+                ],
+                ["product_id"],
+                ["quantity:sum"],
+            )
+        )
+        return {product.id: product.uom_id.round(quantity) for product, quantity in groups}
+
+    @api.model
     def lr_inventory_data(self, config_id):
         self._lr_inventory_require_user()
         config = self._lr_admin_config(config_id)
@@ -422,8 +454,12 @@ class PosConfig(models.Model):
         )
         rows = []
         low_stock = 0
+        qty_by_product = self._lr_quantities_by_product(product_ids)
         for template in templates:
-            quantity = sum(template.product_variant_ids.mapped("qty_available"))
+            quantity = sum(
+                qty_by_product.get(variant.id, 0.0)
+                for variant in template.product_variant_ids
+            )
             if template.lr_min_stock > 0 and quantity <= template.lr_min_stock:
                 low_stock += 1
             rows.append(
@@ -512,6 +548,13 @@ class PosConfig(models.Model):
                 [("product_id", "=", product.id), ("location_id", "=", location.id)],
                 limit=1,
             )
+            if quant and quant.is_outdated:
+                raise UserError(
+                    self.env._(
+                        "El inventario cambió desde el conteo. Actualiza la "
+                        "cantidad y vuelve a intentar."
+                    )
+                )
             if quant:
                 quant.write({"inventory_quantity": quantity})
             else:
@@ -522,7 +565,18 @@ class PosConfig(models.Model):
                         "inventory_quantity": quantity,
                     }
                 )
-            quant.action_apply_inventory()
+            # stock.quant.action_apply_inventory() devuelve el wizard
+            # stock.inventory.conflict cuando el recuento quedó desactualizado
+            # (el stock cambió desde el conteo); informar en lugar de fingir éxito.
+            result = quant.action_apply_inventory()
+            if isinstance(result, dict) and result.get("res_model") == "stock.inventory.conflict":
+                raise UserError(
+                    self.env._(
+                        "El recuento está desactualizado: el stock cambió desde el último conteo."
+                        " Actualiza la cantidad y vuelve a guardar, o resuelve el conflicto"
+                        " en Inventario > Ajustes de inventario."
+                    )
+                )
 
         if "is_86" in vals:
             is_86 = bool(vals.get("is_86"))
@@ -550,28 +604,42 @@ class PosConfig(models.Model):
             config._lr_recompute_86(templates)
         return True
 
-    def _lr_recompute_86(self, templates):
+    def _lr_recompute_86(self, templates, quantities=None):
         self.ensure_one()
-        for template in templates:
-            # Un producto no almacenable nunca tiene quants; contarlo como
-            # agotado sacaría del POS todo lo que no tiene stock real.
-            if not template.is_storable or template.lr_86_manual or template.lr_min_stock <= 0:
-                continue
-            quantity = sum(template.product_variant_ids.mapped("qty_available"))
+        # Un producto no almacenable nunca tiene quants; contarlo como
+        # agotado sacaría del POS todo lo que no tiene stock real.
+        todo = templates.filtered(
+            lambda template: template.is_storable
+            and not template.lr_86_manual
+            and template.lr_min_stock > 0
+        )
+        if not todo:
+            return
+        if quantities is None:
+            quantities = self._lr_quantities_by_product(todo.product_variant_ids.ids)
+        for template in todo:
+            quantity = sum(
+                quantities.get(variant.id, 0.0)
+                for variant in template.product_variant_ids
+            )
             should_be_available = quantity > template.lr_min_stock
             if template.available_in_pos != should_be_available:
                 template.sudo().write({"available_in_pos": should_be_available})
 
     @api.model
     def _cron_lr_auto_86(self):
-        for config in self.search([("lr_auto_86", "=", True)]):
-            templates = self.env["product.template"].search(
-                [
-                    ("active", "=", True),
-                    ("lr_min_stock", ">", 0),
-                ]
-            )
-            config._lr_recompute_86(templates)
+        configs = self.search([("lr_auto_86", "=", True)])
+        if not configs:
+            return
+        templates = self.env["product.template"].search(
+            [
+                ("active", "=", True),
+                ("lr_min_stock", ">", 0),
+            ]
+        )
+        quantities = self._lr_quantities_by_product(templates.product_variant_ids.ids)
+        for config in configs:
+            config._lr_recompute_86(templates, quantities)
 
     # ------------------------------------------------------------------
     # Reportes y corte Z
@@ -605,7 +673,7 @@ class PosConfig(models.Model):
                 ("config_id", "=", config.id),
                 ("date_order", ">=", start),
                 ("date_order", "<", end),
-                ("state", "in", ("paid", "done", "invoiced")),
+                ("state", "in", ("paid", "done")),
             ]
         )
         sales = sum(orders.mapped("amount_total"))
@@ -733,7 +801,7 @@ class PosConfig(models.Model):
         if not session or session.config_id != config:
             raise UserError(self.env._("La sesión no pertenece a este POS."))
         orders = session.order_ids.filtered(
-            lambda order: order.state in ("paid", "done", "invoiced")
+            lambda order: order.state in ("paid", "done")
         )
         payments = {}
         for payment in orders.payment_ids:
@@ -1064,7 +1132,7 @@ class PosConfig(models.Model):
         last_sale = self.env["pos.order"].search(
             [
                 ("config_id", "=", config.id),
-                ("state", "in", ("paid", "done", "invoiced")),
+                ("state", "in", ("paid", "done")),
             ],
             order="date_order desc, id desc",
             limit=1,
@@ -1105,7 +1173,7 @@ class PosConfig(models.Model):
                     }
                     for row in rows
                 ]
-        open_sessions = self.env["pos.session"].sudo().search(
+        open_sessions = self.env["pos.session"].search(
             [("config_id", "=", config.id), ("state", "=", "opened")]
         )
         terminals = [

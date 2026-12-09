@@ -13,6 +13,7 @@ import { registry } from "@web/core/registry";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { user } from "@web/core/user";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import { errorMessage, toInt as toIntValue } from "@la_recaida_branding/js/utils";
 
 const TABS = [
     { key: "resumen", label: "Resumen" },
@@ -107,8 +108,7 @@ export class LrAdminScreen extends Component {
     }
 
     toInt(value, fallback = 0) {
-        const parsed = parseInt(value, 10);
-        return Number.isFinite(parsed) ? parsed : fallback;
+        return toIntValue(value, fallback);
     }
 
     blankReservation() {
@@ -143,11 +143,7 @@ export class LrAdminScreen extends Component {
     }
 
     _errorMessage(error) {
-        return (
-            error?.data?.message ||
-            error?.message ||
-            "No se pudo cargar la consola del POS."
-        );
+        return errorMessage(error, "No se pudo cargar la consola del POS.");
     }
 
     async load() {

@@ -6,7 +6,7 @@
  * Pasa por `pos.config.lr_inventory_*`; el navegador no escribe stock.
  */
 
-import { Component, onMounted, proxy } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 
@@ -30,6 +30,7 @@ export class LrInventoryScreen extends Component {
             draft: this.blankDraft(),
         });
         onMounted(() => this.load());
+        onWillUnmount(() => clearTimeout(this._toastTimer));
     }
 
     blankDraft() {
@@ -68,6 +69,7 @@ export class LrInventoryScreen extends Component {
     errorMessage(error) {
         return (
             error?.data?.message ||
+            error?.data?.arguments?.[0] ||
             error?.message ||
             "No se pudo cargar el inventario."
         );

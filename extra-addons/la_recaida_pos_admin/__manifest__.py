@@ -6,6 +6,8 @@
     "summary": "Consola de encargado dentro del POS",
     "depends": [
         "point_of_sale",
+        "stock",
+        "pos_hr",
         "la_recaida_branding",
         "la_recaida_kds",
         "la_recaida_pos_config",
