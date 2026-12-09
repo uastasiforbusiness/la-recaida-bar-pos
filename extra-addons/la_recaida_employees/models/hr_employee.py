@@ -1,11 +1,12 @@
 import base64
 import binascii
 import re
-from datetime import UTC, datetime, time, timedelta
-from zoneinfo import ZoneInfo
+from datetime import timedelta
 
 from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+
+from odoo.addons.la_recaida_branding.models.lr_dates import lr_day_bounds
 
 EMPLOYEE_MANAGER_GROUP = "la_recaida_employees.group_employee_manager"
 EMPLOYEE_VIEWER_GROUP = "la_recaida_employees.group_employee_viewer"
@@ -71,12 +72,9 @@ class HrEmployee(models.Model):
     @api.model
     def _lr_today_bounds(self):
         today = fields.Date.context_today(self)
-        tz = ZoneInfo(self.env.user.tz or "UTC")
-        start_local = datetime.combine(today, time.min, tzinfo=tz)
-        end_local = datetime.combine(today + timedelta(days=1), time.min, tzinfo=tz)
-        start = start_local.astimezone(UTC).replace(tzinfo=None)
-        end = end_local.astimezone(UTC).replace(tzinfo=None)
-        return start, end
+        return lr_day_bounds(
+            self.env.user.tz, today, today + timedelta(days=1)
+        )
 
     @api.model
     def _lr_attendance_data(self, employees):
