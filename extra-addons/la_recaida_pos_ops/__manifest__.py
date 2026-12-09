@@ -12,6 +12,7 @@
         "la_recaida_pos_config",
     ],
     "data": [
+        "security/la_recaida_pos_ops_security.xml",
         "security/ir.access.csv",
     ],
     "assets": {

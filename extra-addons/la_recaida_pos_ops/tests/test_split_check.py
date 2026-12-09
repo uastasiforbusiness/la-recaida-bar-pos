@@ -9,6 +9,7 @@ class TestSplitCheck(CommonPosTest):
     def setUpClass(cls):
         super().setUpClass()
         cls.config = cls.pos_config_usd
+        cls.config.lr_split_enabled = True
         cls.config.open_ui()
         cls.session = cls.config.current_session_id
         cls.session.set_opening_control(0, None)
@@ -103,6 +104,14 @@ class TestSplitCheck(CommonPosTest):
         self.assertEqual(second.state, "draft")
         self.assertEqual(len(root.lines), root_lines_before)
         self.assertTrue(second.lines)
+
+    def test_split_requires_enabled_flag(self):
+        self.config.lr_split_enabled = False
+        try:
+            with self.assertRaises(UserError):
+                self.config.lr_checks_data(self.config.id)
+        finally:
+            self.config.lr_split_enabled = True
 
     def test_root_sync_does_not_resolve_to_child(self):
         floor = self.env["restaurant.floor"].create({"name": "QA Split Floor"})

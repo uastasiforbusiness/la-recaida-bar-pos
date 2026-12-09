@@ -213,7 +213,7 @@ class PosConfig(models.Model):
             order="start_at",
         )
         tables = []
-        for floor in config.floor_ids:
+        for floor in config.floor_ids.filtered(lambda item: item.active):
             for table in floor.table_ids.filtered(lambda item: item.active):
                 tables.append(
                     {
@@ -259,7 +259,12 @@ class PosConfig(models.Model):
         if not self._lr_reservation_manager():
             raise AccessError(self.env._("Necesitas permisos de encargado."))
         table = self.env["restaurant.table"].browse(int(table_id)).exists()
-        if not table or table.floor_id not in config.floor_ids:
+        if (
+            not table
+            or not table.active
+            or not table.floor_id.active
+            or table.floor_id not in config.floor_ids
+        ):
             raise UserError(self.env._("La mesa no pertenece a este POS."))
         vals = dict(vals or {})
         start_at = self._lr_reservation_parse_start(vals.get("start_at"))

@@ -24,6 +24,12 @@ class PosConfig(models.Model):
         if not self.env.user.has_group("point_of_sale.group_pos_user"):
             raise AccessError(self.env._("No tienes acceso al punto de venta."))
 
+    def _lr_split_require_enabled(self, config):
+        if not config.lr_split_enabled:
+            raise UserError(
+                self.env._("El split check está deshabilitado para este punto de venta.")
+            )
+
     def _lr_split_validate(self, order, config):
         if order.config_id != config:
             raise UserError(self.env._("La cuenta no pertenece a este punto de venta."))
@@ -43,6 +49,7 @@ class PosConfig(models.Model):
     def lr_checks_data(self, config_id):
         config = self._lr_split_config(config_id)
         self._lr_split_require_manager()
+        self._lr_split_require_enabled(config)
         orders = self.env["pos.order"].search(
             [
                 ("config_id", "=", config.id),
@@ -75,7 +82,8 @@ class PosConfig(models.Model):
     @api.model
     def lr_checks_combine(self, config_id, source_order_id, target_order_id, operation_uuid=None):
         config = self._lr_split_config(config_id)
-        self._lr_split_require_user()
+        self._lr_split_require_manager()
+        self._lr_split_require_enabled(config)
         source = self.env["pos.order"].browse(int(source_order_id or 0)).exists()
         target = self.env["pos.order"].browse(int(target_order_id or 0)).exists()
         if not source or not target or source == target:
@@ -106,6 +114,7 @@ class PosConfig(models.Model):
     def lr_checks_undo(self, config_id, root_order_id, operation_uuid=None):
         config = self._lr_split_config(config_id)
         self._lr_split_require_manager()
+        self._lr_split_require_enabled(config)
         root = self.env["pos.order"].browse(int(root_order_id or 0)).exists()
         if not root or root.config_id != config:
             raise UserError(self.env._("La cuenta raíz no existe."))
@@ -142,6 +151,7 @@ class PosConfig(models.Model):
     def lr_split_snapshot(self, config_id, order_uuid):
         config = self._lr_split_config(config_id)
         self._lr_split_require_user()
+        self._lr_split_require_enabled(config)
         source = self.env["pos.order"].search(
             [("uuid", "=", order_uuid), ("config_id", "=", config.id)], limit=1
         )
@@ -203,6 +213,7 @@ class PosConfig(models.Model):
     def lr_split_apply(self, config_id, source_order_id, label, items):
         config = self._lr_split_config(config_id)
         self._lr_split_require_user()
+        self._lr_split_require_enabled(config)
         source = self.env["pos.order"].browse(int(source_order_id or 0)).exists()
         if not source or source.config_id != config:
             raise UserError(self.env._("La cuenta origen no existe."))
@@ -245,7 +256,19 @@ class PosConfig(models.Model):
                 line.write({"order_id": child.id})
             else:
                 remaining = line.qty - qty
-                new_line = line.copy({"order_id": child.id, "qty": qty})
+                kds_values = {
+                    field_name: line[field_name]
+                    for field_name in (
+                        "kds_state",
+                        "kds_sent_at",
+                        "kds_started_at",
+                        "kds_ready_at",
+                        "kds_done_at",
+                    )
+                }
+                new_line = line.with_context(lr_skip_kds_print=True).copy(
+                    {"order_id": child.id, "qty": qty, **kds_values}
+                )
                 new_line.write(new_line._compute_amount_line_all(qty))
                 line.write({"qty": remaining, **line._compute_amount_line_all(remaining)})
             moved += qty
@@ -266,6 +289,7 @@ class PosConfig(models.Model):
     def lr_split_open_check(self, config_id, order_uuid):
         config = self._lr_split_config(config_id)
         self._lr_split_require_manager()
+        self._lr_split_require_enabled(config)
         order = self.env["pos.order"].search(
             [("uuid", "=", order_uuid), ("config_id", "=", config.id)], limit=1
         )

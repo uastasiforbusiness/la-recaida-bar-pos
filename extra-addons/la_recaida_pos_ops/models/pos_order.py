@@ -49,6 +49,18 @@ class PosOrder(models.Model):
         if self.env.context.get("lr_skip_pos_write"):
             return super().write(vals)
         res = super().write(vals)
+        if vals.get("state") == "cancel":
+            reservations = self.env["lr.table.reservation"].search(
+                [("order_id", "in", self.ids), ("state", "=", "seated")]
+            )
+            for reservation in reservations:
+                reservation.write({"state": "cancelled"})
+                self.env["lr.pos.operation"].log(
+                    "reservation_cancel",
+                    reservation_id=reservation.id,
+                    source_order_id=reservation.order_id.id,
+                    payload=f"Mesa {reservation.table_id.table_number}",
+                )
         for order in self:
             if order.state != "draft" or not order.table_id:
                 continue
@@ -85,6 +97,14 @@ class PosOrder(models.Model):
                     super(PosOrder, root).write({"customer_count": covers})
             order.with_context(lr_skip_pos_write=True)._compute_prices()
         return res
+
+    def unlink(self):
+        reservations = self.env["lr.table.reservation"].search(
+            [("order_id", "in", self.ids), ("state", "=", "seated")]
+        )
+        for reservation in reservations:
+            reservation.write({"state": "cancelled"})
+        return super().unlink()
 
     @api.model_create_multi
     def create(self, vals_list):
