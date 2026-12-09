@@ -52,16 +52,15 @@ class PosOrderLine(models.Model):
         )
 
     def _kds_visible(self):
-        """La línea vive en el tablero: es material de comanda, no está
-        entregada ni en una orden cancelada, y fue enviada a estación o
-        su orden ya está pagada."""
+        """La línea vive en el tablero si fue enviada a estación y sigue
+        pendiente de entrega. El pago no la envía ni la marca entregada."""
         self.ensure_one()
         order = self.order_id
         return bool(
             self._kds_prep_ready()
             and order.state != "cancel"
             and self.kds_state != "done"
-            and (self.kds_sent_at or order.state in ("paid", "done"))
+            and self.kds_sent_at
         )
 
     def _kds_visible_lines(self):

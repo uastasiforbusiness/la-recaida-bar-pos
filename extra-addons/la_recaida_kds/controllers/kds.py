@@ -356,7 +356,7 @@ class KdsController(http.Controller):
             ticket["paid"] = ticket["paid"] and order.state in ("paid", "done")
             if not ticket["order_note"] and order.general_customer_note:
                 ticket["order_note"] = order.general_customer_note
-            sent = line.kds_sent_at or line.create_date
+            sent = line.kds_sent_at
             minutes = int((now - sent).total_seconds() // 60) if sent else 0
             ticket["minutes"] = max(ticket["minutes"], minutes)
             if order_state[line.kds_state] < order_state[ticket["state"]]:

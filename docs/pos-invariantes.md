@@ -136,15 +136,10 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   ```
   Revisar `auditlog` de `pos.session` (I6) ante cualquier write sobre sesiones cerradas.
 
-## I13 — Sin comandas vivas en órdenes pagadas
-- **Enunciado:** ninguna línea con `kds_state` en new/preparing/ready pertenece a una orden en estado paid/done (regla local: al cobrar, las líneas con estación pasan a done).
-- **Riesgo:** tablero de cocina con comandas viejas; doble preparación de platillos ya cobrados.
-- **Verificación (SQL, esperado 0 filas):**
-  ```sql
-  SELECT l.id FROM pos_order_line l JOIN pos_order o ON o.id = l.order_id
-  WHERE l.kds_state IN ('new','preparing','ready') AND o.state IN ('paid','done');
-  ```
-  Campos `kds_*` del módulo `la_recaida_kds` (verificados en GitHub main; el hook está en `pos.order.write`).
+## I13 — Pago y entrega son eventos independientes
+- **Enunciado:** cobrar o cerrar una orden no envía comandas ni cambia su estado KDS. Una cuenta pagada puede conservar una comanda viva hasta que barra o cocina confirme la entrega; `kds_done_at` registra esa confirmación, nunca el cobro ni una copia administrativa al dividir.
+- **Riesgo:** ocultar productos aún pendientes de preparar o entregar; confundir el estado contable de la cuenta con el estado operativo de la comanda.
+- **Verificación (test Odoo + QA):** `test_payment_does_not_mark_served` crea una línea en preparación, cobra la orden y comprueba que sigue visible y sin `kds_done_at`; después confirma la entrega y comprueba que sale del tablero. `test_payment_does_not_send_unsent_line` comprueba que el pago tampoco sustituye el envío a estación. QA: cobrar antes de entregar una bebida → la tarjeta permanece hasta marcarla entregada.
 
 ## I14 — Envío a estación idempotente
 - **Enunciado:** reintentos, doble clic o reconexión no duplican comandas; solo se envían líneas sin `kds_sent_at` o modificadas después del último envío.
