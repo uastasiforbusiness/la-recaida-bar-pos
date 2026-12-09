@@ -64,12 +64,57 @@ class TestAdminServices(TransactionCase):
         ).mapped("model_id.model")
         for model_name in (
             "pos.config",
+            "pos.order",
+            "pos.session",
             "hr.employee",
             "kds.printer",
             "lr.table.reservation",
             "lr.pos.operation",
         ):
             self.assertIn(model_name, models)
+
+    def test_pos_order_and_session_create_audit_entries(self):
+        confirmed = self.env["auditlog.rule"].search(
+            [("state", "=", "confirmed")]
+        ).mapped("model_id.model")
+        for model_name in ("pos.order", "pos.session"):
+            if model_name not in confirmed:
+                raise SkipTest(
+                    "No confirmed auditlog rule for %s; update the module" % model_name
+                )
+        closing_journal = self.env["account.journal"].search(
+            [("company_id", "=", self.env.company.id), ("type", "=", "sale")], limit=1
+        )
+        config = self.env["pos.config"].create(
+            {
+                "name": "Audit Test Config",
+                "closing_journal_id": closing_journal.id,
+            }
+        )
+        session = self.env["pos.session"].create({"config_id": config.id})
+        order = self.env["pos.order"].create(
+            {
+                "session_id": session.id,
+                "amount_total": 0,
+                "amount_paid": 0,
+                "amount_tax": 0,
+                "amount_return": 0,
+            }
+        )
+        order.internal_note = "Auditoria QA"
+        # Same-value write: the auditlog hook logs every write call.
+        session.write({"state": "opening_control"})
+        logs = self.env["auditlog.log"].search(
+            [
+                ("model_model", "in", ["pos.order", "pos.session"]),
+                ("res_id", "in", [order.id, session.id]),
+            ]
+        )
+        logged = {(log.model_model, log.method) for log in logs}
+        self.assertIn(("pos.session", "create"), logged)
+        self.assertIn(("pos.order", "create"), logged)
+        self.assertIn(("pos.order", "write"), logged)
+        self.assertIn(("pos.session", "write"), logged)
 
     def test_pos_manager_can_edit_catalog_and_inventory(self):
         manager_config = self.config.with_user(self.manager)
