@@ -68,7 +68,7 @@ export const LR_TOOL_SOURCES = {
         }),
     },
     personal: {
-        title: "Usuarios y Turnos",
+        title: "Empleados",
         hint: "Personal de la compañía con su puesto y contacto.",
         model: "hr.employee.public",
         fields: ["name", "job_id", "department_id", "work_phone", "active"],

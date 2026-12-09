@@ -19,7 +19,7 @@ const MODULES = [
     { key: "impresion", label: "Impresión", icon: "printer", title: "Impresión y Rutas" },
     { key: "caja", label: "Caja", icon: "cash", title: "Caja, Cobros y Cierre" },
     { key: "inventario", label: "Inventario", icon: "box", title: "Control de Stock" },
-    { key: "personal", label: "Personal", icon: "users", title: "Usuarios y Turnos" },
+    { key: "personal", label: "Empleados", icon: "users", title: "Empleados" },
     { key: "configuracion", label: "Configuración", icon: "settings", title: "Centro de control La Recaida" },
 ];
 

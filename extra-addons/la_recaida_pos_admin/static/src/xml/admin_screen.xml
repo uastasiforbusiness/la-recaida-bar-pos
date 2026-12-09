@@ -702,7 +702,7 @@
                             </article>
 
                             <article class="lr-admin-card">
-                                <div class="lr-admin-card-head"><h2>6. Usuarios y turnos</h2></div>
+                                <div class="lr-admin-card-head"><h2>6. Empleados</h2></div>
                                 <label class="lr-admin-check">
                                     <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
                                            t-att-checked="this.state.config.values.module_pos_hr"
