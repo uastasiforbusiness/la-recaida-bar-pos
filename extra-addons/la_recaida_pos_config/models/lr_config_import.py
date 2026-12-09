@@ -1,6 +1,6 @@
 import json
 
-from odoo import _, fields, models
+from odoo import fields, models
 from odoo.exceptions import AccessError, UserError
 
 from .res_config_settings import EXPORT_CONFIG_FIELDS, PRINTER_FIELDS
@@ -21,23 +21,23 @@ class LrConfigImport(models.TransientModel):
             or self.env.user.has_group("point_of_sale.group_pos_manager")
         ):
             raise AccessError(
-                _("Necesitas permisos de encargado para importar la configuracion del POS.")
+                self.env._("Necesitas permisos de encargado para importar la configuracion del POS.")
             )
         raw = self.data.content if self.data else b""
         if len(raw) > 8_000_000:
-            raise UserError(_("El archivo es demasiado grande."))
+            raise UserError(self.env._("El archivo es demasiado grande."))
         try:
             payload = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:
-            raise UserError(_("El archivo no es un JSON valido: %s", exc)) from exc
+            raise UserError(self.env._("El archivo no es un JSON valido: %s", exc)) from exc
         if not isinstance(payload, dict) or payload.get("format") != "la_recaida_pos_config.v1":
-            raise UserError(_("Formato de archivo no reconocido."))
+            raise UserError(self.env._("Formato de archivo no reconocido."))
         self._lr_apply(payload)
         return {
             "type": "ir.actions.act_window_close",
             "effect": {
                 "type": "success",
-                "message": _("Configuracion importada correctamente."),
+                "message": self.env._("Configuracion importada correctamente."),
                 "fadeout": "slow",
             },
         }
@@ -47,7 +47,7 @@ class LrConfigImport(models.TransientModel):
         if isinstance(config_data, dict) and isinstance(config_data.get("id"), int):
             config = self.env["pos.config"].browse(config_data["id"]).exists()
             if not config or config.company_id not in self.env.companies:
-                raise AccessError(_("No tienes acceso a la compania de esta configuracion POS."))
+                raise AccessError(self.env._("No tienes acceso a la compania de esta configuracion POS."))
             if config:
                 config.write(
                     {
@@ -63,7 +63,7 @@ class LrConfigImport(models.TransientModel):
                     continue
                 printer = self.env["kds.printer"].browse(row["id"]).exists()
                 if printer and printer.company_id and printer.company_id not in self.env.companies:
-                    raise AccessError(_("La impresora pertenece a otra compania."))
+                    raise AccessError(self.env._("La impresora pertenece a otra compania."))
                 if printer:
                     printer.write(
                         {key: value for key, value in row.items() if key in PRINTER_FIELDS}

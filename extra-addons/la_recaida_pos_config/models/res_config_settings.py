@@ -1,6 +1,6 @@
 import json
 
-from odoo import _, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError
 from odoo.tools.binary import BinaryBytes
 
@@ -69,7 +69,7 @@ class ResConfigSettings(models.TransientModel):
     def _inverse_lr_checks(self):
         if not self._lr_is_manager():
             raise AccessError(
-                _("Necesitas permisos de encargado para marcar el checklist del POS.")
+                self.env._("Necesitas permisos de encargado para marcar el checklist del POS.")
             )
         params = self.env["ir.config_parameter"].sudo()
         for record in self:
@@ -86,7 +86,7 @@ class ResConfigSettings(models.TransientModel):
     def _lr_check_manager(self):
         if not self._lr_is_manager():
             raise AccessError(
-                _("Necesitas permisos de encargado para gestionar la configuracion del POS.")
+                self.env._("Necesitas permisos de encargado para gestionar la configuracion del POS.")
             )
 
     def _lr_build_payload(self):
@@ -135,5 +135,5 @@ class ResConfigSettings(models.TransientModel):
             "res_model": "lr.config.import",
             "view_mode": "form",
             "target": "new",
-            "name": _("Importar configuracion POS"),
+            "name": self.env._("Importar configuracion POS"),
         }
