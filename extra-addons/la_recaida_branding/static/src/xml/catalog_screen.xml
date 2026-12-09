@@ -5,6 +5,8 @@
         <div class="lr-catalog-screen">
             <section class="lr-catalog-main" aria-label="Productos de la carta">
                 <div class="lr-catalog-toolbar">
+                    <button type="button" class="lr-btn-secondary" t-on-click="() => this.back()"
+                            title="Volver al POS" aria-label="Volver al POS">←</button>
                     <div class="lr-catalog-search">
                         <i class="fa fa-search" aria-hidden="true"/>
                         <input type="search"

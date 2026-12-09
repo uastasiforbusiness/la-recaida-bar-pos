@@ -343,6 +343,10 @@ export class LrCatalogScreen extends Component {
         }
     }
 
+    back() {
+        this.pos.navigate("FloorScreen");
+    }
+
     archiveProduct() {
         if (!this.state.canEdit || !this.state.draft.id) {
             return;
@@ -364,6 +368,7 @@ export class LrCatalogScreen extends Component {
                     ]);
                     this.state.selectedId = null;
                     await this.loadCatalog();
+                    this._syncPosMemory(productId, { available_in_pos: !archiving });
                     this.showToast(
                         archiving ? "Producto archivado." : "Producto reactivado."
                     );

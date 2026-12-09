@@ -11,6 +11,9 @@
                     <p t-out="this.currentSource().hint"/>
                 </div>
                 <div class="lr-tools-actions">
+                    <button type="button" class="lr-btn lr-btn-secondary lr-tools-refresh"
+                            t-on-click="() => this.back()"
+                            title="Volver al POS" aria-label="Volver al POS">← Volver</button>
                     <label class="lr-tools-search">
                         <svg class="lr-tools-icon" viewBox="0 0 24 24" fill="none"
                              stroke="currentColor" stroke-width="1.7" stroke-linecap="round"

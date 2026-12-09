@@ -135,6 +135,8 @@ export class LrSidebar extends Component {
                 await this._openCash();
                 break;
             case "impresion":
+                this.pos.navigate("LrToolsScreen", { module });
+                break;
             case "personal": {
                 const hasStaff = this.pos.router?.registeredScreens?.().has("LrEmployeeScreen");
                 if (hasStaff) {

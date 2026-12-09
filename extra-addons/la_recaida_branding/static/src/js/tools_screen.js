@@ -127,6 +127,10 @@ export class LrToolsScreen extends Component {
         this.state.query = ev.target.value || "";
     }
 
+    back() {
+        this.pos.navigate("FloorScreen");
+    }
+
     refresh() {
         this.load();
     }
