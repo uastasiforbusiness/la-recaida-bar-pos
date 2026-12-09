@@ -206,6 +206,7 @@ class PosConfig(models.Model):
             [
                 ("kds_state", "in", ("new", "preparing", "ready")),
                 ("order_id.session_id.state", "=", "opened"),
+                ("order_id.config_id", "=", config.id),
             ]
         )
 
@@ -326,6 +327,7 @@ class PosConfig(models.Model):
 
         clean = {
             "name": name,
+            "company_id": self.env.company.id,
             "station": station,
             "ip": ip,
             "port": port,

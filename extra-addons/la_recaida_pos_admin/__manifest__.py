@@ -11,9 +11,11 @@
         "la_recaida_pos_config",
         "la_recaida_employees",
         "la_recaida_pos_ops",
+        "auditlog",
     ],
     "data": [
         "data/ir_cron.xml",
+        "data/auditlog_rules.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [

@@ -54,6 +54,23 @@ class TestAdminServices(TransactionCase):
         self.assertIn("products", data)
         self.assertFalse(data["can_edit"])
 
+    def test_cashier_can_read_catalog(self):
+        data = self.config.with_user(self.cashier).lr_catalog_data(self.config.id)
+        self.assertIn("products", data)
+
+    def test_audit_rules_cover_sensitive_models(self):
+        models = self.env["auditlog.rule"].search(
+            [("state", "=", "confirmed")]
+        ).mapped("model_id.model")
+        for model_name in (
+            "pos.config",
+            "hr.employee",
+            "kds.printer",
+            "lr.table.reservation",
+            "lr.pos.operation",
+        ):
+            self.assertIn(model_name, models)
+
     def test_pos_manager_can_edit_catalog_and_inventory(self):
         manager_config = self.config.with_user(self.manager)
         product_id = manager_config.lr_catalog_save(
