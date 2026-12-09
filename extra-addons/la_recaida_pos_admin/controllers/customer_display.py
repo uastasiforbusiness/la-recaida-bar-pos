@@ -221,5 +221,5 @@ class LrCustomerDisplay(http.Controller):
             total=html_escape(str(payload.get("total"))),
             currency=html_escape(str(payload.get("currency") or "")),
             lines=lines,
-            empty_style="" if payload["lines"] else ' style="display:none"',
+            empty_style=' style="display:none"' if payload["lines"] else "",
         )
