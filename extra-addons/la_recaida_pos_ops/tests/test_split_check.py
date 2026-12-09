@@ -197,6 +197,73 @@ class TestSplitCheck(CommonPosTest):
         self.assertEqual(found, order)
         self.assertNotEqual(found, child)
 
+    def test_salon_multi_check_course_and_payment_flow(self):
+        floor = self.env["restaurant.floor"].create({"name": "QA Salon Floor"})
+        table = self.env["restaurant.table"].create(
+            {"floor_id": floor.id, "table_number": 98, "seats": 4}
+        )
+        root, _refund = self.create_backend_pos_order(
+            {
+                "pos_config": self.config,
+                "order_data": {"table_id": table.id},
+                "line_data": [{"product_id": self.kds_product.id, "qty": 3}],
+            }
+        )
+        course = self.env["restaurant.order.course"].create(
+            {"order_id": root.id, "name": "Fuerte", "fired": False}
+        )
+        root.lines.course_id = course
+        root.lines.kds_sent_at = False
+        total_before = root.amount_total
+
+        result = self._split(root, root.lines, 1, label="Cuenta B")
+        child = self.env["pos.order"].browse(result["child_id"])
+        root.invalidate_recordset()
+        child.invalidate_recordset()
+
+        for order in (root, child):
+            found = self.env["pos.order"]._get_open_order(
+                {
+                    "uuid": order.uuid,
+                    "session_id": self.session.id,
+                    "table_id": table.id,
+                    "state": "draft",
+                    "config_id": self.config.id,
+                }
+            )
+            self.assertEqual(found, order)
+
+        # Una segunda terminal no debe absorber una cuenta nueva en las
+        # cuentas divididas que ya existen en la misma mesa.
+        new_order = self.env["pos.order"]._get_open_order(
+            {
+                "uuid": "qa-second-terminal-new-order",
+                "session_id": self.session.id,
+                "table_id": table.id,
+                "state": "draft",
+                "config_id": self.config.id,
+            }
+        )
+        self.assertFalse(new_order)
+        self.assertAlmostEqual(root.amount_total + child.amount_total, total_before, places=2)
+        self.assertFalse(self._kds_board())
+
+        with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
+            course.write({"fired": True})
+        self.assertEqual(queue.call_count, 2)
+        self.assertEqual(len(self._kds_board()), 2)
+
+        self._pay_order(child)
+        self.assertEqual(child.state, "paid")
+        self.assertEqual(root.state, "draft")
+        self.assertEqual(child.lines.kds_state, "new")
+        self.assertFalse(child.lines.kds_done_at)
+        self.assertEqual(len(self._kds_board()), 2)
+
+        child.lines.kds_set_state("done")
+        self.assertEqual(self._kds_board(), root.lines)
+        self.assertEqual(root.lines.kds_state, "new")
+
     def test_combine_requires_the_root_as_target(self):
         root, first, second = self._create_two_children()
 
@@ -230,6 +297,7 @@ class TestSplitCheck(CommonPosTest):
         # a aparecer en el tablero como nueva o en preparación.
         self.assertEqual(copy.kds_state, "done")
         self.assertEqual(copy.kds_sent_at, line.kds_sent_at)
+        self.assertFalse(copy.kds_done_at)
         self.assertFalse(copy._kds_visible())
         board = self._kds_board()
         self.assertEqual(len(board), 1)
@@ -249,6 +317,7 @@ class TestSplitCheck(CommonPosTest):
 
         self.assertEqual(line.kds_state, "ready")
         self.assertEqual(copy.kds_state, "done")
+        self.assertFalse(copy.kds_done_at)
         self.assertFalse(copy._kds_visible())
         board = self._kds_board()
         self.assertEqual(len(board), 1)

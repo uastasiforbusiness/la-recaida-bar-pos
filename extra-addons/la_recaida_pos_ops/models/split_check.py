@@ -332,13 +332,10 @@ class PosConfig(models.Model):
                     )
                 }
                 if line.kds_sent_at or line.kds_state in ("preparing", "ready"):
-                    # La estación ya recibió la línea original: la copia
-                    # parcial es la misma comida repartida entre cuentas,
-                    # no una comanda nueva. Queda entregada para que no
-                    # aparezca otra tarjeta en el tablero.
+                    # La copia reparte una comanda ya enviada, no crea otra
+                    # tarea. Queda inactiva sin fabricar una entrega que la
+                    # estación todavía no ha confirmado en la línea original.
                     kds_values["kds_state"] = "done"
-                    if not kds_values["kds_done_at"]:
-                        kds_values["kds_done_at"] = fields.Datetime.now()
                 new_line = line.with_context(lr_skip_kds_print=True).copy(
                     {"order_id": child.id, "qty": qty, **kds_values}
                 )
