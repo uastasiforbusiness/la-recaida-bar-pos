@@ -6,13 +6,14 @@
         <field name="priority" eval="100"/>
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//form" position="inside">
+            <xpath expr="//form[@js_class='base_settings']" position="inside">
                 <t groups="base.group_system,la_recaida_pos_config.group_lr_config_viewer">
                     <field name="pos_has_active_session" invisible="1"/>
+                    <field name="lr_can_manage" invisible="1"/>
                 </t>
 
                 <app string="La Recaida" name="la_recaida_pos_config" groups="base.group_system,la_recaida_pos_config.group_lr_config_viewer">
-                    <div class="o_lr_config_container">
+                    <div>
                         <div class="o_notification_alert alert alert-warning" invisible="not pos_has_active_session" role="alert">
                             Hay una sesion abierta en este POS. Algunos cambios solo se aplican al cerrarla.
                         </div>
@@ -119,10 +120,10 @@
 
                         <block title="8. Operacion y seguridad" id="lr_ops_block">
                             <setting string="Checklist de apertura">
-                                <field name="lr_check_printers"/>
-                                <field name="lr_check_test_sale"/>
-                                <field name="lr_check_pins"/>
-                                <field name="lr_check_reports"/>
+                                <field name="lr_check_printers" readonly="not lr_can_manage"/>
+                                <field name="lr_check_test_sale" readonly="not lr_can_manage"/>
+                                <field name="lr_check_pins" readonly="not lr_can_manage"/>
+                                <field name="lr_check_reports" readonly="not lr_can_manage"/>
                             </setting>
                             <setting string="Respaldo de la configuracion" groups="base.group_system,la_recaida_pos_config.group_lr_config_manager">
                                 <button name="action_lr_export" type="object" string="Exportar configuracion (JSON)" icon="download" class="btn-primary"/>

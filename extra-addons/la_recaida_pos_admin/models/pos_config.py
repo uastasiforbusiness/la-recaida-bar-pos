@@ -1079,7 +1079,7 @@ class PosConfig(models.Model):
         self._lr_admin_require_manager()
         config = self._lr_admin_config(config_id)
         settings = self.env["res.config.settings"].new({"pos_config_id": config.id})
-        payload = settings._lr_build_payload()
+        payload = settings.lr_build_config_payload()
         return json.dumps(payload, ensure_ascii=False, indent=2)
 
     @api.model
@@ -1100,15 +1100,10 @@ class PosConfig(models.Model):
         config_data = data.get("pos.config") or {}
         if config_data.get("id") != config.id:
             raise UserError(self.env._("El archivo pertenece a otro punto de venta."))
-        # The manager check already ran above; the wizard model only grants
-        # access to the custom manager group, while POS managers also reach
-        # this path from the in-POS console.
-        wizard = (
-            self.env["lr.config.import"]
-            .sudo()
-            .create({"data": BinaryBytes(raw, filename="la_recaida_pos_config.json")})
+        wizard = self.env["lr.config.import"].create(
+            {"data": BinaryBytes(raw, filename="la_recaida_pos_config.json")}
         )
-        wizard.sudo().action_import()
+        wizard.action_import()
         return True
 
     # ------------------------------------------------------------------

@@ -17,9 +17,11 @@ Odoo 20 carga todos los campos de `pos.config` al abrir una sesion (`pos.load.mi
 
 ## Respaldo
 
-- **Exportar configuracion (JSON)** descarga `pos.config`, las impresoras `kds.printer`, la estacion KDS de cada `pos.category` y los parametros `la_recaida.*`.
-- **Importar configuracion (JSON)** aplica solo los campos reconocidos. El archivo debe tener `format = la_recaida_pos_config.v1`. La importacion es idempotente.
-- Los flags `module_*` no se exportan. Cambiarlos con una sesion abierta esta prohibido por Odoo.
+- **Exportar configuracion (JSON)** descarga los campos escalares listados en `EXPORT_CONFIG_FIELDS` de `pos.config`, las impresoras `kds.printer`, la estacion KDS de cada `pos.category` y los parametros del checklist de **ese** POS (`la_recaida.pos_config.check.*.<config_id>`).
+- **Importar configuracion (JSON)** aplica solo los campos reconocidos, valida tipos y compañia antes de escribir, y solo escribe valores que cambian. El archivo debe tener `format = la_recaida_pos_config.v1`. La importacion es idempotente.
+- Los registros se identifican por `id` numerico: un respaldo solo es valido en la **misma base de datos** de la que salio.
+- No se exportan metodos de pago, diarios, pisos/mesas, pricelist, propina, impresoras del core ni los flags `module_*` (cambiarlos con una sesion abierta esta prohibido por Odoo). El respaldo no reproduce por si solo un POS nuevo.
+- `receipt_header`/`receipt_footer` solo los puede cambiar un administrador (restriccion del core); un import sin cambios en esos campos no los toca.
 
 ## Checklist de apertura
 
@@ -30,8 +32,9 @@ Las cuatro casillas de la seccion 8 se guardan en `ir.config_parameter` con clav
 | Grupo | Acceso |
 | --- | --- |
 | `base.group_system` | Panel completo, exportar e importar |
-| `group_lr_config_manager` | Panel completo, exportar e importar |
-| `group_lr_config_viewer` | Solo lectura; los botones de respaldo no aparecen |
+| `group_lr_config_manager` | Panel del centro de control, checklist editable, exportar e importar |
+| `point_of_sale.group_pos_manager` | Exportar e importar desde la consola del POS (`la_recaida_pos_admin`) |
+| `group_lr_config_viewer` | Solo lectura (checklist visible pero no editable); los botones de respaldo no aparecen |
 
 El grupo de lectura implica `point_of_sale.group_pos_user` y recibe acceso de lectura sobre `ir.asset`. Ambos son necesarios para abrir el formulario de ajustes de Odoo 20 con un usuario que no es administrador.
 

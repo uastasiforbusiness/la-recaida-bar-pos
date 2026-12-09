@@ -36,6 +36,16 @@ EXPORT_CONFIG_FIELDS = [
 PRINTER_FIELDS = ["name", "station", "ip", "port", "auto_print", "active"]
 CATEGORY_FIELDS = ["name", "kds_station"]
 
+LR_MANAGER_GROUPS = (
+    "base.group_system",
+    "la_recaida_pos_config.group_lr_config_manager",
+    "point_of_sale.group_pos_manager",
+)
+
+
+def lr_is_manager(user):
+    return any(user.has_group(group) for group in LR_MANAGER_GROUPS)
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
@@ -44,44 +54,79 @@ class ResConfigSettings(models.TransientModel):
     lr_floor_view = fields.Selection(related="pos_config_id.lr_floor_view", readonly=False)
 
     lr_check_printers = fields.Boolean(
-        string="Impresoras probadas", compute="_compute_lr_checks", inverse="_inverse_lr_checks"
+        string="Impresoras probadas",
+        compute="_compute_lr_checks",
+        inverse="_inverse_lr_check_printers",
     )
     lr_check_test_sale = fields.Boolean(
-        string="Venta de prueba", compute="_compute_lr_checks", inverse="_inverse_lr_checks"
+        string="Venta de prueba",
+        compute="_compute_lr_checks",
+        inverse="_inverse_lr_check_test_sale",
     )
     lr_check_pins = fields.Boolean(
-        string="PINs asignados", compute="_compute_lr_checks", inverse="_inverse_lr_checks"
+        string="PINs asignados",
+        compute="_compute_lr_checks",
+        inverse="_inverse_lr_check_pins",
     )
     lr_check_reports = fields.Boolean(
-        string="Informes revisados", compute="_compute_lr_checks", inverse="_inverse_lr_checks"
+        string="Informes revisados",
+        compute="_compute_lr_checks",
+        inverse="_inverse_lr_check_reports",
     )
+    lr_can_manage = fields.Boolean(compute="_compute_lr_can_manage")
 
     @api.depends("pos_config_id")
     def _compute_lr_checks(self):
-        params = self.env["ir.config_parameter"].sudo()
+        keys = {
+            "%s.%s" % (key, record.pos_config_id.id)
+            for record in self
+            if record.pos_config_id
+            for key in CHECK_PARAMS.values()
+        }
+        values = {}
+        if keys:
+            params = self.env["ir.config_parameter"].sudo()
+            rows = params.search([("key", "in", list(keys))]).read(["key", "value"])
+            values = {row["key"]: row["value"] for row in rows}
         for record in self:
             config_id = record.pos_config_id.id
             for field_name, key in CHECK_PARAMS.items():
-                record[field_name] = bool(config_id) and params.get_bool(
-                    "%s.%s" % (key, config_id), False
-                )
+                record[field_name] = bool(config_id) and values.get(
+                    "%s.%s" % (key, config_id), ""
+                ) in ("True", "true", "1")
 
-    def _inverse_lr_checks(self):
+    @api.depends_context("uid")
+    def _compute_lr_can_manage(self):
+        for record in self:
+            record.lr_can_manage = lr_is_manager(record.env.user)
+
+    def _lr_write_check(self, field_name):
         if not self._lr_is_manager():
             raise AccessError(
                 self.env._("Necesitas permisos de encargado para marcar el checklist del POS.")
             )
         params = self.env["ir.config_parameter"].sudo()
+        key = CHECK_PARAMS[field_name]
         for record in self:
-            if not record.pos_config_id:
-                continue
-            for field_name, key in CHECK_PARAMS.items():
-                params.set_bool("%s.%s" % (key, record.pos_config_id.id), record[field_name])
+            if record.pos_config_id:
+                params.set_bool(
+                    "%s.%s" % (key, record.pos_config_id.id), record[field_name]
+                )
+
+    def _inverse_lr_check_printers(self):
+        self._lr_write_check("lr_check_printers")
+
+    def _inverse_lr_check_test_sale(self):
+        self._lr_write_check("lr_check_test_sale")
+
+    def _inverse_lr_check_pins(self):
+        self._lr_write_check("lr_check_pins")
+
+    def _inverse_lr_check_reports(self):
+        self._lr_write_check("lr_check_reports")
 
     def _lr_is_manager(self):
-        return self.env.user.has_group("base.group_system") or self.env.user.has_group(
-            "la_recaida_pos_config.group_lr_config_manager"
-        )
+        return lr_is_manager(self.env.user)
 
     def _lr_check_manager(self):
         if not self._lr_is_manager():
@@ -89,12 +134,22 @@ class ResConfigSettings(models.TransientModel):
                 self.env._("Necesitas permisos de encargado para gestionar la configuracion del POS.")
             )
 
-    def _lr_build_payload(self):
+    def lr_build_config_payload(self):
+        """Build the v1 backup payload for ``pos_config_id`` (also used by the in-POS console)."""
         self.ensure_one()
         config = self.pos_config_id
         params = self.env["ir.config_parameter"].sudo()
         cfg_values = config.read(EXPORT_CONFIG_FIELDS, load=False)[0] if config else {}
         cfg_values["id"] = config.id
+        suffix = ".%s" % config.id if config else ""
+        check_params = {
+            row["key"]: row["value"]
+            for row in params.search(
+                [("key", "like", "la_recaida.pos_config.check.%")]
+            ).read(["key", "value"])
+            if row["key"].startswith("la_recaida.pos_config.check.")
+            and row["key"].endswith(suffix)
+        }
         return {
             "format": "la_recaida_pos_config.v1",
             "pos.config": cfg_values,
@@ -102,15 +157,13 @@ class ResConfigSettings(models.TransientModel):
             .search([("company_id", "in", (config.company_id.id, False))])
             .read(PRINTER_FIELDS, load=False),
             "pos.category": self.env["pos.category"].search([]).read(CATEGORY_FIELDS, load=False),
-            "ir.config_parameter": {
-                row["key"]: row["value"]
-                for row in params.search([("key", "like", "la_recaida.%")]).read(["key", "value"])
-            },
+            "ir.config_parameter": check_params,
         }
 
     def action_lr_export(self):
+        self.ensure_one()
         self._lr_check_manager()
-        payload = self._lr_build_payload()
+        payload = self.lr_build_config_payload()
         filename = "la_recaida_pos_config_%s.json" % (self.pos_config_id.id or 0)
         wizard = self.env["lr.config.export"].create(
             {
