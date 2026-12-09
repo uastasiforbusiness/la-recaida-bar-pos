@@ -10,7 +10,6 @@ import { patch } from "@web/core/utils/patch";
 import { Chrome } from "@point_of_sale/app/pos_app";
 import { Navbar } from "@point_of_sale/app/components/navbar/navbar";
 import { ProductScreen } from "@point_of_sale/app/screens/product_screen/product_screen";
-import { FloorPlan } from "@pos_restaurant/app/screens/floor_screen/floor_plan/floor_plan";
 import { FloorPlanStore } from "@pos_restaurant/app/services/floor_plan/floor_plan_service";
 import { LrSidebar, LrTopbarTitle, LrOrderHeader } from "./pos_sidebar";
 
@@ -40,27 +39,5 @@ patch(ProductScreen, {
     components: { ...ProductScreen.components, LrOrderHeader },
 });
 
-patch(FloorPlan.prototype, {
-    lrTableOrder(table) {
-        return table && table.getOrder ? table.getOrder() : null;
-    },
-
-    lrTableStatus(table) {
-        return this.lrTableOrder(table) ? "Ocupada" : "Disponible";
-    },
-
-    lrTableTotal(table) {
-        const order = this.lrTableOrder(table);
-        return order ? order.currencyDisplayPriceIncl : "Libre";
-    },
-
-    lrTableMeta(table) {
-        const seats = table?.seats;
-        const order = this.lrTableOrder(table);
-        if (!order) {
-            return seats ? `Cap. ${seats}p` : "";
-        }
-        const duration = table.orderDuration ? table.orderDuration() : false;
-        return [seats ? `${seats}p` : null, duration].filter(Boolean).join(" · ");
-    },
-});
+// El estado de mesa (lrTableStatus/lrTableTotal/lrTableMeta) lo define
+// la_recaida_pos_ops (floor_reservation.js); aquí solo se pinta.

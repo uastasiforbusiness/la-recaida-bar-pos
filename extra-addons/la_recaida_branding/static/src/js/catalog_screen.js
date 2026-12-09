@@ -9,10 +9,11 @@
  *  - costo, código de barras, imagen y archivar
  */
 
-import { Component, onMounted, proxy } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, proxy } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import { errorMessage, initial as initialOf } from "@la_recaida_branding/js/utils";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
@@ -42,6 +43,7 @@ export class LrCatalogScreen extends Component {
             draft: this.blankDraft(),
         });
         onMounted(() => this.loadCatalog());
+        onWillUnmount(() => clearTimeout(this._toastTimer));
     }
 
     blankDraft() {
@@ -89,18 +91,10 @@ export class LrCatalogScreen extends Component {
                 this.state.draft = this.blankDraft();
             }
         } catch (error) {
-            this.showToast(this.errorMessage(error));
+            this.showToast(errorMessage(error, "No se pudo cargar la carta."));
         } finally {
             this.state.loading = false;
         }
-    }
-
-    errorMessage(error) {
-        return (
-            error?.data?.message ||
-            error?.message ||
-            "No se pudo cargar la carta."
-        );
     }
 
     getCategoryName(product) {
@@ -149,7 +143,7 @@ export class LrCatalogScreen extends Component {
     }
 
     initial(name) {
-        return String(name || "?").trim().charAt(0).toUpperCase() || "?";
+        return initialOf(name);
     }
 
     hasCategory(categoryId) {
@@ -186,6 +180,9 @@ export class LrCatalogScreen extends Component {
     }
 
     onCostInput(ev) {
+        if (!this.state.canEdit) {
+            return;
+        }
         const value = parseFloat(ev.target.value);
         this.state.draft.standard_price =
             Number.isFinite(value) && value >= 0 ? value : 0;
@@ -198,7 +195,9 @@ export class LrCatalogScreen extends Component {
             id: product.id,
             name: product.name || "",
             list_price: Number(product.list_price || 0),
-            standard_price: Number(product.standard_price || 0),
+            standard_price: this.state.canEdit
+                ? Number(product.standard_price || 0)
+                : 0,
             barcode: product.barcode || "",
             available_in_pos: Boolean(product.available_in_pos),
             active: Boolean(product.active),
@@ -310,12 +309,17 @@ export class LrCatalogScreen extends Component {
         const vals = {
             name,
             list_price: Math.max(0, Number(this.state.draft.list_price || 0)),
-            standard_price: Math.max(0, Number(this.state.draft.standard_price || 0)),
             barcode: this.state.draft.barcode || "",
             available_in_pos: Boolean(this.state.draft.available_in_pos),
             pos_categ_ids: [...this.state.draft.categoryIds],
             taxes_id: [...this.state.draft.taxIds],
         };
+        if (this.state.canEdit) {
+            vals.standard_price = Math.max(
+                0,
+                Number(this.state.draft.standard_price || 0)
+            );
+        }
         if (this.state.draft.newImage) {
             vals.image_1920 = this.state.draft.newImage;
         }
@@ -333,7 +337,7 @@ export class LrCatalogScreen extends Component {
             this._syncPosMemory(productId, vals);
             this.showToast(isNew ? "Producto creado." : "Cambios guardados.");
         } catch (error) {
-            this.showToast(this.errorMessage(error));
+            this.showToast(errorMessage(error, "No se pudo cargar la carta."));
         } finally {
             this.state.saving = false;
         }
@@ -364,7 +368,7 @@ export class LrCatalogScreen extends Component {
                         archiving ? "Producto archivado." : "Producto reactivado."
                     );
                 } catch (error) {
-                    this.showToast(this.errorMessage(error));
+                    this.showToast(errorMessage(error, "No se pudo cargar la carta."));
                 }
             },
         });

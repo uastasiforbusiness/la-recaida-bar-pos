@@ -16,9 +16,11 @@
             "la_recaida_branding/static/src/css/login.css",
         ],
         "point_of_sale._assets_pos": [
+            "la_recaida_branding/static/src/css/tokens.css",
             "la_recaida_branding/static/src/xml/pos_shell.xml",
             "la_recaida_branding/static/src/xml/catalog_screen.xml",
             "la_recaida_branding/static/src/xml/tools_screen.xml",
+            "la_recaida_branding/static/src/js/utils.js",
             "la_recaida_branding/static/src/js/pos_sidebar.js",
             "la_recaida_branding/static/src/js/catalog_screen.js",
             "la_recaida_branding/static/src/js/tools_screen.js",
@@ -29,6 +31,7 @@
             "la_recaida_branding/static/src/css/pos_shell.css",
         ],
         "point_of_sale.customer_display_assets": [
+            "la_recaida_branding/static/src/css/tokens.css",
             "la_recaida_branding/static/src/css/branding.css",
         ],
     },

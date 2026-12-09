@@ -5,7 +5,7 @@
     <!-- Rail lateral de módulos (design system Stitch)                -->
     <!-- ============================================================ -->
     <t t-name="la_recaida_branding.LrSidebar" t-translation="off">
-        <aside class="lr-sidebar" t-if="!this.isLogin" aria-label="Módulos del sistema">
+        <aside class="lr-sidebar" t-if="!this.isLogin()" aria-label="Módulos del sistema">
             <div class="lr-sidebar-top">
                 <button type="button" class="lr-brand" t-on-click="() => this.toggleSidebar()"
                         title="Expandir menú lateral" aria-label="Expandir menú lateral">
@@ -20,9 +20,9 @@
                 </button>
 
                 <nav class="lr-nav" aria-label="Navegación principal">
-                    <button t-foreach="this.modules" t-as="m" t-key="m.key" type="button"
+                    <button t-foreach="this.modules()" t-as="m" t-key="m.key" type="button"
                             class="lr-nav-item"
-                            t-att-class="{'lr-active': this.activeModule === m.key}"
+                            t-att-class="{'lr-active': this.activeModule() === m.key}"
                             t-att-title="m.title"
                             t-on-click="() => this.go(m.key)">
                         <t t-set="icon" t-value="m.icon"/>
@@ -33,10 +33,10 @@
             </div>
 
             <div class="lr-sidebar-bottom">
-                <div class="lr-operator" t-att-title="this.operatorName">
-                    <span class="lr-operator-avatar" t-out="this.operatorInitial"/>
+                <div class="lr-operator" t-att-title="this.operatorName()">
+                    <span class="lr-operator-avatar" t-out="this.operatorInitial()"/>
                     <div class="lr-operator-text">
-                        <strong t-out="this.operatorName"/>
+                        <strong t-out="this.operatorName()"/>
                         <small>Turno actual</small>
                     </div>
                 </div>
@@ -96,10 +96,10 @@
     <!-- Título de pantalla en la barra superior -->
     <t t-name="la_recaida_branding.LrTopbarTitle" t-translation="off">
         <div class="lr-topbar-title">
-            <span class="lr-topbar-screen" t-out="this.title"/>
-            <span class="lr-topbar-pill" t-if="this.occupancy">
+            <span class="lr-topbar-screen" t-out="this.title()"/>
+            <span class="lr-topbar-pill" t-if="this.occupancy()">
                 <span class="lr-topbar-dot"/>
-                <span t-out="this.occupancy"/>
+                <span t-out="this.occupancy()"/>
             </span>
         </div>
     </t>
@@ -108,17 +108,17 @@
     <t t-name="la_recaida_branding.LrOrderHeader" t-translation="off">
         <div class="lr-orderhead">
             <div class="lr-orderhead-main">
-                <h2 t-out="this.tableName"/>
-                <p t-out="this.orderLabel"/>
+                <h2 t-out="this.tableName()"/>
+                <p t-out="this.orderLabel()"/>
             </div>
             <div class="lr-orderhead-actions">
-                <span class="lr-orderhead-pill" t-if="this.guests" t-out="this.guests + 'p'"/>
-                <button type="button" class="lr-orderhead-split" t-if="this.canSplit"
+                <span class="lr-orderhead-pill" t-if="this.guests()" t-out="this.guests() + 'p'"/>
+                <button type="button" class="lr-orderhead-split" t-if="this.canSplit()"
                         t-on-click="() => this.openSplit()">
                     Dividir
                 </button>
                 <button type="button" class="lr-orderhead-send"
-                        t-att-disabled="this.state.sending or !this.canSend"
+                        t-att-disabled="this.state.sending or !this.canSend()"
                         t-on-click="() => this.sendComanda()">
                     <t t-if="this.state.sending">Enviando...</t>
                     <t t-else="">Enviar comanda</t>
@@ -173,8 +173,8 @@
     </t>
 
     <t t-inherit="pos_restaurant.floor_screen_element" t-inherit-mode="extension">
-        <xpath expr="//div[hasclass('o_fp_table_number')]/.." position="inside">
-            <div class="lr-table-info" t-if="this.isKanban">
+        <xpath expr="//div[contains(@t-attf-class, 'o_fp_table ')]" position="inside">
+            <div class="lr-table-info" t-if="this.isKanban and this.lrTableStatus">
                 <div class="lr-table-statusline">
                     <span class="lr-table-dot"
                           t-attf-class="lr-table-dot {{ this.lrTableStatus(table) === 'Disponible' ? 'lr-dot-free' : 'lr-dot-busy' }}"/>

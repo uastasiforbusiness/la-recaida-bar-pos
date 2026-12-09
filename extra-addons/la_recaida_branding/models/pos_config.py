@@ -1,7 +1,7 @@
 import base64
 import binascii
 
-from odoo import api, models
+from odoo import Command, api, models
 from odoo.exceptions import AccessError, UserError
 
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -108,26 +108,26 @@ class PosConfig(models.Model):
                 limit=500,
             )
         )
-        rows = products.read(
-            [
-                "name",
-                "list_price",
-                "standard_price",
-                "barcode",
-                "available_in_pos",
-                "active",
-                "lr_pos_archived",
-                "pos_categ_ids",
-                "taxes_id",
-                "image_128",
-            ]
-        )
+        can_edit = self._lr_catalog_is_manager()
+        fields = [
+            "name",
+            "list_price",
+            "barcode",
+            "available_in_pos",
+            "active",
+            "lr_pos_archived",
+            "pos_categ_ids",
+            "taxes_id",
+            "image_128",
+        ]
+        if can_edit:
+            fields.insert(2, "standard_price")
+        rows = products.read(fields)
         product_rows = [
             {
                 "id": row["id"],
                 "name": row["name"],
                 "list_price": row["list_price"] or 0.0,
-                "standard_price": row["standard_price"] or 0.0,
                 "barcode": row["barcode"] or "",
                 "available_in_pos": row["available_in_pos"],
                 "active": row["active"],
@@ -135,6 +135,11 @@ class PosConfig(models.Model):
                 "pos_categ_ids": row["pos_categ_ids"] or [],
                 "taxes_id": row["taxes_id"] or [],
                 "image": self._lr_catalog_image(row["image_128"]),
+                **(
+                    {"standard_price": row["standard_price"] or 0.0}
+                    if can_edit
+                    else {}
+                ),
             }
             for row in rows
         ]
@@ -157,7 +162,7 @@ class PosConfig(models.Model):
             "taxes": taxes,
             "default_tax_ids": default_tax.ids,
             "currency": config.currency_id.symbol or "$",
-            "can_edit": self._lr_catalog_is_manager(),
+            "can_edit": can_edit,
         }
 
     # ------------------------------------------------------------------
@@ -205,12 +210,8 @@ class PosConfig(models.Model):
         if "barcode" in vals:
             barcode = (vals.get("barcode") or "").strip()
             if barcode:
-                duplicate = (
-                    self.env["product.template"]
-                    .sudo()
-                    .search_count(
-                        [("barcode", "=", barcode), ("id", "!=", product.id)]
-                    )
+                duplicate = self.env["product.template"].search_count(
+                    [("barcode", "=", barcode), ("id", "!=", product.id)]
                 )
                 if duplicate:
                     raise UserError(
@@ -244,7 +245,7 @@ class PosConfig(models.Model):
             categories = self.env["pos.category"].browse(category_ids).exists()
             if len(categories) != len(category_ids):
                 raise UserError(self.env._("Una categoría POS no existe."))
-            clean["pos_categ_ids"] = [(6, 0, category_ids)]
+            clean["pos_categ_ids"] = [Command.set(category_ids)]
 
         if "taxes_id" in vals:
             tax_ids = self._lr_catalog_int_ids(vals.get("taxes_id"))
@@ -258,14 +259,14 @@ class PosConfig(models.Model):
                 raise UserError(
                     self.env._("El impuesto no pertenece a esta compañía.")
                 )
-            clean["taxes_id"] = [(6, 0, tax_ids)]
+            clean["taxes_id"] = [Command.set(tax_ids)]
 
         if product:
             product.write(clean)
         else:
             if "taxes_id" not in clean:
                 default_tax = config.company_id.account_sale_tax_id
-                clean["taxes_id"] = [(6, 0, default_tax.ids)]
+                clean["taxes_id"] = [Command.set(default_tax.ids)]
             clean.update(
                 {
                     "type": "consu",

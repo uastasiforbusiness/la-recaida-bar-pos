@@ -2,16 +2,8 @@
    Reglas limitadas al frontend del POS (.pos / .login-overlay):
    no afectan el backend de Odoo ni otros modulos. */
 
-/* Paleta: superficies oscuras, acentos ambar y arena. */
+/* Paleta: superficies oscuras, acentos ambar y arena. Tokens en tokens.css. */
 .pos {
-    --lr-bg: #14100c;
-    --lr-surface: #1e1813;
-    --lr-surface-2: #262019;
-    --lr-border: rgba(223, 196, 152, 0.14);
-    --lr-text: #f2e9dd;
-    --lr-muted: #a89a88;
-    --lr-accent: #e59a24;
-    --lr-accent-soft: #dfc498;
     background-color: var(--lr-bg);
     color: var(--lr-text);
 }
@@ -307,19 +299,6 @@
    10. Tema oscuro integral del POS (design system stitch)
    ====================================================================== */
 .pos {
-    --lr-bg: #0a0a0a;
-    --lr-surface: #121212;
-    --lr-panel: #111111;
-    --lr-tile: #161616;
-    --lr-elevated: #181818;
-    --lr-interactive: #1e1e1e;
-    --lr-line: rgba(255, 255, 255, 0.07);
-    --lr-line-2: rgba(255, 255, 255, 0.12);
-    --lr-text: #fafafa;
-    --lr-muted: #8e8e93;
-    --lr-accent: #e59a24;
-    --lr-sand: #dfc498;
-    --lr-radius: 12px;
     background: var(--lr-bg) !important;
     color: var(--lr-text) !important;
 }

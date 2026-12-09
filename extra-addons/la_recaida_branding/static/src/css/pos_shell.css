@@ -4,37 +4,7 @@
    panel de orden. Solo aplica dentro de .pos.
    ====================================================================== */
 
-.pos {
-    --lr-line: rgba(255, 255, 255, 0.07);
-    --lr-line-2: rgba(255, 255, 255, 0.12);
-    --lr-bg: #0a0a0a;
-    --lr-surface: #121212;
-    --lr-panel: #111111;
-    --lr-tile: #161616;
-    --lr-elevated: #181818;
-    --lr-interactive: #1e1e1e;
-    --lr-text: #fafafa;
-    --lr-muted: #8e8e93;
-    --lr-accent: #e59a24;
-    --lr-sand: #dfc498;
-}
-
-/* Tema claro elegido en La Recaida > Configuracion POS (lr_theme = light). */
-body.pos.lr-theme-light,
-body.pos.lr-theme-light .pos {
-    --lr-line: rgba(0, 0, 0, 0.08);
-    --lr-line-2: rgba(0, 0, 0, 0.14);
-    --lr-bg: #f6f4f1;
-    --lr-surface: #ffffff;
-    --lr-panel: #faf8f5;
-    --lr-tile: #ffffff;
-    --lr-elevated: #ffffff;
-    --lr-interactive: #efeae4;
-    --lr-text: #1a1612;
-    --lr-muted: #6f655b;
-    --lr-accent: #b5700d;
-    --lr-sand: #8c6a3f;
-}
+/* Los tokens --lr-* viven en tokens.css (cargado antes de esta hoja). */
 body.pos.lr-theme-light .pos .pos-topheader {
     background: rgba(255, 255, 255, 0.97) !important;
 }

@@ -1,0 +1,41 @@
+/* La Recaída Bar — tokens de diseño compartidos del POS.
+   Única definición de las variables --lr-*; branding.css y pos_shell.css
+   solo consumen estas variables. */
+
+/* Tema oscuro (valores vigentes del design system Stitch; conserva los
+   tokens de la paleta original que siguen usándose). */
+.pos {
+    --lr-line: rgba(255, 255, 255, 0.07);
+    --lr-line-2: rgba(255, 255, 255, 0.12);
+    --lr-bg: #0a0a0a;
+    --lr-surface: #121212;
+    --lr-panel: #111111;
+    --lr-tile: #161616;
+    --lr-elevated: #181818;
+    --lr-interactive: #1e1e1e;
+    --lr-text: #fafafa;
+    --lr-muted: #8e8e93;
+    --lr-accent: #e59a24;
+    --lr-sand: #dfc498;
+    --lr-radius: 12px;
+    --lr-surface-2: #262019;
+    --lr-border: rgba(223, 196, 152, 0.14);
+    --lr-accent-soft: #dfc498;
+}
+
+/* Tema claro elegido en La Recaida > Configuracion POS (lr_theme = light). */
+body.pos.lr-theme-light,
+body.pos.lr-theme-light .pos {
+    --lr-line: rgba(0, 0, 0, 0.08);
+    --lr-line-2: rgba(0, 0, 0, 0.14);
+    --lr-bg: #f6f4f1;
+    --lr-surface: #ffffff;
+    --lr-panel: #faf8f5;
+    --lr-tile: #ffffff;
+    --lr-elevated: #ffffff;
+    --lr-interactive: #efeae4;
+    --lr-text: #1a1612;
+    --lr-muted: #6f655b;
+    --lr-accent: #b5700d;
+    --lr-sand: #8c6a3f;
+}

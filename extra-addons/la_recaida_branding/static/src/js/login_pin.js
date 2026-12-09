@@ -59,16 +59,41 @@ patch(LoginScreen.prototype, {
 
         // Botón táctil: se reinyecta si OWL vuelve a pintar la barra.
         let observer = null;
-        onMounted(() => {
-            injectButton(this);
-            observer = new MutationObserver(() => injectButton(this));
-            observer.observe(document.body, { childList: true, subtree: true });
-        });
+        let disposed = false;
         onWillUnmount(() => {
+            disposed = true;
             if (observer) {
                 observer.disconnect();
                 observer = null;
             }
+        });
+        onMounted(() => {
+            if (disposed) {
+                return;
+            }
+            injectButton(this);
+            // Observar solo el contenedor estable que aloja el campo NIP:
+            // nunca todo el body (trabajo innecesario en el DOM del POS).
+            let tries = 0;
+            const armObserver = () => {
+                const target =
+                    document.querySelector(".pos .login-overlay .screen-login") ||
+                    document.querySelector(".pos .login-overlay");
+                if (disposed) {
+                    return;
+                }
+                if (!target) {
+                    // Sin contenedor aún: reintentar un número acotado de
+                    // frames; sin respaldo global en ningún caso.
+                    if (tries++ < 30) {
+                        requestAnimationFrame(armObserver);
+                    }
+                    return;
+                }
+                observer = new MutationObserver(() => injectButton(this));
+                observer.observe(target, { childList: true, subtree: true });
+            };
+            armObserver();
         });
     },
 });

@@ -71,7 +71,7 @@ export const LR_TOOL_SOURCES = {
         title: "Usuarios y Turnos",
         hint: "Personal de la compañía con su puesto y contacto.",
         model: "hr.employee.public",
-        fields: ["name", "job_id", "department_id", "work_phone"],
+        fields: ["name", "job_id", "department_id", "work_phone", "active"],
         order: "name",
         empty: "No hay empleados registrados en la compañía.",
         columns: ["Empleado", "Puesto", "Departamento", "Teléfono"],

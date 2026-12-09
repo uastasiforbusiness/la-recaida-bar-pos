@@ -133,11 +133,10 @@
                     </div>
 
                     <div class="lr-editor-two">
-                        <div class="lr-editor-row lr-editor-row-col">
+                        <div class="lr-editor-row lr-editor-row-col" t-if="this.state.canEdit">
                             <label for="lr-edit-cost">Costo</label>
                             <input id="lr-edit-cost" type="number" min="0" step="0.01"
                                    class="lr-editor-input"
-                                   t-att-disabled="!this.state.canEdit"
                                    t-att-value="this.state.draft.standard_price"
                                    t-on-input="(ev) => this.onCostInput(ev)"/>
                         </div>

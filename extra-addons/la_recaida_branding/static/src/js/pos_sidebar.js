@@ -43,15 +43,15 @@ export class LrSidebar extends Component {
             .catch(() => {});
     }
 
-    get modules() {
+    modules() {
         return MODULES.filter((m) => m.key !== "configuracion" || this.state.canConfigure);
     }
 
-    get isLogin() {
+    isLogin() {
         return this.pos.router.currentScreen() === "LoginScreen";
     }
 
-    get activeModule() {
+    activeModule() {
         const screen = this.pos.router.currentScreen();
         if (screen === "FloorScreen") {
             return "mesas";
@@ -77,12 +77,12 @@ export class LrSidebar extends Component {
         return this.state.module;
     }
 
-    get operatorName() {
+    operatorName() {
         return this.pos.accessRight?.cashier?.name || "Operador";
     }
 
-    get operatorInitial() {
-        return (this.operatorName || "O").trim().charAt(0).toUpperCase();
+    operatorInitial() {
+        return (this.operatorName() || "O").trim().charAt(0).toUpperCase();
     }
 
     _setModule(module) {
@@ -173,7 +173,7 @@ export class LrTopbarTitle extends Component {
         this.pos = usePos();
     }
 
-    get title() {
+    title() {
         const screen = this.pos.router.currentScreen();
         if (screen === "LrToolsScreen") {
             const moduleKey = this.pos.router.currentScreenParams().module;
@@ -192,7 +192,7 @@ export class LrTopbarTitle extends Component {
         return titles[screen] || "La Recaída Bar";
     }
 
-    get occupancy() {
+    occupancy() {
         if (this.pos.router.currentScreen() !== "FloorScreen") {
             return false;
         }
@@ -216,35 +216,35 @@ export class LrOrderHeader extends Component {
         this.state = proxy({ sending: false });
     }
 
-    get order() {
+    order() {
         return this.pos.getOrder();
     }
 
-    get canSend() {
-        return Boolean(this.order && this.order.lines && this.order.lines.length);
+    canSend() {
+        return Boolean(this.order() && this.order().lines && this.order().lines.length);
     }
 
-    get canSplit() {
+    canSplit() {
         return Boolean(
-            this.order &&
-            this.order.lines &&
-            this.order.lines.reduce((sum, line) => sum + (line.qty || 0), 0) >= 2 &&
+            this.order() &&
+            this.order().lines &&
+            this.order().lines.reduce((sum, line) => sum + (line.qty || 0), 0) >= 2 &&
             this.pos.accessRight?.canSplitOrder &&
             this.pos.config?.lr_split_enabled
         );
     }
 
     async openSplit() {
-        if (!this.canSplit) {
+        if (!this.canSplit()) {
             return;
         }
         try {
             await this.pos.syncAllOrders({
-                orders: [this.order],
+                orders: [this.order()],
                 force: true,
                 throw: true,
             });
-            this.pos.navigate("LrSplitScreen", { orderUuid: this.order.uuid });
+            this.pos.navigate("LrSplitScreen", { orderUuid: this.order().uuid });
         } catch {
             this.pos.notification.add("No se pudo guardar la cuenta para dividir.", {
                 type: "danger",
@@ -253,8 +253,8 @@ export class LrOrderHeader extends Component {
     }
 
     async sendComanda() {
-        const order = this.order;
-        if (!this.canSend || this.state.sending) {
+        const order = this.order();
+        if (!this.canSend() || this.state.sending) {
             return;
         }
         this.state.sending = true;
@@ -280,17 +280,17 @@ export class LrOrderHeader extends Component {
         }
     }
 
-    get tableName() {
-        const table = this.order?.table_id;
+    tableName() {
+        const table = this.order()?.table_id;
         return table ? `Mesa ${table.table_number}` : "Barra";
     }
 
-    get orderLabel() {
-        const name = this.order?.name;
+    orderLabel() {
+        const name = this.order()?.name;
         return name && name !== "/" ? name : "Nueva orden";
     }
 
-    get guests() {
-        return this.order?.customer_count || 0;
+    guests() {
+        return this.order()?.customer_count || 0;
     }
 }
