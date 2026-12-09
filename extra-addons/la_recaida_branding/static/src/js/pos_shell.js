@@ -10,8 +10,15 @@ import { patch } from "@web/core/utils/patch";
 import { Chrome } from "@point_of_sale/app/pos_app";
 import { Navbar } from "@point_of_sale/app/components/navbar/navbar";
 import { ProductScreen } from "@point_of_sale/app/screens/product_screen/product_screen";
+import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
 import { FloorPlanStore } from "@pos_restaurant/app/services/floor_plan/floor_plan_service";
-import { LrSidebar, LrTopbarTitle, LrOrderHeader } from "./pos_sidebar";
+import { FloorScreen } from "@pos_restaurant/app/screens/floor_screen/floor_screen";
+import {
+    LrSidebar,
+    LrTopbarTitle,
+    LrOrderHeader,
+    LrSalonCart,
+} from "./pos_sidebar";
 
 // La vista del salón la decide el ajuste "lr_floor_view" del centro de control.
 // Se aplica en init(), antes de que el store lea localStorage, para que el
@@ -37,6 +44,14 @@ patch(Navbar, {
 
 patch(ProductScreen, {
     components: { ...ProductScreen.components, LrOrderHeader },
+});
+
+patch(TicketScreen, {
+    components: { ...TicketScreen.components, LrOrderHeader },
+});
+
+patch(FloorScreen, {
+    components: { ...FloorScreen.components, LrSalonCart },
 });
 
 // El estado de mesa (lrTableStatus/lrTableTotal/lrTableMeta) lo define

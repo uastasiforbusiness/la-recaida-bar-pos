@@ -364,6 +364,26 @@ body.lr-sidebar-expanded .lr-operator-text {
     font-weight: 600;
     color: var(--lr-text);
 }
+/* Marca del puesto: comandero (Salón) vs cajero (Punto de venta). */
+.pos .lr-topbar-station {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: 1px solid var(--lr-line);
+}
+.pos .lr-station-comandero {
+    color: var(--lr-accent);
+    border-color: var(--lr-accent);
+}
+.pos .lr-station-cajero {
+    color: #35c08c;
+    border-color: #35c08c;
+}
 .pos .lr-topbar-pill {
     display: inline-flex;
     align-items: center;
@@ -375,6 +395,111 @@ body.lr-sidebar-expanded .lr-operator-text {
     color: var(--lr-muted);
     font-size: 11px;
     font-variant-numeric: tabular-nums;
+}
+
+/* Carrito de la mesa en Salón: panel lateral que se abre al abrir mesa.
+   El mesero toma la orden aquí, sin entrar al cajero. */
+.pos .lr-salon-cart {
+    position: absolute;
+    top: 64px;
+    right: 12px;
+    bottom: 12px;
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--lr-elevated);
+    border: 1px solid var(--lr-line);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    z-index: 20;
+    overflow: hidden;
+}
+.pos .lr-salon-cart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.pos .lr-salon-cart-head h3 {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--lr-text);
+    margin: 0;
+}
+.pos .lr-salon-cart-pill {
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--lr-line);
+    color: var(--lr-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+.pos .lr-salon-cart-lines {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.pos .lr-salon-cart-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--lr-text);
+}
+.pos .lr-salon-cart-qty {
+    min-width: 28px;
+    color: var(--lr-muted);
+    font-variant-numeric: tabular-nums;
+}
+.pos .lr-salon-cart-name {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pos .lr-salon-cart-price {
+    color: var(--lr-muted);
+    font-variant-numeric: tabular-nums;
+}
+.pos .lr-salon-cart-empty {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--lr-muted);
+    font-size: 12px;
+    padding: 12px;
+}
+.pos .lr-salon-cart-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-top: 1px solid var(--lr-line);
+    padding-top: 10px;
+}
+.pos .lr-salon-cart-total {
+    font-weight: 700;
+    color: var(--lr-text);
+    font-variant-numeric: tabular-nums;
+}
+.pos .lr-salon-cart-send {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 0;
+    background: var(--lr-accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+}
+.pos .lr-salon-cart-send:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 .pos .lr-topbar-dot {
     width: 6px;

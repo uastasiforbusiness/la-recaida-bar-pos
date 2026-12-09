@@ -98,6 +98,9 @@
     <t t-name="la_recaida_branding.LrTopbarTitle" t-translation="off">
         <div class="lr-topbar-title">
             <span class="lr-topbar-screen" t-out="this.title()"/>
+            <span class="lr-topbar-station" t-if="this.station()"
+                  t-attf-class="lr-station-{{ this.station().toLowerCase() }}"
+                  t-out="this.station()"/>
             <span class="lr-topbar-pill" t-if="this.occupancy()">
                 <span class="lr-topbar-dot"/>
                 <span t-out="this.occupancy()"/>
@@ -128,6 +131,35 @@
         </div>
     </t>
 
+    <!-- Carrito de la mesa en Salón: se abre al abrir una mesa, no cobra -->
+    <t t-name="la_recaida_branding.LrSalonCart" t-translation="off">
+        <div class="lr-salon-cart" t-if="this.visible()">
+            <div class="lr-salon-cart-head">
+                <h3 t-out="'Mesa ' + (this.table()?.table_number ?? '')"/>
+                <span class="lr-salon-cart-pill" t-if="this.guests()" t-out="this.guests() + 'p'"/>
+            </div>
+            <div class="lr-salon-cart-lines" t-if="this.lines().length">
+                <div class="lr-salon-cart-line" t-foreach="this.lines()" t-as="line" t-key="line.id">
+                    <span class="lr-salon-cart-qty" t-out="line.getQuantityStr()"/>
+                    <span class="lr-salon-cart-name" t-out="line.getFullProductName()"/>
+                    <span class="lr-salon-cart-price" t-out="line.priceSubtotalIncl or 0"/>
+                </div>
+            </div>
+            <div class="lr-salon-cart-empty" t-else="">
+                Sin productos todavía. Toca un producto para añadirlo a la comanda.
+            </div>
+            <div class="lr-salon-cart-foot">
+                <span class="lr-salon-cart-total" t-out="'Total · ' + this.pos.formatCurrency(this.total())"/>
+                <button type="button" class="lr-salon-cart-send"
+                        t-att-disabled="this.state.sending or !this.canSend()"
+                        t-on-click="() => this.sendComanda()">
+                    <t t-if="this.state.sending">Enviando…</t>
+                    <t t-else="">Enviar comanda</t>
+                </button>
+            </div>
+        </div>
+    </t>
+
     <!-- ============================================================ -->
     <!-- Parches a las plantillas del POS                              -->
     <!-- ============================================================ -->
@@ -146,6 +178,20 @@
     <t t-inherit="point_of_sale.ProductScreen" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('leftpane')]" position="inside">
             <LrOrderHeader/>
+        </xpath>
+    </t>
+
+    <t t-inherit="point_of_sale.TicketScreen" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('leftpane')]" position="inside">
+            <LrOrderHeader/>
+        </xpath>
+    </t>
+
+    <t t-inherit="pos_restaurant.FloorScreen" t-inherit-mode="extension">
+        <!-- Carrito de la mesa abierta, visible solo en Salón cuando hay una
+             orden activa: el mesero toma la orden sin entrar al cajero. -->
+        <xpath expr="//NumpadDropdown" position="before">
+            <LrSalonCart/>
         </xpath>
     </t>
 

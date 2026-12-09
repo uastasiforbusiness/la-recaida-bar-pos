@@ -6,15 +6,18 @@
  */
 
 import { Component, proxy } from "@odoo/owl";
+import { patch } from "@web/core/utils/patch";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import { PosStore } from "@point_of_sale/app/services/pos_store";
+import { PaymentScreen } from "@point_of_sale/app/screens/payment_screen/payment_screen";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { user } from "@web/core/user";
 import { LR_TOOL_SOURCES } from "./tools_screen";
 
 const MODULES = [
-    { key: "mesas", label: "Mesas", icon: "table", title: "Salón y Mesas" },
-    { key: "comandas", label: "Comandas", icon: "receipt", title: "Órdenes y Comandas" },
+    { key: "mesas", label: "Salón", icon: "table", title: "Salón" },
+    { key: "comandas", label: "Punto de venta", icon: "receipt", title: "Punto de venta" },
     { key: "carta", label: "Carta", icon: "beer", title: "Catálogo y Precios" },
     { key: "impresion", label: "Impresión", icon: "printer", title: "Impresión y Rutas" },
     { key: "caja", label: "Caja", icon: "cash", title: "Caja, Cobros y Cierre" },
@@ -182,16 +185,25 @@ export class LrTopbarTitle extends Component {
             return LR_TOOL_SOURCES[moduleKey]?.title || "Módulo";
         }
         const titles = {
-            FloorScreen: "Salón y Mesas",
-            ProductScreen: "Comandas",
+            FloorScreen: "Salón · comandero",
+            ProductScreen: "Punto de venta · comandas y cobro",
             LrCatalogScreen: "Catálogo y Precios",
             LrAdminScreen: "Consola de encargado",
             LrEmployeeScreen: "Personal",
             LrInventoryScreen: "Inventario",
             PaymentScreen: "Caja",
-            TicketScreen: "Órdenes",
+            TicketScreen: "Punto de venta · órdenes y comandas",
         };
         return titles[screen] || "La Recaída Bar";
+    }
+
+    station() {
+        // Puesto de la terminal: comandero en Salón, cajero en Punto de venta.
+        const role = this.pos.accessRight?.cashier?._role;
+        if (!this.pos.config?.module_pos_hr || !role) {
+            return false;
+        }
+        return role === "supervised" ? "Comandero" : "Cajero";
     }
 
     occupancy() {
@@ -217,7 +229,6 @@ export class LrOrderHeader extends Component {
         this.pos = usePos();
         this.state = proxy({ sending: false });
     }
-
     order() {
         return this.pos.getOrder();
     }
@@ -288,11 +299,121 @@ export class LrOrderHeader extends Component {
     }
 
     orderLabel() {
-        const name = this.order()?.name;
-        return name && name !== "/" ? name : "Nueva orden";
+        const order = this.order();
+        const name = order?.name;
+        return order?.lr_check_label || (name && name !== "/" ? name : "Nueva orden");
     }
 
     guests() {
         return this.order()?.customer_count || 0;
     }
 }
+
+/*
+ * Carrito de la mesa en Salón. Panel lateral que solo aparece en
+ * FloorScreen cuando la mesa abierta tiene una orden activa: permite ver
+ * líneas, notas, comensales y enviar comanda sin entrar al cajero.
+ */
+export class LrSalonCart extends Component {
+    static template = "la_recaida_branding.LrSalonCart";
+
+    setup() {
+        this.pos = usePos();
+        this.state = proxy({ sending: false });
+    }
+
+    order() {
+        return this.pos.getOrder();
+    }
+
+    table() {
+        return this.order()?.table_id;
+    }
+
+    visible() {
+        const screen = this.pos.router.currentScreen();
+        return screen === "FloorScreen" && this.table() && !this.order()?.finalized;
+    }
+
+    lines() {
+        return this.order()?.lines || [];
+    }
+
+    total() {
+        return this.order()?.totalDue ?? 0;
+    }
+
+    canSend() {
+        return Boolean(this.lines().length);
+    }
+
+    async sendComanda() {
+        const order = this.order();
+        if (!this.canSend() || this.state.sending) {
+            return;
+        }
+        this.state.sending = true;
+        try {
+            const send =
+                this.pos.sendOrderInPreparationUpdateLastChange ||
+                this.pos.sendOrderInPreparation;
+            await send.call(this.pos, order, { byPassPrint: true });
+            await this.pos.syncAllOrders({
+                orders: [order],
+                force: true,
+                throw: true,
+            });
+            this.pos.notification.add(_t("Comanda enviada a barra y cocina."), {
+                type: "success",
+            });
+        } catch {
+            this.pos.notification.add(_t("No se pudo enviar la comanda."), {
+                type: "danger",
+            });
+        } finally {
+            this.state.sending = false;
+        }
+    }
+
+    guests() {
+        return this.order()?.customer_count || 0;
+    }
+}
+
+/*
+ * Salón no cobra. El rol del empleado (asignado al alta en Personal) decide
+ * quién entra a la pantalla de pago: cashier/manager/restrictive sí; el
+ * comandero (supervised) no. La comanda se envía desde cualquier puesto.
+ */
+const LR_PAY_ROLES = ["cashier", "manager", "restrictive"];
+
+patch(PosStore.prototype, {
+    async pay(...args) {
+        if (!this.accessRight?.hasEmployeeRole(LR_PAY_ROLES)) {
+            this.notification.add(
+                _t("El cobro se hace en Punto de venta con un cajero."),
+                { type: "warning" }
+            );
+            return;
+        }
+        return super.pay(...args);
+    },
+});
+
+// Cobertura directa de la ruta: un mesero no entra a la pantalla de pago
+// ni escribiendo la URL, aunque evitó el botón.
+patch(PaymentScreen.prototype, {
+    setup() {
+        const pos = usePos();
+        if (!pos.accessRight?.hasEmployeeRole(LR_PAY_ROLES)) {
+            pos.notification.add(
+                _t("El cobro se hace en Punto de venta con un cajero."),
+                { type: "warning" }
+            );
+            const page = pos.defaultPage;
+            pos.navigate(page.page, page.params);
+            return;
+        }
+        super.setup();
+    },
+});
