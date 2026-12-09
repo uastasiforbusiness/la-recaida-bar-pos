@@ -25,6 +25,12 @@ class PosConfig(models.Model):
                 self.env._("Solo un encargado puede modificar la carta.")
             )
 
+    def _lr_catalog_require_user(self):
+        if not self.env.user.has_group("point_of_sale.group_pos_user"):
+            raise AccessError(
+                self.env._("No tienes acceso al punto de venta.")
+            )
+
     @api.model
     def _lr_catalog_config(self, config_id):
         try:
@@ -81,6 +87,7 @@ class PosConfig(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def lr_catalog_data(self, config_id):
+        self._lr_catalog_require_user()
         config = self._lr_catalog_config(config_id)
         products = (
             self.env["product.template"]

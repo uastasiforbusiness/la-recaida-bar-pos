@@ -35,9 +35,10 @@ export class LrSidebar extends Component {
         Promise.all([
             user.hasGroup("base.group_system"),
             user.hasGroup("la_recaida_pos_config.group_lr_config_viewer"),
+            user.hasGroup("point_of_sale.group_pos_manager"),
         ])
-            .then(([isAdmin, isViewer]) => {
-                this.state.canConfigure = isAdmin || isViewer;
+            .then(([isAdmin, isViewer, isPosManager]) => {
+                this.state.canConfigure = isAdmin || isViewer || isPosManager;
             })
             .catch(() => {});
     }
