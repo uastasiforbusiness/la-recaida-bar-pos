@@ -9,7 +9,7 @@ def migrate(cr, version):
         [
             ("kds_station", "!=", False),
             ("kds_state", "in", ("new", "preparing", "ready")),
-            ("order_id.state", "in", ("paid", "done", "invoiced")),
+            ("order_id.state", "in", ("paid", "done")),
         ]
     )
     if lines:

@@ -38,6 +38,48 @@ class PosOrderLine(models.Model):
             else:
                 line.kds_station = False
 
+    def _kds_prep_ready(self):
+        """La línea es material de comanda: tiene orden y estación,
+        cantidad positiva y su curso, si tiene, ya fue disparado."""
+        self.ensure_one()
+        order = self.order_id
+        return bool(
+            order
+            and self.kds_station
+            and self.qty > 0
+            and not order.is_refund
+            and (not self.course_id or self.course_id.fired)
+        )
+
+    def _kds_visible(self):
+        """La línea vive en el tablero: es material de comanda, no está
+        entregada ni en una orden cancelada, y fue enviada a estación o
+        su orden ya está pagada."""
+        self.ensure_one()
+        order = self.order_id
+        return bool(
+            self._kds_prep_ready()
+            and order.state != "cancel"
+            and self.kds_state != "done"
+            and (self.kds_sent_at or order.state in ("paid", "done"))
+        )
+
+    def _kds_visible_lines(self):
+        return self.filtered(lambda line: line._kds_visible())
+
+    @api.model
+    def _kds_board_lines(self, station):
+        """Líneas que el tablero de una estación muestra ahora mismo."""
+        return self.search(
+            [
+                ("kds_station", "=", station),
+                ("kds_state", "in", ("new", "preparing", "ready")),
+                ("order_id.session_id.state", "=", "opened"),
+            ],
+            order="id asc",
+            limit=300,
+        )._kds_visible_lines()
+
     @api.private
     def kds_set_state(self, state):
         now = fields.Datetime.now()
@@ -69,11 +111,14 @@ class PosOrderLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Marca como enviada toda línea que tenga estación, con o sin mesa.
+        """Marca como enviada toda línea visible para preparación, con o
+        sin mesa.
 
         En Odoo 20 las líneas llegan al backend al enviar o cobrar la orden.
         La comanda no depende del pago ni de que la orden tenga mesa: una
-        barra de mostrador también se prepara.
+        barra de mostrador también se prepara. Una línea de un curso sin
+        disparar no se marca enviada al crearse: lo será cuando el curso
+        se dispare.
         """
         for vals in vals_list:
             if not vals.get("name"):
@@ -86,22 +131,10 @@ class PosOrderLine(models.Model):
         lines = super().create(vals_list)
         now = fields.Datetime.now()
         pending = lines.filtered(
-            lambda l: (
-                not l.kds_sent_at
-                and l.kds_station
-                and l.qty > 0
-                and not l.order_id.is_refund
-            )
+            lambda l: not l.kds_sent_at and l._kds_prep_ready()
         )
         if pending:
             pending.write({"kds_sent_at": now})
-        printable = lines.filtered(
-            lambda l: l.kds_sent_at
-            and l.kds_station
-            and l.qty > 0
-            and not l.order_id.is_refund
-            and (not l.course_id or l.course_id.fired)
-        )
         if not self.env.context.get("lr_skip_kds_print"):
-            printable._kds_print()
+            lines._kds_visible_lines()._kds_print()
         return lines

@@ -1,3 +1,6 @@
+from unittest import mock
+
+from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tests import tagged
 
@@ -19,6 +22,8 @@ class TestKdsComandas(CommonPosTest):
             }
         )
         cls.kds_product = template.product_variant_id
+        cls.pos_config_usd.open_ui()
+        cls.pos_config_usd.current_session_id.set_opening_control(0, None)
 
     def _create_order(self):
         order, _refund = self.create_backend_pos_order(
@@ -36,6 +41,27 @@ class TestKdsComandas(CommonPosTest):
             }
         )
         return order
+
+    def _create_course(self, order, name="Fuerte", fired=False):
+        return self.env["restaurant.order.course"].create(
+            {"order_id": order.id, "name": name, "fired": fired}
+        )
+
+    def _create_course_line(self, order, course, qty=1):
+        return self.env["pos.order.line"].create(
+            {
+                "order_id": order.id,
+                "product_id": self.kds_product.id,
+                "course_id": course.id,
+                "qty": qty,
+                "price_unit": 10.0,
+                "price_subtotal": 10.0 * qty,
+                "price_subtotal_incl": 10.0 * qty,
+            }
+        )
+
+    def _board(self):
+        return self.env["pos.order.line"]._kds_board_lines("bar")
 
     def test_bar_order_is_sent_without_table(self):
         order = self._create_order()
@@ -84,29 +110,48 @@ class TestKdsComandas(CommonPosTest):
 
     def test_course_is_sent_only_when_fired(self):
         order = self._create_order()
-        course = self.env["restaurant.order.course"].create(
-            {"order_id": order.id, "name": "Fuerte", "fired": False}
-        )
-        line = self.env["pos.order.line"].create(
-            {
-                "order_id": order.id,
-                "product_id": self.kds_product.id,
-                "course_id": course.id,
-                "qty": 1,
-                "price_unit": 10.0,
-                "price_subtotal": 10.0,
-                "price_subtotal_incl": 10.0,
-                "name": "Course test",
-                "full_product_name": self.kds_product.display_name,
-            }
-        )
-        self.assertTrue(line.kds_sent_at)
+        course = self._create_course(order)
+        line = self._create_course_line(order, course)
+
+        # Un curso sin disparar no envia su linea: no hay kds_sent_at, no
+        # se ve en el tablero de /kds/data y no se imprime al crearse.
         self.assertFalse(course.fired)
-        visible = not line.course_id or line.course_id.fired
-        self.assertFalse(visible)
-        course.write({"fired": True})
+        self.assertFalse(line.kds_sent_at)
+        self.assertFalse(line._kds_visible())
+        self.assertNotIn(line, self._board())
+        with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
+            course.write({"fired": True})
         self.assertTrue(course.fired)
         self.assertTrue(course.fired_date)
-        visible = not line.course_id or line.course_id.fired
-        self.assertTrue(visible)
         self.assertTrue(line.kds_sent_at)
+        self.assertTrue(line._kds_visible())
+        self.assertIn(line, self._board())
+        queue.assert_called_once()
+
+    def test_repeated_fire_does_not_resend_or_reprint(self):
+        order = self._create_order()
+        course = self._create_course(order)
+        line = self._create_course_line(order, course)
+        with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
+            course.write({"fired": True})
+            sent_at = line.kds_sent_at
+            self.assertEqual(queue.call_count, 1)
+            # Repetir el disparo o sincronizar el curso no reenvia ni
+            # reimprime: la tarjeta no se duplica.
+            course.write({"fired": True})
+            course.write({"index": 1})
+        self.assertEqual(queue.call_count, 1)
+        self.assertEqual(line.kds_sent_at, sent_at)
+        self.assertEqual(len(course.line_ids._kds_visible_lines()), 1)
+        self.assertIn(line, self._board())
+
+    def test_unsent_course_line_split_fires_with_the_course(self):
+        order = self._create_order()
+        course = self._create_course(order)
+        line = self._create_course_line(order, course)
+        self.assertFalse(line.kds_sent_at)
+        with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
+            self._create_course_line(order, course)
+        queue.assert_not_called()
+        course.write({"fired": True})
+        self.assertEqual(len(course.line_ids._kds_visible_lines()), 2)

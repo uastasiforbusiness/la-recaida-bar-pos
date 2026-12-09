@@ -5,6 +5,9 @@ class RestaurantOrderCourse(models.Model):
     _inherit = "restaurant.order.course"
 
     def write(self, vals):
+        # Solo los cursos que pasan de sin disparar a disparados envían
+        # sus líneas: repetir fired=True sobre un curso ya disparado no
+        # vuelve a enviar comandas ni a imprimirlas.
         to_fire = (
             self.filtered(lambda course: not course.fired)
             if vals.get("fired")
@@ -12,12 +15,9 @@ class RestaurantOrderCourse(models.Model):
         )
         res = super().write(vals)
         if to_fire:
-            lines = to_fire.mapped("line_ids").filtered(
-                lambda line: line.kds_station and line.kds_state != "done"
+            pending = to_fire.mapped("line_ids").filtered(
+                lambda line: line.kds_state != "done" and not line.kds_sent_at
             )
-            now = fields.Datetime.now()
-            unsent = lines.filtered(lambda line: not line.kds_sent_at)
-            if unsent:
-                unsent.write({"kds_sent_at": now})
-            lines._kds_print()
+            pending.write({"kds_sent_at": fields.Datetime.now()})
+            pending._kds_visible_lines()._kds_print()
         return res

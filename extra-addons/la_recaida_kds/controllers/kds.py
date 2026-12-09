@@ -20,10 +20,6 @@ def _int_or_none(value):
         return None
 
 
-def _course_visible(line):
-    return not line.course_id or line.course_id.fired
-
-
 def _order_label(order):
     if order.table_id:
         return f"Mesa {order.table_id.table_number}"
@@ -332,24 +328,7 @@ class KdsController(http.Controller):
         self._check()
         if station not in STATIONS:
             station = "bar"
-        lines = request.env["pos.order.line"].search(
-            [
-                ("kds_station", "=", station),
-                ("kds_state", "in", ["new", "preparing", "ready"]),
-                ("order_id.state", "in", ["draft", "paid", "done"]),
-                ("order_id.session_id.state", "=", "opened"),
-                ("qty", ">", 0),
-                ("order_id.is_refund", "=", False),
-                "|",
-                ("course_id", "=", False),
-                ("course_id.fired", "=", True),
-                "|",
-                ("kds_sent_at", "!=", False),
-                ("order_id.state", "in", ["paid", "done"]),
-            ],
-            order="id asc",
-            limit=300,
-        )
+        lines = request.env["pos.order.line"]._kds_board_lines(station)
         now = fields.Datetime.now()
         order_state = {"new": 0, "preparing": 1, "ready": 2}
         tickets = {}
@@ -443,11 +422,7 @@ class KdsController(http.Controller):
             return request.not_found()
         station = station if station in STATIONS else "bar"
         lines = order.lines.filtered(
-            lambda l: l.kds_station == station
-            and l.kds_state != "done"
-            and l.qty > 0
-            and not l.order_id.is_refund
-            and _course_visible(l)
+            lambda l: l.kds_station == station and l._kds_visible()
         )
         rows = []
         for line in lines:

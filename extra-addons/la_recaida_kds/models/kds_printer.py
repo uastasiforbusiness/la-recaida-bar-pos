@@ -118,6 +118,12 @@ class KdsPrinter(models.Model):
             if line.course_id:
                 out += _enc("   " + line.course_id.name + "\n")
             modifiers = line.attribute_value_ids.mapped("display_name")
+            for custom in line.custom_attribute_value_ids:
+                attr = custom.custom_product_template_attribute_value_id
+                value = custom.custom_value
+                modifiers.append(
+                    f"{attr.display_name}: {value}" if value else attr.display_name
+                )
             if modifiers:
                 for chunk in _wrap(", ".join(modifiers), COLS - 3):
                     out += _enc("   " + chunk + "\n")
@@ -138,7 +144,7 @@ class KdsPrinter(models.Model):
         en un hilo por impresora una vez confirmado el commit. Así el sync del
         POS no espera a la impresora y una transacción abortada no imprime.
         """
-        printers = self.sudo().search(
+        printers = self.search(
             [
                 ("station", "=", station),
                 ("active", "=", True),

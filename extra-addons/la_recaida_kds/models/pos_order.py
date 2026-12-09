@@ -6,7 +6,7 @@ class PosOrder(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
-        if vals.get("state") in ("paid", "done", "invoiced"):
+        if vals.get("state") in ("paid", "done"):
             now = fields.Datetime.now()
             for order in self:
                 lines = order.lines.filtered(
