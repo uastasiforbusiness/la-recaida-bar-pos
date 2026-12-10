@@ -7,7 +7,7 @@
 > **Base verificada:** fuente Odoo 20.0 (`reference/odoo-20.0/addons/pos_hr`,
 > `pos_hr_restaurant`, `point_of_sale`), tu módulo actual y el análisis de módulos
 > comunitarios cerrado el 2026-12-09. Referencias: `docs/pos-invariantes.md`,
-> `.omp/RULES.md`, `skill://odoo-pos-20`, `skill://odoo-guidelines`, `skill://pos-restaurante`.
+> `AGENTS.md` (reglas duras), `skill://odoo-pos-20`, `skill://odoo-guidelines`, `skill://pos-restaurante`.
 
 ---
 
@@ -97,7 +97,7 @@ flowchart LR
 | R6 | PIN único por compañía entre activos; gafete único global | Tu módulo (ya hecho, más estricto que el core) |
 | R7 | `barcode`, teléfono/correo de contacto y emergencia solo para encargados | Tu módulo (ya hecho) |
 | R8 | Asistencia: entrar/salir lo puede pedir el propio empleado autenticado en caja; corrección manual solo encargado; nunca dos check-in abiertos | `hr_attendance` + Fase 2 |
-| R9 | Propina separada de la venta; se atribuye al `employee_id` de la orden, jamás como producto gravado | `.omp/RULES.md` nº 3 |
+| R9 | Propina separada de la venta; se atribuye al `employee_id` de la orden, jamás como producto gravado | `AGENTS.md` regla 3, invariante I5 |
 | R10 | Precedencia de roles: documentar la quirk (`restrictive` antes que `manager_employee_ids`) y cubrirla con test; no parchear el core | `pos_hr/models/hr_employee.py:40-60` |
 
 ## 5. Fases

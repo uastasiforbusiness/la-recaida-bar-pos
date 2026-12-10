@@ -32,7 +32,7 @@ Está **por debajo** de un POS de mesa maduro (Toast/Square/Lightspeed) en:
 
 **Dos hallazgos que cambian la operación:**
 
-- ~~**Unir mesas no es alcanzable en la vista por defecto.**~~ Se añadieron **Unir mesa** y **Transferir** en el carrito de Salón y después se **retiraron el 2026-12-09 por decisión operativa**: el bar no une ni mueve cuentas entre mesas. La mesa se libera cobrando sus cuentas, y ambas acciones quedan bloqueadas también en los accesos nativos (arrastre en el plano, botones de `pos_restaurant` y popup de cambiar orden). Ver §5.4 y `.omp/RULES.md` #11.
+- ~~**Unir mesas no es alcanzable en la vista por defecto.**~~ Se añadieron **Unir mesa** y **Transferir** en el carrito de Salón y después se **retiraron el 2026-12-09 por decisión operativa**: el bar no une ni mueve cuentas entre mesas. La mesa se libera cobrando sus cuentas, y ambas acciones quedan bloqueadas también en los accesos nativos (arrastre en el plano, botones de `pos_restaurant` y popup de cambiar orden). Ver §5.4 y `AGENTS.md` regla 11 (invariante I7).
 - **Ventana de reservas (corregido el 2026-12-09).** Antes el auto-sentado y la tarjeta usaban 12 h de anticipación: abrir una mesa a las 10:00 sentaba la reserva de las 21:00. Ahora la reserva solo cuenta como “en curso” desde 60 min antes de su inicio hasta su hora de fin (`LR_RESERVATION_WINDOW`), tanto para pintar la tarjeta como para auto-sentar.
 
 ---

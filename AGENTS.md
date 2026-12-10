@@ -45,5 +45,17 @@ Stack Docker: `odoo:20.0` en `127.0.0.1:8069`, PostgreSQL 16 (`uastasi-odoo20-db
 - Invariantes de negocio: `docs/pos-invariantes.md` (20, con verificación SQL/test/QA).
   Todo cambio que toque órdenes, pagos, sesiones, KDS o impresión se revisa contra esa
   lista; una violación es un bug aunque compile y pase lint.
-- Las reglas duras del dominio viven en `.omp/RULES.md` (siempre activas, también para
-  subagentes). Si cambian, se editan allá, no aquí.
+- Reglas duras del dominio (siempre activas, también para subagentes; detalle y
+  verificación en `docs/pos-invariantes.md`):
+  1. IVA incluido: precio de carta = precio final; impuestos con `account.tax.compute_all`, nunca a mano.
+  2. Dinero: sin floats crudos; redondeo de la moneda; Σ pagos = total; el cambio es pago negativo.
+  3. Propina separada de la venta: no como producto gravado ni inflando la base imponible.
+  4. Órdenes pagadas y sesiones cerradas inmutables; reembolsos como orden negativa ligada línea a línea; cancelaciones con motivo y `auditlog`.
+  5. Arqueo: sobrante/faltante se registra; prohibido "cuadrar" alterando movimientos.
+  6. Comandas: solo líneas nuevas o modificadas (delta), idempotentes; impresora caída jamás bloquea el cobro.
+  7. Odoo 20: modelo, campo, ruta o API se verifica en `reference/odoo-20.0/` o `ir_model_fields`; nunca de memoria ni de 17/18/19.
+  8. `odoo_pos` es producción: `odoo-db` solo lectura; escrituras por ORM, `data/` o scripts idempotentes con `CONFIRM_DESTRUCTIVE=1`.
+  9. Cambios destructivos (`setup.sh`, `docker compose down -v`, reinicios, borrado masivo) solo con petición explícita.
+  10. Core y addons de terceros intactos; secretos nunca en código, commits ni logs.
+  11. Unir mesas y transferir cuentas entre mesas: fuera de alcance; ocupación derivada de órdenes abiertas (I7), bloqueos en `floor_reservation.js`.
+  Si cambian, se editan aquí; `docs/pos-invariantes.md` es la referencia de verificación.
