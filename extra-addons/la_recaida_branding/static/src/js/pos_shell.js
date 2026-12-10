@@ -17,7 +17,9 @@ import {
     LrSidebar,
     LrTopbarTitle,
     LrOrderHeader,
+    LrSalonMenu,
     LrSalonCart,
+    LrSalonAgenda,
 } from "./pos_sidebar";
 
 // La vista del salón la decide el ajuste "lr_floor_view" del centro de control.
@@ -51,7 +53,25 @@ patch(TicketScreen, {
 });
 
 patch(FloorScreen, {
-    components: { ...FloorScreen.components, LrSalonCart },
+    components: { ...FloorScreen.components, LrSalonMenu, LrSalonCart, LrSalonAgenda },
+});
+
+// El FloorScreen nativo limpia la orden seleccionada al montar
+// (resetTable -> setOrder(null)), lo que vaciaba el carrito de salón en
+// cuanto se volvía al plano tras abrir mesa. Con una mesa abierta y sin
+// finalizar, la orden queda seleccionada y el carrito la sigue mostrando.
+patch(FloorScreen.prototype, {
+    async resetTable() {
+        const order = this.pos.getOrder();
+        if (!order?.table_id || order.finalized || this.pos.isOrderTransferMode) {
+            return super.resetTable();
+        }
+        this.pos.searchProductWord = "";
+        if (order.isDirty()) {
+            this.pos.addPendingOrder([order.id]);
+        }
+        this.pos.syncAllOrders();
+    },
 });
 
 // El estado de mesa (lrTableStatus/lrTableTotal/lrTableMeta) lo define

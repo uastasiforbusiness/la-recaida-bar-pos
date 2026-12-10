@@ -21,6 +21,10 @@ class LrPosOperation(models.Model):
             ("transfer_server", "Transferir mesero"),
             ("fire_course", "Disparar curso"),
             ("void", "Anular"),
+            ("table_check_requested", "Pedir cuenta"),
+            ("table_cleaning", "Marcar por limpiar"),
+            ("table_blocked", "Bloquear mesa"),
+            ("table_state_clear", "Liberar mesa"),
         ],
         required=True,
         index=True,
@@ -30,6 +34,7 @@ class LrPosOperation(models.Model):
     line_ids = fields.Many2many("pos.order.line", string="Líneas")
     qty = fields.Float()
     reservation_id = fields.Many2one("lr.table.reservation", ondelete="set null")
+    table_id = fields.Many2one("restaurant.table", ondelete="set null")
     user_id = fields.Many2one(
         "res.users", default=lambda self: self.env.user, required=True
     )

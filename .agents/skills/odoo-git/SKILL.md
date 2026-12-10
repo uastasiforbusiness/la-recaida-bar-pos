@@ -1,4 +1,5 @@
----
+---lo cuantas fases son/?
+
 name: odoo-git
 description: >-
   Odoo Git conventions for commit messages, branch naming, and PR hygiene

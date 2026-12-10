@@ -131,22 +131,130 @@
         </div>
     </t>
 
-    <!-- Carrito de la mesa en Salón: se abre al abrir una mesa, no cobra -->
+    <t t-name="la_recaida_branding.LrSalonAgenda" t-translation="off">
+        <aside class="lr-salon-agenda" t-if="this.visible()" aria-label="Agenda de reservas">
+            <header class="lr-salon-agenda-head">
+                <div>
+                    <span class="lr-salon-eyebrow">SERVICIO</span>
+                    <h2>Reservas</h2>
+                </div>
+                <button type="button" class="lr-salon-refresh" t-on-click="() => this.load()"
+                        aria-label="Actualizar reservas" title="Actualizar">↻</button>
+            </header>
+            <label class="lr-salon-agenda-date">
+                <span>Fecha del servicio</span>
+                <input type="date" t-att-value="this.state.date" t-on-change="(ev) => this.onDateChange(ev)"/>
+            </label>
+            <div class="lr-salon-agenda-search">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" placeholder="Buscar nombre o mesa" t-att-value="this.state.query"
+                       t-on-input="(ev) => this.onSearch(ev)" aria-label="Buscar reservas"/>
+            </div>
+            <div class="lr-salon-agenda-filters" role="group" aria-label="Filtrar reservas">
+                <button type="button" t-att-class="{'lr-active': this.state.filter === 'all'}"
+                        t-on-click="() => this.setFilter('all')">Todas</button>
+                <button type="button" t-att-class="{'lr-active': this.state.filter === 'reserved'}"
+                        t-on-click="() => this.setFilter('reserved')">Por llegar</button>
+                <button type="button" t-att-class="{'lr-active': this.state.filter === 'seated'}"
+                        t-on-click="() => this.setFilter('seated')">Sentadas</button>
+            </div>
+            <div class="lr-salon-agenda-list" t-if="!this.state.loading and this.reservations().length">
+                <article class="lr-salon-reservation" t-foreach="this.reservations()" t-as="reservation"
+                         t-key="reservation.id">
+                    <div class="lr-salon-reservation-time" t-out="this.time(reservation)"/>
+                    <div class="lr-salon-reservation-main">
+                        <strong t-out="reservation.name || 'Reserva'"/>
+                        <span>
+                            <t t-out="'Mesa ' + reservation.table_number"/>
+                            <t t-if="reservation.party_size"> · <t t-out="reservation.party_size + ' personas'"/></t>
+                        </span>
+                    </div>
+                    <button t-if="reservation.state === 'reserved'" type="button"
+                            class="lr-salon-checkin" t-att-disabled="this.state.checkingId"
+                            t-on-click="() => this.checkIn(reservation)">
+                        <t t-if="this.state.checkingId === reservation.id">Abriendo…</t>
+                        <t t-else="">Sentar</t>
+                    </button>
+                    <span t-else="" class="lr-salon-seated">Sentada</span>
+                </article>
+            </div>
+            <div class="lr-salon-agenda-empty" t-elif="this.state.loading">Cargando reservas…</div>
+            <div class="lr-salon-agenda-empty" t-elif="this.state.error" t-out="this.state.error"/>
+            <div class="lr-salon-agenda-empty" t-else="">No hay reservas para esta fecha.</div>
+            <footer class="lr-salon-agenda-foot">
+                <span><i class="lr-status-dot lr-status-free"/> Disponible</span>
+                <span><i class="lr-status-dot lr-status-busy"/> Ocupada</span>
+                <span><i class="lr-status-dot lr-status-reserved"/> Reservada</span>
+            </footer>
+        </aside>
+    </t>
+
+    <!-- Carta de la mesa en Salón: panel aparte con el menú, no cobra -->
+    <t t-name="la_recaida_branding.LrSalonMenu" t-translation="off">
+        <div class="lr-salon-menu" t-if="this.visible()">
+            <div class="lr-salon-menu-head">
+                <span class="lr-salon-eyebrow">Carta</span>
+                <h2 t-out="'Mesa ' + (this.table()?.table_number ?? '')"/>
+            </div>
+            <input type="search" class="lr-salon-cart-search" placeholder="Buscar en la carta…"
+                   t-att-value="this.state.query" t-on-input="(ev) => this.onQueryInput(ev)"
+                   aria-label="Buscar en la carta"/>
+            <div class="lr-salon-cart-cats">
+                <button type="button" class="lr-salon-cart-cat"
+                        t-att-class="{'lr-active': this.state.categoryId === 0}"
+                        t-on-click="() => this.setCategory(0)">Todo</button>
+                <button t-foreach="this.categories()" t-as="category" t-key="category.id" type="button"
+                        class="lr-salon-cart-cat"
+                        t-att-class="{'lr-active': this.state.categoryId === category.id}"
+                        t-on-click="() => this.setCategory(category.id)"
+                        t-out="category.name"/>
+            </div>
+            <div class="lr-salon-menu-products" t-if="this.products().length">
+                <button t-foreach="this.products()" t-as="product" t-key="product.id" type="button"
+                        class="lr-salon-cart-product" t-att-disabled="this.state.adding"
+                        t-on-click="() => this.addProduct(product)">
+                    <span class="lr-salon-cart-product-name" t-out="product.name"/>
+                    <span class="lr-salon-cart-product-price" t-out="this.productPrice(product)"/>
+                </button>
+            </div>
+            <div class="lr-salon-cart-empty" t-else="">
+                Nada en la carta con ese filtro.
+            </div>
+        </div>
+    </t>
+
+    <!-- Carrito de la mesa en Salón: solo lo pedido, se abre con la mesa -->
     <t t-name="la_recaida_branding.LrSalonCart" t-translation="off">
         <div class="lr-salon-cart" t-if="this.visible()">
             <div class="lr-salon-cart-head">
                 <h3 t-out="'Mesa ' + (this.table()?.table_number ?? '')"/>
                 <span class="lr-salon-cart-pill" t-if="this.guests()" t-out="this.guests() + 'p'"/>
+                <button type="button" class="lr-salon-cart-menu"
+                        t-att-class="{'lr-active': !this.menuHidden()}"
+                        t-att-aria-pressed="this.menuHidden() ? 'false' : 'true'"
+                        t-on-click="() => this.toggleMenu()"
+                        title="Mostrar u ocultar la carta">
+                    <t t-if="this.menuHidden()">☰ Carta</t>
+                    <t t-else="">☰ Ocultar</t>
+                </button>
+                <button type="button" class="lr-salon-cart-close" t-on-click="() => this.closeCart()"
+                        title="Volver al plano" aria-label="Volver al plano">←</button>
             </div>
             <div class="lr-salon-cart-lines" t-if="this.lines().length">
                 <div class="lr-salon-cart-line" t-foreach="this.lines()" t-as="line" t-key="line.id">
-                    <span class="lr-salon-cart-qty" t-out="line.getQuantityStr()"/>
+                    <button type="button" class="lr-salon-cart-step" t-att-disabled="this.state.sending"
+                            t-on-click="() => this.changeQty(line, -1)"
+                            aria-label="Quitar uno">−</button>
+                    <span class="lr-salon-cart-qty" t-out="this.qtyStr(line)"/>
+                    <button type="button" class="lr-salon-cart-step" t-att-disabled="this.state.sending"
+                            t-on-click="() => this.changeQty(line, 1)"
+                            aria-label="Añadir uno">+</button>
                     <span class="lr-salon-cart-name" t-out="line.getFullProductName()"/>
-                    <span class="lr-salon-cart-price" t-out="line.priceSubtotalIncl or 0"/>
+                    <span class="lr-salon-cart-price" t-out="line.currencyDisplayPrice"/>
                 </div>
             </div>
             <div class="lr-salon-cart-empty" t-else="">
-                Sin productos todavía. Toca un producto para añadirlo a la comanda.
+                Aún no hay nada pedido en esta mesa. Añade productos desde la carta.
             </div>
             <div class="lr-salon-cart-foot">
                 <span class="lr-salon-cart-total" t-out="'Total · ' + this.pos.formatCurrency(this.total())"/>
@@ -187,10 +295,18 @@
         </xpath>
     </t>
 
+    <!-- Unir y transferir mesas están fuera de alcance (RULES #11): fuera el
+         botón nativo. Las acciones quedan además bloqueadas en pos_ops. -->
+    <t t-inherit="pos_restaurant.ControlButtons" t-inherit-mode="extension">
+        <xpath expr="//button[contains(@t-on-click.stop, 'clickTransferOrder')]" position="replace"/>
+    </t>
+
     <t t-inherit="pos_restaurant.FloorScreen" t-inherit-mode="extension">
         <!-- Carrito de la mesa abierta, visible solo en Salón cuando hay una
              orden activa: el mesero toma la orden sin entrar al cajero. -->
         <xpath expr="//NumpadDropdown" position="before">
+            <LrSalonAgenda/>
+            <LrSalonMenu/>
             <LrSalonCart/>
         </xpath>
     </t>
@@ -225,7 +341,7 @@
                 <t t-set="lrChecks" t-value="this.lrTableChecks(table)"/>
                 <div class="lr-table-statusline">
                     <span class="lr-table-dot"
-                          t-attf-class="lr-table-dot {{ this.lrTableStatus(table) === 'Disponible' ? 'lr-dot-free' : 'lr-dot-busy' }}"/>
+                          t-attf-class="lr-table-dot {{ this.lrTableDot(table) }}"/>
                     <span class="lr-table-status" t-out="this.lrTableStatus(table)"/>
                 </div>
                 <div class="lr-table-checks" t-if="lrChecks.length > 1">
@@ -241,6 +357,20 @@
                     <span t-attf-class="lr-table-total {{ this.lrTableStatus(table) === 'Disponible' ? 'lr-free' : '' }}"
                           t-out="this.lrTableTotal(table)"/>
                     <span class="lr-table-meta" t-out="this.lrTableMeta(table)"/>
+                </div>
+                <div class="lr-table-actions">
+                    <button type="button" class="lr-table-action"
+                            t-if="!table.lr_floor_state and lrChecks.length"
+                            t-on-click="(ev) => this.lrSetTableState(table, 'check_requested', ev)">Cuenta</button>
+                    <button type="button" class="lr-table-action"
+                            t-if="!table.lr_floor_state"
+                            t-on-click="(ev) => this.lrSetTableState(table, 'cleaning', ev)">Limpiar</button>
+                    <button type="button" class="lr-table-action"
+                            t-if="!table.lr_floor_state and this.pos.config.lr_can_manage_tables"
+                            t-on-click="(ev) => this.lrSetTableState(table, 'blocked', ev)">Bloquear</button>
+                    <button type="button" class="lr-table-action lr-table-action-clear"
+                            t-if="table.lr_floor_state"
+                            t-on-click="(ev) => this.lrSetTableState(table, false, ev)">Liberar</button>
                 </div>
             </div>
         </xpath>

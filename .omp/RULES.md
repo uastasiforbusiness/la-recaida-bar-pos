@@ -10,3 +10,4 @@
 8. `odoo_pos` es producción: el MCP `odoo-db` es de solo lectura. Escrituras solo por ORM, `data/` o scripts idempotentes con `CONFIRM_DESTRUCTIVE=1`. Nunca `psql` para mutar.
 9. Cambios destructivos (`setup.sh`, `docker compose down -v`, reiniciar contenedores, borrar/archivar datos masivamente) solo con petición explícita del usuario.
 10. Core de Odoo y addons de terceros intactos: todo cambio vive en `extra-addons/la_recaida_*`. Secretos (`.env`, `odoo.conf`, certificados) nunca en código, commits ni logs.
+11. Unir mesas y transferir cuentas entre mesas están **fuera de alcance**: no se implementan ni se reactivan. La ocupación se deriva de las órdenes abiertas de la mesa (I7); mover la deuda a otra mesa la deja libre con consumos vivos. Los bloqueos viven en `la_recaida_pos_ops/static/src/js/floor_reservation.js`.

@@ -1,6 +1,6 @@
 {
     "name": "La Recaida Empleados",
-    "version": "20.0.1.0.0",
+    "version": "20.0.2.0.0",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
     "summary": "Alta, edicion y control de empleados desde el POS",
@@ -21,6 +21,8 @@
             "la_recaida_employees/static/src/css/employee_screen.css",
             "la_recaida_employees/static/src/xml/employee_screen.xml",
             "la_recaida_employees/static/src/js/employee_screen.js",
+            "la_recaida_employees/static/src/xml/login_screen.xml",
+            "la_recaida_employees/static/src/js/login_screen.js",
         ],
     },
     "installable": True,

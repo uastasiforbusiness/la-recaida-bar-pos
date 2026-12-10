@@ -512,6 +512,110 @@
     font-size: 12px;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 }
+.pos .lr-emp-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 14px;
+}
+
+.pos .lr-emp-roles button {
+    border: 1px solid var(--lr-emp-line-2);
+    background: var(--lr-emp-tile);
+    color: var(--lr-emp-muted);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.pos .lr-emp-roles button.lr-active {
+    border-color: var(--lr-emp-accent);
+    background: var(--lr-emp-accent);
+    color: #120a00;
+    font-weight: 600;
+}
+
+.pos .lr-emp-att-btn {
+    align-self: flex-start;
+    border: 1px solid var(--lr-emp-line-2);
+    border-radius: 999px;
+    padding: 6px 12px;
+    color: var(--lr-emp-accent);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pos .lr-emp-att-btn.lr-busy {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.pos .lr-emp-att-main {
+    border: 1px solid var(--lr-emp-line-2);
+    background: transparent;
+    color: var(--lr-emp-accent);
+    border-radius: 9px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 10px 16px;
+    cursor: pointer;
+}
+
+.pos .lr-emp-att-main:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.pos .lr-login-grid {
+    --lr-emp-line-2: var(--lr-line-2, rgba(255, 255, 255, 0.12));
+    --lr-emp-surface: var(--lr-surface, #121212);
+    --lr-emp-tile: var(--lr-tile, #161616);
+    --lr-emp-sand: var(--lr-sand, #dfc498);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    max-width: 560px;
+}
+
+.pos .lr-login-emp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--lr-emp-line-2);
+    background: var(--lr-emp-surface);
+    color: var(--lr-text, #fafafa);
+    border-radius: 12px;
+    padding: 12px;
+    min-width: 92px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.pos .lr-login-emp img,
+.pos .lr-login-emp .lr-login-ava {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    object-fit: cover;
+}
+
+.pos .lr-login-ava {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--lr-emp-tile);
+    color: var(--lr-emp-sand);
+    font-size: 18px;
+    font-weight: 600;
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Responsive                                                          */

@@ -35,6 +35,13 @@
                         t-on-click="() => this.openNew()">Nuevo empleado</button>
             </div>
 
+            <div class="lr-emp-roles" t-if="this.state.data" role="group" aria-label="Filtrar por rol">
+                <button type="button" t-foreach="this.roleFilters" t-as="filter" t-key="filter.value"
+                        t-att-class="{'lr-active': this.state.roleFilter === filter.value}"
+                        t-on-click="() => this.setRoleFilter(filter.value)"
+                        t-out="filter.label"/>
+            </div>
+
             <div class="lr-emp-message" t-if="this.state.loading">Cargando personal...</div>
             <div class="lr-emp-message lr-emp-error" t-elif="this.state.error"
                  t-out="this.state.error"/>
@@ -44,7 +51,7 @@
                     <article><span>Empleados</span><strong t-out="this.state.data.employees.length"/></article>
                     <article><span>En turno</span><strong t-out="this.checkedInCount()"/></article>
                     <article><span>Ventas de hoy</span><strong t-out="this.formatMoney(this.totalSales())"/></article>
-                    <article><span>Modo</span><strong t-out="this.state.archived ? 'Archivados' : 'Activos'"/></article>
+                    <article><span>Propinas hoy</span><strong t-out="this.formatMoney(this.totalTips())"/></article>
                 </div>
 
                 <div class="lr-emp-grid" t-if="this.visibleEmployees().length">
@@ -74,8 +81,13 @@
                         </div>
                         <div class="lr-emp-card-foot">
                             <span t-out="employee.department || 'Sin departamento'"/>
-                            <span t-out="employee.phone || 'Sin teléfono'"/>
+                            <span>Propina <t t-out="this.formatMoney(employee.tips_today)"/></span>
                         </div>
+                        <span t-if="this.canAttendance(employee)"
+                              role="button" tabindex="0"
+                              t-attf-class="lr-emp-att-btn {{this.state.attendanceBusyId === employee.id ? 'lr-busy' : ''}}"
+                              t-on-click.stop="() => this.attendanceAction(employee)"
+                              t-out="employee.attendance_state === 'checked_in' ? 'Salir turno' : 'Entrar turno'"/>
                     </button>
                 </div>
 
@@ -189,6 +201,11 @@
                     <footer class="lr-emp-panel-foot">
                         <button type="button" class="lr-emp-ghost"
                                 t-on-click="() => this.closeDrawer()">Cancelar</button>
+                        <button type="button" class="lr-emp-att-main"
+                                t-if="this.state.employeeId and this.canAttendance({id: this.state.employeeId, attendance_state: this.state.draft.attendance_state})"
+                                t-att-disabled="this.state.attendanceBusyId === this.state.employeeId"
+                                t-on-click="() => this.attendanceAction({id: this.state.employeeId, attendance_state: this.state.draft.attendance_state})"
+                                t-out="this.state.draft.attendance_state === 'checked_in' ? 'Salir turno' : 'Entrar turno'"/>
                         <button type="button" class="lr-emp-danger"
                                 t-if="this.state.employeeId and this.state.data.can_edit"
                                 t-on-click="() => this.archiveEmployee()"

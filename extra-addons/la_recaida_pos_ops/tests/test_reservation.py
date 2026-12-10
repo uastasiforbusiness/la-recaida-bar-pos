@@ -228,3 +228,26 @@ class TestReservationSeat(CommonPosTest):
         self._order_as_cashier()
         self.assertEqual(reservation.state, "reserved")
         self.assertFalse(reservation.order_id)
+
+    def test_reservation_hours_later_not_seated(self):
+        reservation = self._reservation(fields.Datetime.now() + timedelta(hours=5))
+        self.env.invalidate_all()
+        self.assertFalse(self.table.lr_reservation_state)
+        self._order_as_cashier()
+        self.assertEqual(reservation.state, "reserved")
+        self.assertFalse(reservation.order_id)
+
+    def test_reservation_within_window_is_seated(self):
+        reservation = self._reservation(fields.Datetime.now() + timedelta(minutes=30))
+        self.env.invalidate_all()
+        self.assertEqual(self.table.lr_reservation_state, "reserved")
+        order = self._order_as_cashier()
+        self.assertEqual(reservation.state, "seated")
+        self.assertEqual(reservation.order_id, order)
+
+    def test_past_reservation_not_marked(self):
+        reservation = self._reservation(fields.Datetime.now() - timedelta(hours=2))
+        self.env.invalidate_all()
+        self.assertFalse(self.table.lr_reservation_state)
+        self.assertFalse(self.table.lr_reservation_label)
+        self.assertEqual(reservation.state, "reserved")

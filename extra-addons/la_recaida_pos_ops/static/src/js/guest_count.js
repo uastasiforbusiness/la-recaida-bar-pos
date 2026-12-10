@@ -28,7 +28,7 @@ patch(PosStore.prototype, {
         }
         const count = await makeAwaitable(this.dialog, NumberPopup, {
             title: `Comensales · Mesa ${target.table_number ?? ""}`.trim(),
-            startingValue: target.seats || 1,
+            startingValue: target.lr_reservation_party_size || target.seats || 1,
         });
         if (count === undefined || count === null || count === "") {
             return;
@@ -45,23 +45,21 @@ patch(PosStore.prototype, {
 });
 
 /*
- * Salón no navega al cajero. Al abrir una mesa desde el plano, el mesero
- * debe quedarse en Salón con el carrito de la mesa visible, no caer en
- * ProductScreen (Punto de venta). El flujo nativo siempre navega a
- * ProductScreen tras setTable; aquí se revierte a FloorScreen si el puesto
- * no tiene permiso de cobro.
+ * Salón nunca navega al cajero. Al abrir una mesa DESDE el plano, se
+ * permanece en Salón con el carrito de la mesa visible (LrSalonCart en
+ * la_recaida_branding): ahí se toma la comanda sin tocar dinero, tenga el rol
+ * que tenga quien abre la mesa. El flujo nativo siempre navega a
+ * ProductScreen tras setTable; aquí se revierte a FloorScreen cuando el
+ * origen fue el salón. Abrir mesa desde TicketScreen sí conserva el
+ * destino nativo (Punto de venta).
  */
-const LR_PAY_ROLES = ["cashier", "manager", "restrictive"];
-
 patch(PosStore.prototype, {
     async setTableFromUi(table, orderUuid = null) {
+        const fromSalon = this.router?.currentScreen?.() === "FloorScreen";
         const result = await super.setTableFromUi(table, orderUuid);
-        if (
-            this.config?.module_pos_hr &&
-            !this.accessRight?.hasEmployeeRole(LR_PAY_ROLES)
-        ) {
-            // Volver al plano con la orden de la mesa seleccionada: el
-            // mesero toma la orden desde Salón, no entra al cajero.
+        if (fromSalon) {
+            // Volver al plano con la orden de la mesa seleccionada: la
+            // comanda se toma en Salón, el cajero cobra en su puesto.
             this.navigate("FloorScreen", {});
         }
         return result;

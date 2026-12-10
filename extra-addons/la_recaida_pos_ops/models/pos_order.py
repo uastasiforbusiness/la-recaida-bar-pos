@@ -1,6 +1,6 @@
-from datetime import timedelta
-
 from odoo import api, fields, models
+
+from odoo.addons.la_recaida_pos_ops.models.reservation import LR_RESERVATION_WINDOW
 
 
 class PosOrder(models.Model):
@@ -53,6 +53,10 @@ class PosOrder(models.Model):
         if self.env.context.get("lr_skip_pos_write"):
             return super().write(vals)
         res = super().write(vals)
+        if vals.get("state") and vals["state"] != "draft":
+            # La cuenta pedida caduca cuando la mesa se queda sin cuentas
+            # abiertas (cobrada o cancelada).
+            self.table_id._lr_clear_check_requested()
         if vals.get("state") == "cancel":
             reservations = self.env["lr.table.reservation"].search(
                 [("order_id", "in", self.ids), ("state", "=", "seated")]
@@ -101,12 +105,15 @@ class PosOrder(models.Model):
         return res
 
     def unlink(self):
+        tables = self.table_id
         reservations = self.env["lr.table.reservation"].search(
             [("order_id", "in", self.ids), ("state", "=", "seated")]
         )
         for reservation in reservations:
             reservation.sudo().write({"state": "cancelled"})
-        return super().unlink()
+        res = super().unlink()
+        tables._lr_clear_check_requested()
+        return res
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -115,15 +122,16 @@ class PosOrder(models.Model):
             if not order.table_id or order.state != "draft":
                 continue
             now = fields.Datetime.now()
-            # Misma ventana que _compute_lr_reservation: no sentar reservas
-            # de otros días ni de dentro de una semana.
+            # Misma ventana que _compute_lr_reservation: solo se sienta la
+            # reserva en curso (desde una hora antes hasta su fin), no las
+            # reservas de horas después.
             reservation = self.env["lr.table.reservation"].search(
                 [
                     ("table_id", "=", order.table_id.id),
                     ("state", "=", "reserved"),
                     ("order_id", "=", False),
-                    ("start_at", "<=", now + timedelta(hours=12)),
-                    ("end_at", ">=", now - timedelta(hours=1)),
+                    ("start_at", "<=", now + LR_RESERVATION_WINDOW),
+                    ("end_at", ">=", now),
                 ],
                 order="start_at, id",
                 limit=1,

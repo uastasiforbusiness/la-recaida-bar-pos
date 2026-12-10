@@ -37,6 +37,15 @@ const ROLE_OPTIONS = [
     { value: "manager", label: "Encargado" },
 ];
 
+const ROLE_FILTERS = [
+    { value: "all", label: "Todos" },
+    { value: "manager", label: "Encargado" },
+    { value: "cashier", label: "Cajero" },
+    { value: "supervised", label: "Supervisado" },
+    { value: "restrictive", label: "Restringido" },
+    { value: "none", label: "Sin rol" },
+];
+
 export class LrEmployeeScreen extends Component {
     static template = "la_recaida_employees.LrEmployeeScreen";
     static storeOnOrder = false;
@@ -45,11 +54,14 @@ export class LrEmployeeScreen extends Component {
         this.pos = usePos();
         this.orm = this.pos.data?.orm;
         this.roleOptions = ROLE_OPTIONS;
+        this.roleFilters = ROLE_FILTERS;
         this.state = proxy({
             data: null,
             loading: true,
             error: "",
             query: "",
+            roleFilter: "all",
+            attendanceBusyId: null,
             archived: false,
             drawerOpen: false,
             employeeId: null,
@@ -76,6 +88,7 @@ export class LrEmployeeScreen extends Component {
             role: "none",
             role_locked: false,
             active: true,
+            attendance_state: "checked_out",
             image: false,
             newImage: false,
         };
@@ -114,11 +127,15 @@ export class LrEmployeeScreen extends Component {
     visibleEmployees() {
         const rows = this.state.data?.employees || [];
         const query = (this.state.query || "").trim().toLowerCase();
-        if (!query) {
-            return rows;
-        }
-        return rows.filter((employee) =>
-            [
+        const roleFilter = this.state.roleFilter || "all";
+        return rows.filter((employee) => {
+            if (roleFilter !== "all" && employee.role !== roleFilter) {
+                return false;
+            }
+            if (!query) {
+                return true;
+            }
+            return [
                 employee.name,
                 employee.job,
                 employee.department,
@@ -128,8 +145,8 @@ export class LrEmployeeScreen extends Component {
             ]
                 .join(" ")
                 .toLowerCase()
-                .includes(query)
-        );
+                .includes(query);
+        });
     }
 
     checkedInCount() {
@@ -141,6 +158,16 @@ export class LrEmployeeScreen extends Component {
     totalSales() {
         return (this.state.data?.employees || []).reduce(
             (total, employee) => total + Number(employee.sales_today || 0),
+            0
+        );
+    }
+
+    totalTips() {
+        if (typeof this.state.data?.tips_today_total === "number") {
+            return this.state.data.tips_today_total;
+        }
+        return (this.state.data?.employees || []).reduce(
+            (total, employee) => total + Number(employee.tips_today || 0),
             0
         );
     }
@@ -194,6 +221,42 @@ export class LrEmployeeScreen extends Component {
         this.load();
     }
 
+    setRoleFilter(value) {
+        this.state.roleFilter = value;
+    }
+
+    canAttendance(employee) {
+        if (!employee?.id || this.state.archived) {
+            return false;
+        }
+        if (this.state.data?.can_edit) {
+            return true;
+        }
+        return this.pos.accessRight?.loggedCashier?.id === employee.id;
+    }
+
+    async attendanceAction(employee) {
+        const employeeId = employee?.id;
+        if (!employeeId || this.state.attendanceBusyId || !this.canAttendance(employee)) {
+            return;
+        }
+        const action =
+            employee.attendance_state === "checked_in" ? "check_out" : "check_in";
+        this.state.attendanceBusyId = employeeId;
+        try {
+            this.state.data = await this.orm.call(
+                "hr.employee",
+                "lr_pos_employee_attendance",
+                [this.pos.config.id, employeeId, action, this.state.archived]
+            );
+            this.showToast(action === "check_in" ? "Entrada registrada." : "Salida registrada.");
+        } catch (error) {
+            this.showToast(errorMessage(error, "No se pudo registrar la asistencia."));
+        } finally {
+            this.state.attendanceBusyId = null;
+        }
+    }
+
     setField(field, value) {
         this.state.draft[field] = value;
     }
@@ -219,6 +282,7 @@ export class LrEmployeeScreen extends Component {
             role: employee.role || "none",
             role_locked: Boolean(employee.role_locked),
             active: Boolean(employee.active),
+            attendance_state: employee.attendance_state || "checked_out",
             image: employee.image || false,
             newImage: false,
         };

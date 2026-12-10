@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="la_recaida_employees.LoginScreenGrid" t-inherit="pos_hr.LoginScreen" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('bg-white')][hasclass('rounded')]" position="attributes">
+            <attribute name="class" add="flex-wrap" sep=" "/>
+        </xpath>
+        <xpath expr="//div[hasclass('bg-white')][hasclass('rounded')]" position="inside">
+            <div class="lr-login-grid w-100 pt-3" t-if="this.getLoginEmployees().length">
+                <button type="button" class="lr-login-emp"
+                        t-foreach="this.getLoginEmployees()" t-as="employee" t-key="employee.id"
+                        t-on-click="() => this.selectLoginEmployee(employee)">
+                    <img t-attf-src="/web/image/hr.employee.public/{{employee.id}}/avatar_128" alt=""/>
+                    <span t-out="employee.name"/>
+                </button>
+            </div>
+        </xpath>
+    </t>
+</templates>

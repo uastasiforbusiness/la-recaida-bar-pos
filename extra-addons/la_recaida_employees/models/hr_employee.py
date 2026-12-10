@@ -131,9 +131,30 @@ class HrEmployee(models.Model):
                 ("state", "in", ("paid", "done")),
             ],
             ["employee_id"],
-            ["amount_total:sum"],
+            ["amount_total:sum", "tip_amount:sum"],
         )
-        return {employee.id: amount for employee, amount in rows}
+        return {
+            employee.id: {"sales": amount or 0.0, "tips": tips or 0.0}
+            for employee, amount, tips in rows
+        }
+
+    @staticmethod
+    def _lr_role_for(employee, supervised, restrictive, cashier, manager):
+        # Same precedence as pos_hr: POS manager group wins, then supervised,
+        # cashier, restrictive, then listed manager. Restrictive before listed
+        # manager matches core; exclusivity on write keeps this unreachable
+        # for well-formed data, and tests pin the behavior.
+        if employee.user_id and employee.user_id.has_group(POS_MANAGER_GROUP):
+            return "manager"
+        if employee.id in supervised:
+            return "supervised"
+        if employee.id in cashier:
+            return "cashier"
+        if employee.id in restrictive:
+            return "restrictive"
+        if employee.id in manager:
+            return "manager"
+        return "none"
 
     @api.model
     def _lr_role_map(self, config, employees):
@@ -141,21 +162,12 @@ class HrEmployee(models.Model):
         restrictive = set(config.restrictive_employee_ids.ids)
         cashier = set(config.cashier_employee_ids.ids)
         manager = set(config.manager_employee_ids.ids)
-        roles = {}
-        for employee in employees:
-            if employee.user_id and employee.user_id.has_group(POS_MANAGER_GROUP):
-                roles[employee.id] = "manager"
-            elif employee.id in supervised:
-                roles[employee.id] = "supervised"
-            elif employee.id in cashier:
-                roles[employee.id] = "cashier"
-            elif employee.id in restrictive:
-                roles[employee.id] = "restrictive"
-            elif employee.id in manager:
-                roles[employee.id] = "manager"
-            else:
-                roles[employee.id] = "none"
-        return roles
+        return {
+            employee.id: self._lr_role_for(
+                employee, supervised, restrictive, cashier, manager
+            )
+            for employee in employees
+        }
 
     @api.model
     def _lr_image_payload(self, image):
@@ -366,7 +378,8 @@ class HrEmployee(models.Model):
                     "check_in": attendance_values["check_in"]
                     and fields.Datetime.to_string(attendance_values["check_in"]),
                     "hours_today": attendance_values["hours_today"],
-                    "sales_today": sales.get(employee.id, 0.0),
+                    "sales_today": sales.get(employee.id, {}).get("sales", 0.0),
+                    "tips_today": sales.get(employee.id, {}).get("tips", 0.0),
                     "emergency_contact_name": (
                         employee.lr_emergency_contact_name or "" if manager else ""
                     ),
@@ -378,7 +391,8 @@ class HrEmployee(models.Model):
         return {
             "employees": rows,
             "options": self._lr_employee_options(config),
-            "can_edit": self._lr_is_manager(),
+            "can_edit": manager,
+            "tips_today_total": sum(row["tips"] for row in sales.values()),
             "currency": config.currency_id.symbol or "$",
             "company": config.company_id.name,
             "archived": archived,
@@ -410,6 +424,51 @@ class HrEmployee(models.Model):
             employee = self.sudo().create(clean)
         if role not in (None, ""):
             self._lr_apply_pos_role(config, employee, role)
+        return self.lr_pos_employee_directory(config.id, archived=bool(archived))
+
+    @api.model
+    def lr_pos_employee_attendance(self, config_id, employee_id, action, archived=False):
+        self._lr_check_viewer()
+        config = self._lr_pos_config(config_id)
+        if action not in ("check_in", "check_out"):
+            raise UserError(self.env._("La accion de asistencia no es valida."))
+        try:
+            employee_id = int(employee_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El empleado no es valido."))
+        employee = self.env["hr.employee"].browse(employee_id).exists()
+        if not employee or (
+            employee.company_id and employee.company_id != config.company_id
+        ):
+            raise UserError(self.env._("El empleado no pertenece a esta compania."))
+        if not employee.active:
+            raise UserError(self.env._("El empleado esta archivado."))
+        if not self._lr_is_manager():
+            logged = self.env["pos.session"].search(
+                [
+                    ("config_id", "=", config.id),
+                    ("state", "=", "opened"),
+                    ("logged_employee_ids", "in", employee.id),
+                ],
+                limit=1,
+            )
+            if not logged:
+                raise AccessError(
+                    self.env._("Solo un encargado puede fichar a otro empleado.")
+                )
+        Attendance = self.env["hr.attendance"].sudo()
+        open_attendance = Attendance.search(
+            [("employee_id", "=", employee.id), ("check_out", "=", False)],
+            order="check_in desc",
+            limit=1,
+        )
+        if action == "check_in":
+            if not open_attendance:
+                Attendance.create(
+                    {"employee_id": employee.id, "check_in": fields.Datetime.now()}
+                )
+        elif open_attendance:
+            open_attendance.write({"check_out": fields.Datetime.now()})
         return self.lr_pos_employee_directory(config.id, archived=bool(archived))
 
     @api.model

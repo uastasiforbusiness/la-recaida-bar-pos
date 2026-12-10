@@ -404,7 +404,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     top: 64px;
     right: 12px;
     bottom: 12px;
-    width: 320px;
+    width: 384px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -436,12 +436,158 @@ body.lr-sidebar-expanded .lr-operator-text {
     font-size: 11px;
     font-variant-numeric: tabular-nums;
 }
+.pos .lr-salon-cart-close {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--lr-line);
+    background: transparent;
+    color: var(--lr-muted);
+    font-size: 14px;
+    line-height: 1;
+}
+.pos .lr-salon-cart-menu {
+    margin-left: auto;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--lr-line);
+    background: transparent;
+    color: var(--lr-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+.pos .lr-salon-cart-menu.lr-active,
+.pos .lr-salon-cart-menu:hover {
+    color: var(--lr-text);
+    border-color: currentColor;
+}
+.pos .lr-salon-cart-search {
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--lr-line);
+    background: var(--lr-bg, transparent);
+    color: var(--lr-text);
+    font-size: 13px;
+    width: 100%;
+}
+.pos .lr-salon-cart-cats {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    flex: 0 0 auto;
+}
+.pos .lr-salon-cart-cat {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--lr-line);
+    background: transparent;
+    color: var(--lr-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+.pos .lr-salon-cart-cat.lr-active {
+    background: var(--lr-accent);
+    border-color: var(--lr-accent);
+    color: #fff;
+}
+/* Carta de la mesa: panel aparte a la izquierda. El carrito de la derecha
+   queda solo con lo que el cliente ha pedido. */
+.pos .lr-salon-menu {
+    position: absolute;
+    z-index: 20;
+    top: 64px;
+    left: 12px;
+    bottom: 12px;
+    width: 340px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 18px;
+    background: var(--lr-floor-surface);
+    border: 1px solid var(--lr-floor-border);
+    box-shadow: 0 8px 28px rgba(54, 43, 29, 0.08);
+    color: var(--lr-floor-text);
+    overflow: hidden;
+}
+.pos .lr-salon-menu-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.pos .lr-salon-menu-head h2 {
+    margin: 0;
+    color: var(--lr-floor-text);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+}
+.pos .lr-salon-menu-products {
+    flex: 1 1 auto;
+    min-height: 64px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    align-content: start;
+}
+.pos .lr-salon-cart-product {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--lr-line);
+    background: var(--lr-bg, transparent);
+    color: var(--lr-text);
+    text-align: left;
+}
+.pos .lr-salon-cart-product:active {
+    border-color: var(--lr-accent);
+}
+.pos .lr-salon-cart-product:disabled {
+    opacity: 0.6;
+}
+.pos .lr-salon-cart-product-name {
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+.pos .lr-salon-cart-product-price {
+    font-size: 12px;
+    color: var(--lr-muted);
+    font-variant-numeric: tabular-nums;
+}
 .pos .lr-salon-cart-lines {
     flex: 1 1 auto;
+    min-height: 48px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 6px;
+    border-top: 1px solid var(--lr-line);
+    padding-top: 10px;
+}
+.pos .lr-salon-cart-step {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--lr-line);
+    background: transparent;
+    color: var(--lr-text);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
 }
 .pos .lr-salon-cart-line {
     display: flex;
@@ -501,6 +647,334 @@ body.lr-sidebar-expanded .lr-operator-text {
     opacity: 0.5;
     cursor: not-allowed;
 }
+.pos .floor-screen:has(.lr-salon-agenda) > .overflow-hidden.flex-grow-1.flex-shrink-1,
+.pos .floor-screen:has(.lr-salon-cart) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+    margin-right: 378px;
+    transition: margin-right 160ms ease;
+}
+.pos .floor-screen:has(.lr-salon-menu) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+    margin-left: 364px;
+    transition: margin-left 160ms ease;
+}
+/* Con carta y carrito abiertos queda menos ancho: dos columnas de mesas. */
+@media (max-width: 1500px) {
+    .pos .floor-screen:has(.lr-salon-menu) .floor-kanban {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+.pos .lr-salon-agenda,
+.pos .lr-salon-cart {
+    top: 64px;
+    right: 12px;
+    bottom: 12px;
+    width: 354px;
+    padding: 18px;
+    border: 1px solid var(--lr-floor-border);
+    border-radius: 18px;
+    background: var(--lr-floor-surface);
+    box-shadow: 0 8px 28px rgba(54, 43, 29, 0.08);
+    color: var(--lr-floor-text);
+}
+.pos .lr-salon-agenda {
+    position: absolute;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: hidden;
+}
+/* Tablet en horizontal (1101–1279): paneles laterales más estrechos para que
+   el plano conserve ancho útil; la carta pasa a una columna de productos.
+   Va después de las medidas base del carrito y la agenda para poder ganarles. */
+@media (min-width: 1101px) and (max-width: 1279px) {
+    .pos .lr-salon-menu {
+        width: 292px;
+    }
+    .pos .lr-salon-cart {
+        width: 320px;
+        padding: 14px;
+    }
+    .pos .lr-salon-menu-products {
+        grid-template-columns: 1fr;
+    }
+    .pos .floor-screen:has(.lr-salon-cart) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+        margin-right: 344px;
+    }
+    .pos .floor-screen:has(.lr-salon-menu) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+        margin-left: 316px;
+    }
+}
+.pos .lr-salon-agenda-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.pos .lr-salon-eyebrow {
+    color: var(--lr-floor-accent);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+}
+.pos .lr-salon-agenda-head h2 {
+    margin: 2px 0 0;
+    color: var(--lr-floor-text);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 21px;
+    font-weight: 700;
+}
+.pos .lr-salon-refresh {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--lr-floor-border);
+    border-radius: 10px;
+    background: var(--lr-floor-bg);
+    color: var(--lr-floor-muted);
+    font-size: 21px;
+}
+.pos .lr-salon-agenda-date {
+    display: grid;
+    gap: 5px;
+    color: var(--lr-floor-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+.pos .lr-salon-agenda-date input,
+.pos .lr-salon-agenda-search input {
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--lr-floor-text);
+    font: inherit;
+}
+.pos .lr-salon-agenda-date input {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--lr-floor-border);
+    border-radius: 10px;
+    background: var(--lr-floor-bg);
+    font-size: 13px;
+}
+.pos .lr-salon-agenda-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border: 1px solid var(--lr-floor-border);
+    border-radius: 10px;
+    background: var(--lr-floor-bg);
+    color: var(--lr-floor-muted);
+}
+.pos .lr-salon-agenda-search input {
+    width: 100%;
+    font-size: 12px;
+}
+.pos .lr-salon-agenda-filters {
+    display: flex;
+    gap: 6px;
+}
+.pos .lr-salon-agenda-filters button {
+    padding: 7px 10px;
+    border: 1px solid var(--lr-floor-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--lr-floor-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+.pos .lr-salon-agenda-filters button.lr-active {
+    border-color: var(--lr-floor-accent);
+    background: var(--lr-floor-accent);
+    color: #fff;
+}
+.pos .lr-salon-agenda-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.pos .lr-salon-reservation {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--lr-floor-border);
+}
+.pos .lr-salon-reservation-time {
+    color: var(--lr-floor-accent);
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+.pos .lr-salon-reservation-main {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+.pos .lr-salon-reservation-main strong {
+    overflow: hidden;
+    color: var(--lr-floor-text);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pos .lr-salon-reservation-main span {
+    color: var(--lr-floor-muted);
+    font-size: 11px;
+}
+.pos .lr-salon-checkin {
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--lr-floor-accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+.pos .lr-salon-seated {
+    color: #27845c;
+    font-size: 10px;
+    font-weight: 700;
+}
+.pos .lr-salon-agenda-empty {
+    flex: 1 1 auto;
+    display: grid;
+    place-items: center;
+    color: var(--lr-floor-muted);
+    font-size: 12px;
+    text-align: center;
+}
+.pos .lr-salon-agenda-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 5px;
+    padding-top: 12px;
+    border-top: 1px solid var(--lr-floor-border);
+    color: var(--lr-floor-muted);
+    font-size: 9px;
+}
+.pos .lr-salon-agenda-foot span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.pos .lr-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+.pos .lr-status-free { background: #45b987; }
+.pos .lr-status-busy { background: #df8129; }
+.pos .lr-status-reserved { background: #dfa92d; }
+.pos .lr-salon-cart {
+    z-index: 21;
+}
+/* Los paneles de Salón son claros: branding.css fuerza los títulos del POS a
+   blanco (!important), así que aquí se reafirma el color de superficie. */
+.pos .lr-salon-cart-head h3,
+.pos .lr-salon-menu-head h2,
+.pos .lr-salon-agenda-head h2 {
+    color: var(--lr-floor-text) !important;
+}
+.pos .lr-salon-cart-name,
+.pos .lr-salon-cart-qty,
+.pos .lr-salon-cart-total {
+    color: var(--lr-floor-text);
+}
+.pos .lr-salon-cart-menu {
+    color: var(--lr-floor-muted);
+    border-color: var(--lr-floor-border);
+}
+.pos .lr-salon-cart-menu:hover,
+.pos .lr-salon-cart-menu.lr-active {
+    color: var(--lr-floor-text);
+}
+.pos .lr-salon-cart-pill,
+.pos .lr-salon-cart-meta,
+.pos .lr-salon-cart-price {
+    color: var(--lr-floor-muted);
+}
+.pos .lr-salon-cart-search,
+.pos .lr-salon-cart-product {
+    border-color: var(--lr-floor-border);
+    background: var(--lr-floor-bg);
+    color: var(--lr-floor-text);
+}
+.pos .lr-salon-cart-cat {
+    border-color: var(--lr-floor-border);
+    color: var(--lr-floor-muted);
+}
+.pos .lr-salon-cart-cat.lr-active,
+.pos .lr-salon-cart-send {
+    border-color: var(--lr-floor-accent);
+    background: var(--lr-floor-accent);
+}
+.pos .lr-salon-cart-line,
+.pos .lr-salon-cart-close,
+.pos .lr-salon-cart-step,
+.pos .lr-salon-cart-empty {
+    color: var(--lr-floor-muted);
+}
+.pos .lr-salon-cart-close,
+.pos .lr-salon-cart-step,
+.pos .lr-salon-cart-menu {
+    border-color: var(--lr-floor-border);
+}
+/* Tablet en vertical y horizontal estrecha (≤1100): la carta y el carrito
+   comparten franja inferior y el plano ocupa todo el ancho arriba. */
+@media (max-width: 1100px) {
+    .pos .floor-screen:has(.lr-salon-agenda) > .overflow-hidden.flex-grow-1.flex-shrink-1,
+    .pos .floor-screen:has(.lr-salon-cart) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+        margin-right: 0;
+        margin-bottom: min(41vh, 320px);
+    }
+    .pos .floor-screen:has(.lr-salon-menu) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+        margin-left: 0;
+        margin-bottom: min(41vh, 320px);
+    }
+    .pos .lr-salon-agenda,
+    .pos .lr-salon-cart {
+        top: auto;
+        left: 12px;
+        right: 12px;
+        bottom: 10px;
+        width: auto;
+        height: min(39vh, 304px);
+        padding: 14px;
+    }
+    /* Carta y carrito comparten la franja inferior, uno al lado del otro. */
+    .pos .lr-salon-menu {
+        top: auto;
+        left: 12px;
+        right: auto;
+        bottom: 10px;
+        width: calc(55% - 18px);
+        height: min(39vh, 304px);
+        padding: 14px;
+    }
+    .pos .lr-salon-cart {
+        left: auto;
+        right: 12px;
+        width: calc(45% - 18px);
+    }
+    /* Sin carta, el carrito ocupa toda la franja inferior. */
+    .pos .floor-screen:not(:has(.lr-salon-menu)) .lr-salon-cart {
+        left: 12px;
+        width: auto;
+    }
+    .pos .lr-salon-agenda {
+        gap: 9px;
+    }
+    .pos .lr-salon-agenda-foot {
+        display: none;
+    }
+    /* El plano vuelve a ocupar todo el ancho: más columnas de mesas. */
+    .pos .floor-screen:has(.lr-salon-menu) .floor-kanban {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
+    }
+}
 .pos .lr-topbar-dot {
     width: 6px;
     height: 6px;
@@ -542,7 +1016,13 @@ body.lr-sidebar-expanded .lr-operator-text {
 /* Salón: cuadrícula de tarjetas (kanban de pos_restaurant)            */
 /* ------------------------------------------------------------------ */
 .pos .floor-screen {
-    background: transparent !important;
+    --lr-floor-bg: #f7f5f1;
+    --lr-floor-surface: #ffffff;
+    --lr-floor-border: #e7e2dc;
+    --lr-floor-text: #29251f;
+    --lr-floor-muted: #817a72;
+    --lr-floor-accent: #c97813;
+    background: var(--lr-floor-bg) !important;
 }
 .pos .floor-screen > .position-relative {
     padding: 0 !important;
@@ -575,14 +1055,14 @@ body.lr-sidebar-expanded .lr-operator-text {
     border: 0 !important;
     border-bottom: 2px solid transparent !important;
     border-radius: 0 !important;
-    color: var(--lr-muted) !important;
+    color: var(--lr-floor-muted) !important;
     font-family: "Geist", system-ui, sans-serif !important;
     font-size: 13px !important;
     font-weight: 500 !important;
 }
 .pos .floor-screen .floor-selector .btn.active {
-    color: var(--lr-text) !important;
-    border-bottom-color: var(--lr-accent) !important;
+    color: var(--lr-floor-text) !important;
+    border-bottom-color: var(--lr-floor-accent) !important;
 }
 
 .pos .floor-kanban {
@@ -601,29 +1081,35 @@ body.lr-sidebar-expanded .lr-operator-text {
     flex-direction: column;
     align-items: stretch !important;
     justify-content: flex-start !important;
-    background: rgba(22, 22, 22, 0.85) !important;
-    border: 1px solid var(--lr-line) !important;
-    border-radius: 12px !important;
-    box-shadow: none !important;
-    color: var(--lr-text) !important;
+    background: var(--lr-floor-surface) !important;
+    border: 2px solid var(--lr-floor-border) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 4px 16px rgba(54, 43, 29, 0.045) !important;
+    color: var(--lr-floor-text) !important;
     overflow: hidden;
     transition: background-color 0.1s ease-out, border-color 0.1s ease-out;
 }
 .pos .floor-kanban .o_fp_table:hover {
-    background: var(--lr-elevated) !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
+    background: var(--lr-floor-surface) !important;
+    border-color: #cfc4b7 !important;
 }
 .pos .floor-kanban .o_fp_table.o_fp_table_selected,
 .pos .floor-kanban .o_fp_table.selected {
-    border-color: rgba(229, 154, 36, 0.6) !important;
-    background: rgba(22, 22, 22, 0.85) !important;
+    border-color: var(--lr-floor-accent) !important;
+    background: var(--lr-floor-surface) !important;
 }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-free) { border-color: #5ac49a !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-reserved) { border-color: #e7b547 !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-busy) { border-color: #e58b33 !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-check) { border-color: #4f8ef7 !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-cleaning) { border-color: #9aa0a6 !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-blocked) { border-color: #d64545 !important; }
 .pos .floor-kanban .o_fp_table_number {
     font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
     font-size: 18px !important;
     font-weight: 600 !important;
     line-height: 1.2 !important;
-    color: var(--lr-text) !important;
+    color: var(--lr-floor-text) !important;
     opacity: 1 !important;
 }
 .pos .floor-kanban .order-count,
@@ -652,19 +1138,31 @@ body.lr-sidebar-expanded .lr-operator-text {
     border-radius: 999px;
 }
 .pos .lr-dot-free {
-    background: rgba(142, 142, 147, 0.5);
+    background: #45b987;
+}
+.pos .lr-dot-reserved {
+    background: #dfa92d;
 }
 .pos .lr-dot-busy {
-    background: var(--lr-sand);
+    background: #df8129;
+}
+.pos .lr-dot-check {
+    background: #4f8ef7;
+}
+.pos .lr-dot-cleaning {
+    background: #9aa0a6;
+}
+.pos .lr-dot-blocked {
+    background: #d64545;
 }
 .pos .lr-table-status {
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.2px;
-    color: var(--lr-muted);
+    color: var(--lr-floor-muted);
 }
 .pos .floor-kanban .o_fp_table:has(.lr-dot-busy) .lr-table-status {
-    color: var(--lr-text);
+    color: var(--lr-floor-text);
 }
 .pos .lr-table-bottom {
     position: absolute;
@@ -680,18 +1178,54 @@ body.lr-sidebar-expanded .lr-operator-text {
     font-family: "Geist Mono", ui-monospace, monospace;
     font-size: 16px;
     font-weight: 600;
-    color: var(--lr-sand);
+    color: var(--lr-floor-text);
     font-variant-numeric: tabular-nums;
 }
 .pos .lr-table-total.lr-free {
-    color: var(--lr-muted);
+    color: var(--lr-floor-muted);
     font-weight: 500;
 }
 .pos .lr-table-meta {
     font-size: 12px;
-    color: var(--lr-muted);
+    color: var(--lr-floor-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+.pos .lr-table-actions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    gap: 4px;
+    pointer-events: auto;
+}
+.pos .lr-table-action {
+    flex: 1 1 auto;
+    min-height: 22px;
+    padding: 2px 6px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--lr-floor-muted);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.pos .lr-table-action:hover {
+    border-color: currentColor;
+    color: var(--lr-floor-text);
+}
+.pos .lr-table-action-clear {
+    color: var(--lr-floor-text);
+}
+.pos .lr-table-info:has(.lr-table-actions) .lr-table-bottom {
+    bottom: 26px;
+}
+.pos .lr-table-info:has(.lr-table-checks) .lr-table-actions {
+    position: static;
+    margin-top: 6px;
 }
 .pos .lr-table-info:has(.lr-table-checks) {
     position: static;

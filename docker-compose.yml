@@ -72,6 +72,50 @@ services:
     networks:
       - odoo-net
 
+  # Instancia de desarrollo solo-local (http://127.0.0.1:8070).
+  # Sirve exclusivamente odoo_pos_staging: el dbfilter global (^odoo_pos$)
+  # se anula aquí con --db-filter, sin reiniciar produccion.
+  #   docker compose --profile dev up -d odoo-dev
+  #   docker compose --profile dev logs -f odoo-dev
+  odoo-dev:
+    image: odoo:20.0
+    container_name: uastasi-odoo20-dev
+    profiles: ["dev"]
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    ports:
+      - "127.0.0.1:8070:8069"
+
+    environment:
+      HOST: db
+      PORT: 5432
+      USER: ${POSTGRES_USER}
+      PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_PASSWD: ${ODOO_MASTER_PASSWORD:?Define ODOO_MASTER_PASSWORD en .env}
+
+    entrypoint: ["/odoo-entrypoint.sh"]
+    command:
+      [
+        "odoo",
+        "-d", "odoo_pos_staging",
+        "--db-filter=^odoo_pos_staging$",
+        "--dev=all",
+        "--workers=0",
+        "--max-cron-threads=0",
+      ]
+
+    volumes:
+      - odoo-web-data:/var/lib/odoo
+      - ./config/odoo.conf:/etc/odoo/odoo.conf:ro
+      - ./config/odoo-entrypoint.sh:/odoo-entrypoint.sh:ro
+      - ./extra-addons:/mnt/extra-addons
+
+    networks:
+      - odoo-net
+
   # Proxy inverso con TLS: https://<ip-lan>:8443 -> odoo:8069
   # Certificado autofirmado en config/nginx/certs (SAN: LaRecaidaBar, localhost, IP LAN).
   # Para un dominio real con Let's Encrypt, basta sustituir los certificados.

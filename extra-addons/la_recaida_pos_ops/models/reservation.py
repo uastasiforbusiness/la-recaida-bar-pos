@@ -12,6 +12,21 @@ RESERVATION_STATES = [
     ("no_show", "No show"),
 ]
 
+# Una reserva solo cuenta como "en curso" desde una hora antes de su inicio
+# hasta su hora de fin. Antes de esa ventana la mesa no se pinta reservada ni
+# la reserva se sienta al abrir la cuenta.
+LR_RESERVATION_WINDOW = timedelta(hours=1)
+
+
+def _lr_active_reservation(reservations, now=None):
+    now = now or fields.Datetime.now()
+    horizon = now + LR_RESERVATION_WINDOW
+    return reservations.filtered(
+        lambda item: item.state == "reserved"
+        and item.start_at <= horizon
+        and item.end_at >= now
+    )[:1]
+
 
 class LrTableReservation(models.Model):
     _name = "lr.table.reservation"
@@ -82,6 +97,10 @@ class LrTableReservation(models.Model):
             table = self.env["restaurant.table"].browse(vals.get("table_id"))
             if not table.exists():
                 raise UserError(self.env._("La mesa no existe."))
+            if table.lr_floor_state == "blocked":
+                raise UserError(
+                    self.env._("La mesa está bloqueada; no admite reservas.")
+                )
             open_order = self.env["pos.order"].search(
                 [
                     ("table_id", "=", table.id),
@@ -133,6 +152,7 @@ class RestaurantTable(models.Model):
         RESERVATION_STATES, compute="_compute_lr_reservation", string="Reserva"
     )
     lr_reservation_label = fields.Char(compute="_compute_lr_reservation")
+    lr_reservation_party_size = fields.Integer(compute="_compute_lr_reservation")
 
     @api.depends(
         "lr_reservation_ids.state",
@@ -143,12 +163,9 @@ class RestaurantTable(models.Model):
     def _compute_lr_reservation(self):
         now = fields.Datetime.now()
         for table in self:
-            reservation = table.lr_reservation_ids.filtered(
-                lambda item: item.state == "reserved"
-                and item.start_at <= now + timedelta(hours=12)
-                and item.end_at >= now - timedelta(hours=1)
-            )[:1]
+            reservation = _lr_active_reservation(table.lr_reservation_ids, now)
             table.lr_reservation_state = reservation.state or False
+            table.lr_reservation_party_size = reservation.party_size if reservation else 0
             if reservation:
                 local = fields.Datetime.context_timestamp(
                     table, reservation.start_at
@@ -163,7 +180,11 @@ class RestaurantTable(models.Model):
     @api.model
     def _load_pos_data_fields(self, config):
         fields_list = super()._load_pos_data_fields(config)
-        return fields_list + ["lr_reservation_state", "lr_reservation_label"]
+        return fields_list + [
+            "lr_reservation_state",
+            "lr_reservation_label",
+            "lr_reservation_party_size",
+        ]
 
 
 class PosConfig(models.Model):
@@ -228,6 +249,7 @@ class PosConfig(models.Model):
     @api.model
     def lr_reservations_data(self, config_id):
         config = self._lr_reservation_config(config_id)
+        can_manage = self._lr_reservation_manager()
         reservations = self.env["lr.table.reservation"].search(
             [
                 ("company_id", "=", config.company_id.id),
@@ -247,9 +269,12 @@ class PosConfig(models.Model):
                         "floor": floor.name,
                         "state": table.lr_reservation_state or False,
                         "label": table.lr_reservation_label or "",
-                        "reservation_id": table.lr_reservation_ids.filtered(
-                            lambda item: item.state == "reserved"
-                        )[:1].id
+                        "party_size": table.lr_reservation_party_size or 0,
+                        "floor_state": table.lr_floor_state or False,
+                        "floor_state_note": table.lr_floor_state_note or "",
+                        "reservation_id": _lr_active_reservation(
+                            table.lr_reservation_ids
+                        ).id
                         or False,
                     }
                 )
@@ -267,14 +292,14 @@ class PosConfig(models.Model):
                     "party_size": reservation.party_size,
                     "state": reservation.state,
                     "start": local.strftime("%Y-%m-%d %H:%M"),
-                    "phone": reservation.phone or "",
-                    "note": reservation.note or "",
+                    "phone": (reservation.phone or "") if can_manage else "",
+                    "note": (reservation.note or "") if can_manage else "",
                 }
             )
         return {
             "tables": tables,
             "reservations": rows,
-            "can_manage": self._lr_reservation_manager(),
+            "can_manage": can_manage,
         }
 
     @api.model
@@ -294,6 +319,10 @@ class PosConfig(models.Model):
             or table.floor_id not in config.floor_ids
         ):
             raise UserError(self.env._("La mesa no pertenece a este POS."))
+        if table.lr_floor_state == "blocked":
+            raise UserError(
+                self.env._("La mesa está bloqueada; no admite reservas.")
+            )
         start_at = self._lr_reservation_parse_start(vals.get("start_at"))
         raw_duration = vals.get("duration")
         duration = (
