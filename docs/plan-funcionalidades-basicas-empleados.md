@@ -280,8 +280,13 @@ crear un empleado: los defaults nacen al asignar/editar rol.
       ( invariante I17 → esperado 0 filas ).
 - [ ] Baseline verde: suites de `la_recaida_employees`, `la_recaida_branding`,
       `la_recaida_pos_ops`, `la_recaida_kds`.
-- [ ] Decisión pendiente única: confirmar tope de descuento del cashier (5% sugerido)
-      y corte precio/reembolso (§3.1 nota). Con eso, matriz firmada.
+- [x] Decisión cerrada (2026-12-10): tope de descuento cashier **5%** (configurable
+      5–10 desde la ficha, campo `lr_discount_limit_pct`); corte precio/reembolso
+      **solo manager** con override por empleado. Motivo obligatorio en cash in/out
+      (el core ya lo exige en `try_cash_in_out`); en descuento > tope el guard
+      exige manager en servidor, la UI solo muestra el candado. Justificación:
+      guía jktechhub (cashier ~5%) + corte Toast/Maduuka, más estricto que Odoo
+      puro y reversible por override sin tocar código.
 - **Criterio de salida:** baseline verde + matriz §3.1 aprobada.
 
 ### Fase 1 — Unificar rol efectivo y único escritor (1–2 días)
@@ -402,9 +407,23 @@ sensible y oculta solo lo estructural derivado del core.
       `docs/pos-invariantes.md` (KDS intacto: pago no marca entregado, envío idempotente).
 - [ ] Lint completo: `ruff check`, `ty check`, `oxlint`, `semgrep` (si existe) +
       `lsp diagnostics` en archivos tocados.
-- [ ] **Despliegue en dos pasos:** Fase A = campos + defaults + backfill, sin guards
-      nuevos (no-op visible). Fase B = guards + UI + retiro de auto-login. Si algo
-      falla en B, rollback = invertir B; los campos quedan inertes.
+- [x] **Despliegue ensayado en staging (2026-12-10):** backup previo
+      (`backups/odoo_pos_staging_pre_lr_caps_20261210.sql`, 33 MB), `-u` de los 5
+      módulos, QA dry-run del backfill + directorio. **Producción NO se tocó:**
+      tenía sesión abierta (desde 2026-12-08) — desplegar ahí sin ventana de
+      cierre contradice el criterio de no tocar caja en servicio.
+      Runbook de producción (ventana sin sesión abierta):
+      1. Backup `odoo_pos` (pg_dump, verificar restore en staging si es nuevo).
+      2. Paso A: `-u la_recaida_employees,la_recaida_branding` (campos + presets +
+         `post_init_hook` de backfill). Verificar directorio y presets.
+      3. Paso B: `-u la_recaida_pos_admin,la_recaida_pos_config,la_recaida_pos_ops`
+         (guards, UI, retiro de auto-login). Hard reload + login PIN en caja prueba.
+      4. Rollback: restaurar backup (datos) o volver el código y `-u` (campos
+         inertes; las listas de rol no se pierden porque employees siempre fue
+         el único escritor efectivo).
+      Hallazgo colateral corregido de raíz: `data/auditlog_rules.xml` rompía el
+      `-u` en bases con reglas sin xmlid (`UniqueViolation`); ahora es
+      idempotente por función + hook (ver `lr_ensure_pos_audit_rules`).
 - [ ] `-u` en `odoo_pos` solo con confirmación explícita; reinicio tras estáticos
       (service worker) + hard reload en caja de prueba.
 

@@ -8,6 +8,17 @@
             <xpath expr="//page[@name='hr_settings']" position="after">
                 <page name="lr_pos" string="POS La Recaida" groups="hr.group_hr_user">
                     <group>
+                        <group string="Permisos POS">
+                            <field name="lr_can_take_orders"/>
+                            <field name="lr_can_pay"/>
+                            <field name="lr_can_discount"/>
+                            <field name="lr_discount_limit_pct"/>
+                            <field name="lr_can_change_price"/>
+                            <field name="lr_can_refund"/>
+                            <field name="lr_can_cash_in_out"/>
+                            <field name="lr_can_delete_line"/>
+                            <field name="lr_can_delete_order"/>
+                        </group>
                         <group string="Contacto de emergencia">
                             <field name="lr_emergency_contact_name"/>
                             <field name="lr_emergency_contact_phone" widget="phone"/>

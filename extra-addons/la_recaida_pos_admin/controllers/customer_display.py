@@ -113,7 +113,7 @@ class LrCustomerDisplay(http.Controller):
             body, headers=[("Content-Type", "text/html; charset=utf-8")]
         )
 
-    @http.route("/lr/customer-display/data", auth="public", type="jsonrpc")
+    @http.route("/lr/customer-display/data", auth="public", type="jsonrpc", csrf=False)
     def data(self, config_id=None, token=None, table_id=None, **kw):
         config = self._lr_get_config(config_id, token)
         if not config:

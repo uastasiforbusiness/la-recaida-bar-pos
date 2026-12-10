@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+ ODOO_MASTER_PASSW#!/usr/bin/env bash
 # Genera .env (con secretos aleatorios) y config/odoo.conf a partir de .env.
 # Idempotente: si .env ya existe, no lo sobrescribe; solo regenera odoo.conf.
 set -euo pipefail

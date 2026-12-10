@@ -11,17 +11,20 @@ class PosOrder(models.Model):
     LR_PAY_ROLES = ("cashier", "manager", "restrictive")
 
     def _lr_sync_pay_role(self):
-        """Rol POS del empleado que sincroniza, si pos_hr está activo."""
-        if not self.env.context.get("current_cashier_id"):
+        """Rol POS del empleado que sincroniza, si pos_hr está activo.
+
+        Sin contexto valido se deniega (fail-closed): nunca manager por
+        defecto. El empleado que sincroniza es el actor; la autoria de la
+        orden la gobierna employees._lr_check_order_actor.
+        """
+        if not self.config_id.module_pos_hr:
             return "manager"
-        employee = (
-            self.env["hr.employee"]
-            .sudo()
-            .browse(self.env.context["current_cashier_id"])
-            .exists()
-        )
+        cashier_id = self.env.context.get("current_cashier_id")
+        if not cashier_id:
+            return "none"
+        employee = self.env["hr.employee"].sudo().browse(cashier_id).exists()
         if not employee:
-            return "manager"
+            return "none"
         config = self.config_id.sudo()
         role_fields = {
             "cashier": config.cashier_employee_ids,

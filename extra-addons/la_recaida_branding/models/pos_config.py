@@ -14,10 +14,7 @@ class PosConfig(models.Model):
     # Permissions / helpers
     # ------------------------------------------------------------------
     def _lr_catalog_is_manager(self):
-        user = self.env.user
-        return user.has_group("base.group_system") or user.has_group(
-            "point_of_sale.group_pos_manager"
-        )
+        return self.env.user.lr_is_pos_manager()
 
     def _lr_catalog_require_manager(self):
         if not self._lr_catalog_is_manager():

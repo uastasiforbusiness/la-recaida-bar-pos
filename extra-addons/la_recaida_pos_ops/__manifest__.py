@@ -14,12 +14,15 @@
     "data": [
         "security/la_recaida_pos_ops_security.xml",
         "security/ir.access.csv",
+        "views/report_views.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [
             "la_recaida_pos_ops/static/src/js/floor_reservation.js",
             "la_recaida_pos_ops/static/src/js/guest_count.js",
-            "la_recaida_pos_ops/static/src/js/auto_login.js",
+            "la_recaida_pos_ops/static/src/js/order_type.js",
+            "la_recaida_pos_ops/static/src/xml/table_status.xml",
+            "la_recaida_pos_ops/static/src/css/table_status.css",
                 "la_recaida_pos_ops/static/src/xml/split_screen.xml",
                 "la_recaida_pos_ops/static/src/js/split_screen.js",
                 "la_recaida_pos_ops/static/src/css/split_screen.css",

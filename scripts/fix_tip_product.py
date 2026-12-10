@@ -59,9 +59,31 @@ template_id = pick_template(
     ]
 )
 if not template_id:
-    raise SystemExit("No hay plantilla Tips activa que corregir")
-
-template = env["product.template"].browse(template_id)
+    # Sin plantilla no hay propina posible: se crea una idempotente con el
+    # default_code que busca la_recaida_pos_standard.
+    print("No hay plantilla Tips activa; se creará 'Propina' (default_code TIPS).")
+    if not (CONFIRMED and not DRY_RUN):
+        print("DRY_RUN: no se creó la plantilla.")
+        raise SystemExit(0)
+    template = env["product.template"].create(
+        {
+            "name": "Propina",
+            "default_code": "TIPS",
+            "type": "service",
+            "available_in_pos": True,
+            "sale_ok": True,
+            "purchase_ok": False,
+            "taxes_id": [(6, 0, [])],
+            "company_id": company.id,
+        }
+    )
+    template_id = template.id
+    print(
+        f"Plantilla Tips creada: id={template.id} "
+        f"variante={template.product_variant_id.id}"
+    )
+else:
+    template = env["product.template"].browse(template_id)
 variant = template.product_variant_id
 print(
     f"Plantilla Tips activa: id={template.id} "

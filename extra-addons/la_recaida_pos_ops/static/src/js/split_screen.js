@@ -6,6 +6,7 @@
  */
 import { Component, onMounted, proxy, t, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { errorMessage } from "@la_recaida_branding/js/utils";
 
@@ -78,6 +79,24 @@ export class LrSplitScreen extends Component {
         if (!this.canApply()) {
             return;
         }
+        // Dos cuentas en la misma mesa se avisan antes de crear la segunda
+        // (fase 4): el mesero puede estar abriendo una pestaña duplicada.
+        if ((this.state.data?.checks || []).length) {
+            this.pos.dialog.add(ConfirmationDialog, {
+                title: "La mesa ya tiene una cuenta abierta",
+                body:
+                    "Vas a crear una segunda cuenta para la misma mesa. " +
+                    "Si solo querías agregar productos, vuelve y usa la cuenta existente.",
+                confirmLabel: "Crear otra cuenta",
+                cancelLabel: "Cancelar",
+                confirm: () => this._applySplit(),
+            });
+            return;
+        }
+        return this._applySplit();
+    }
+
+    async _applySplit() {
         this.state.saving = true;
         try {
             await this.orm.call("pos.config", "lr_split_apply", [

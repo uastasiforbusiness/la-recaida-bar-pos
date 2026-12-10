@@ -43,3 +43,6 @@ node_modules/
 
 # Fuente de referencia de Odoo (scripts/fetch-odoo-src.sh)
 reference/
+
+# Backups de pg_dump (nunca commitear dumps de base de datos)
+backups/

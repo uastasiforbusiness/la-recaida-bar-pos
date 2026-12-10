@@ -20,12 +20,13 @@ Prohibido: reiniciar contenedores, `psql` para mutar, tocar terceros, editar el 
 | D2 | ¿Presets por tipo de orden? (mostrador, para llevar con nombre, domicilio con tel./dirección) | U4, M9 | Es configuración (`use_presets`, `identification`). Recomendado: activar 3 presets. |
 | D3 | ¿Modificadores/cursos reales? (atributos obligatorios/opcionales, hold-fire por curso) | M6 | Hoy 0 atributos/cursos/combos en BD. El popup nativo ya funciona si hay dato. |
 | D4 | Contabilización de la propina (cuenta destino) y capacitación de uso | M1 | El producto Tips ya es sin impuesto y está activo; faltan 0 usos reales. |
-| D5 | Política de stock: mínimos por producto y `lr_auto_86` on/off | A6, U6 | Los productos ya son almacenables; nadie fijó mínimos. |
+| D5 | Política de disponibilidad: 86 manual, umbral automático, restablecimiento y responsables | A6, U6, 4.10 | Los productos son almacenables; nadie fijó mínimos. Separar agotado manual, agotado por stock y archivado. El automático no debe revertir una decisión manual. |
 | D6 | ¿Impresora térmica física por estación o solo KDS en pantalla? ¿IP/puerto reales? | A5, M4, U11 | Hoy 0 impresoras en BD: el papel no existe. |
 | D7 | ¿Split se enciende en prod tras endurecerlo, o se queda apagado? | M2, M3, U5 | Recomendado: endurecer primero (Fase 2), encender después. |
 | D8 | ¿KDS propio se queda o se migra a `pos.prep.*`/`pos.printer` nativos? | M4 | Decisión de arquitectura; mínimo documentarla en el manifest. |
+| D9 | ¿Se requieren precios por horario/canal (por ejemplo, happy hour) desde el primer corte? | 5.4.3 | Si sí, verificar el comportamiento real de listas de precio en POS 2 antes de comprometer activación automática por horario; mantener precio base como fuente única. |
 
-**Aceptación:** decisiones escritas en este doc (sección «Decisiones») antes de la Fase 3.
+**Aceptación:** D1–D8 quedan escritos antes de la Fase 3; D9 se decide antes de ejecutar 5.4.3.
 
 ---
 
@@ -183,6 +184,7 @@ Prohibido: reiniciar contenedores, `psql` para mutar, tocar terceros, editar el 
 | 4.7 | Reportes/Z: filtrar pagos por `payment_status` confirmado (definición I3) | `pos_admin/models/pos_config.py:680-686,803-809` | Pagos `waiting/cancelled` no suman |
 | 4.8 | Precedencia de rol única y consistente entre módulos | `branding/.../pos_order.py:26-34` vs `employees/.../hr_employee.py:148-155` | Un solo orden de resolución documentado y testeado |
 | 4.9 | Helper único de enteros estrictos (`type is int` o `str.isdigit`) en los 3 módulos | varios `_lr_*_int` | `True`/`1.9` ya no apuntan al registro 1 |
+| 4.10 | Unificar la fuente de verdad de disponibilidad en Carta, Inventario y recálculo automático | `branding/static/src/js/catalog_screen.js`, `branding/models/pos_config.py`, `pos_admin/models/pos_config.py` | 86 manual persiste hasta que un encargado lo reactive; 86 automático sigue stock/umbral sin pisar la marca manual; archivar no equivale a agotar; registrar motivo y actor |
 
 ## FASE 5 — UI táctil y honestidad de estados
 
@@ -195,6 +197,10 @@ Prohibido: reiniciar contenedores, `psql` para mutar, tocar terceros, editar el 
   «Disponible». Toggle 86 de fila con confirmación.
 - Carta: renombrar filtros a lo que hacen («En carta» / «Agotados» / «Archivados») y que «Todos»
   incluya archivados marcados, o decirlo en el filtro. Stepper de precio con centavos.
+- Carta: editor masivo de precio para encargados, con selección filtrada, ajuste fijo/por importe/porcentaje,
+  vista previa de valores anterior y nuevo, cantidad de productos afectados y confirmación antes de aplicar.
+  El cambio debe actualizar la sesión POS y registrar actor, fecha y valores anterior/nuevo en la auditoría
+  existente; crear un historial propio solo si el `auditlog` no cubre esos datos.
 - Personal: ocultar «Archivados» a quien no tiene el permiso (can_edit) en vez de dejar que truene;
   PIN nuevo con confirmación; Archivar fuera del footer principal o con patrón de peligro claro.
 - Split: vista previa «se mueve $X · queda $Y en principal · suma $Z» antes de aplicar (U5).
@@ -219,9 +225,52 @@ Contraste de `--lr-muted` verificado a 12px sobre `--lr-bg` en luz de bar; targe
 botones de tabla/admin; los 41 textos ≤12px de `pos_shell.css` revisados (metadatos sí pueden ser
 chicos, acciones no).
 
+### 5.4 Hoja de ruta de Carta y precios (actualizada con investigación de industria)
+
+Orden y alcance:
+
+1. **Disponibilidad primero [P0, 4.10].** Mantener separados el estado archivado, la disponibilidad
+   temporal («86 manual») y el agotado derivado de stock/umbral. El 86 manual requiere permiso de
+   encargado, motivo y regla clara de restablecimiento; una rutina automática no puede reactivarlo
+   por accidente. La edición rápida debe estar disponible desde Carta o Inventario.
+2. **Precios en bloque [P1, 5.1].** Permitir seleccionar por búsqueda/filtros y aplicar precio fijo,
+   incremento/decremento en pesos o porcentaje. Mostrar vista previa por producto y totales afectados;
+   validar números finitos, no negativos y redondeo a centavos en servidor. Guardar en una sola acción
+   y dejar historial consultable de quién cambió qué y cuándo, reutilizando `auditlog` si cubre los
+   valores anterior/nuevo. El precio visible y capturado sigue
+   siendo IVA incluido (I1); no cambiar el total de carta al calcular el impuesto.
+3. **Precios especiales [condicional, D9].** Reutilizar las listas de precios nativas de Odoo (`pos_use_pricelist`,
+   `pos_pricelist_id`) para promociones por producto/categoría y vigencia. Antes de usar happy hour,
+   validar en POS 2 si la activación por día/hora queda cubierta por Odoo 20; si no, mantener selección
+   explícita y no prometer programación automática. No duplicar productos para simular listas distintas.
+4. **Canales e integración [futuro, solo si se habilita QR/delivery].** Conservar referencias estables
+   del producto y mapear cada artículo/modificador a los IDs externos. Sincronizar el 86 temporal con
+   confirmación de resultado y probar una canasta con modificadores antes de publicar. Mantener un solo
+   catálogo de origen; precios distintos por canal solo cuando exista una necesidad comercial definida.
+5. **Rentabilidad [futuro].** Incorporar popularidad y margen de contribución cuando haya costo confiable
+   por receta/porción e ingredientes. `standard_price` de un producto terminado no se debe presentar
+   como costo real de receta. Priorizar un reporte de decisión antes de sugerir cambios automáticos de precio.
+
+Criterios de aceptación del alcance P0/P1:
+
+- Marcar manualmente una bebida como agotada y ejecutar el recálculo automático no la reactiva.
+- Al reponer o reactivar con permiso, la disponibilidad cambia en Carta y en el POS sin recargar la pantalla.
+- Un cambio masivo presenta todos los productos/valores afectados antes de confirmar, respeta IVA incluido
+  y deja en `auditlog` (o en historial propio solo si hace falta) anterior/nuevo/usuario/fecha.
+- La lista nativa y los precios finales se verifican en la configuración POS 2 antes de activar promociones.
+
+Referencias de investigación:
+
+- RTN, [Restaurant Menu Synchronization Specification](https://restauranttechnologynetwork.com/rtn-restaurant-menu-synchronization-specification).
+- Toast, [Price Editor](https://support.toasttab.com/en/article/Price-Editor) y [Publishing Changes](https://support.toasttab.com/en/article/Global-Publishing-Experience-in-Toast-Back-End).
+- Square, [bulk item editing](https://js.squareup.com/help/us/en/article/8228-bulk-edit-items-in-square-dashboard) y [item availability](https://squareup.com/help/us/en/article/8495-beta-item-availability).
+- Odoo 20, [pricelists](https://www.odoo.com/documentation/20.0/applications/sales/sales/products_prices/prices/pricing.html).
+- DoorDash, [item and modifier 86 status](https://developer.doordash.com/en-US/docs/marketplace/how_to/item_status/); Olo, [POS menu mapping and basket testing](https://olosupport.zendesk.com/hc/en-us/articles/360026137851-Menu-Mapping-Menu-Training-pt-2).
+- Operadores Toast, [discusión sobre 86 por ingrediente y acciones agrupadas](https://www.reddit.com/r/ToastPOS/comments/1kz970n/strategies_for_updating86ing_menu_items_during/) (evidencia anecdótica).
+
 ---
 
-## FASE 6 — Encender la operación (configuración + datos, tras D1–D8)
+## FASE 6 — Encender la operación (configuración + datos, tras D1–D9)
 
 En este orden, cada paso con su propio QA manual en staging y luego en prod (sin reinicio; el
 bundle POS se regenera solo al actualizar el módulo):
@@ -235,8 +284,9 @@ bundle POS se regenera solo al actualizar el módulo):
 4. **Propina** (D4): flujo nativo en PaymentScreen con Tips sin impuesto (ya activo en BD);
    verificar en ticket y en corte que la propina no infla ventas gravadas (I5); primer uso real
    acompañado (hoy 0 órdenes con propina).
-5. **86 real** (D5): fijar `lr_min_stock` por producto en Inventario, encender `lr_auto_86`,
-   verificar bajada de stock al vender y marca 86 inmediata (1.4) y reversión al reponer.
+5. **86 real** (D5): después de resolver 4.10, fijar `lr_min_stock` por producto en Inventario,
+   encender `lr_auto_86`, verificar bajada de stock al vender y marca 86 inmediata (1.4), y comprobar
+   que la marca manual sobreviva al recálculo y solo se revierta con la regla acordada.
 6. **Split** (D7): encender `lr_split_enabled` solo con Fase 3 verde; tour completo:
    dividir $260 en 3 (86.67+86.67+86.66 si se habilita partes iguales; hoy es por línea/cantidad),
    pagar una parte, mesa sigue ocupada, pagar todo, mesa libre (I4/I7).
@@ -272,12 +322,12 @@ bundle POS se regenera solo al actualizar el módulo):
 
 | Fase | Contenido | Tamaño | Riesgo si se salta |
 |---|---|---|---|
-| 0 | Decisiones D1–D8 | S (solo tiempo del dueño) | Se programa contra supuestos |
+| 0 | Decisiones D1–D9 | S (solo tiempo del dueño) | Se programa contra supuestos |
 | 1 | Seguridad/dinero (1.1–1.7) | M | Atribución falsa, cobro sin permiso, pagadas mutables |
 | 2 | Delta + cola de impresión + tablero | L | Papel y pantalla divergen; comandas perdidas |
 | 3 | Split/reservas/cancel en lote | M | Centavos y duplicados al encender split |
-| 4 | Candados de config secundarios | S–M | Errores silenciosos de operación |
-| 5 | UI táctil y honestidad de estados | M | Lentitud y errores de dedo en hora pico |
+| 4 | Candados de config secundarios + consistencia del 86 (4.10) | M | Errores silenciosos de operación y ventas de productos agotados |
+| 5 | UI táctil, estado honesto y precios en bloque (5.4) | M–L | Lentitud y cambios de precio erróneos en hora pico |
 | 6 | Encendido (datos/config) | S (config) + QA | Features existen pero no operan (estado actual) |
 | 7 | Deuda + red de seguridad | M–L según D8 | Regresión silenciosa en la próxima entrega |
 
@@ -291,3 +341,4 @@ bundle POS se regenera solo al actualizar el módulo):
 - D6 Impresoras físicas: _
 - D7 Split en prod: _
 - D8 Nativo vs propio (prep/printer): _
+- D9 Precios por horario/canal en el primer corte: _

@@ -52,11 +52,7 @@ class LrTableReservation(models.Model):
     )
 
     def _lr_is_manager(self):
-        user = self.env.user
-        return (
-            user.has_group("base.group_system")
-            or user.has_group("point_of_sale.group_pos_manager")
-        )
+        return self.env.user.lr_is_pos_manager()
 
     def _lr_require_manager(self):
         if not self._lr_is_manager():
@@ -202,11 +198,7 @@ class PosConfig(models.Model):
 
     @api.model
     def _lr_reservation_manager(self):
-        user = self.env.user
-        return (
-            user.has_group("base.group_system")
-            or user.has_group("point_of_sale.group_pos_manager")
-        )
+        return self.env.user.lr_is_pos_manager()
 
     @api.model
     def _lr_reservation_int(self, value, description):

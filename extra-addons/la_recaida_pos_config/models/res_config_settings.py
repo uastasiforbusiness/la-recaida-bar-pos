@@ -44,7 +44,8 @@ LR_MANAGER_GROUPS = (
 
 
 def lr_is_manager(user):
-    return any(user.has_group(group) for group in LR_MANAGER_GROUPS)
+    # Autoridad unica en branding; LR_MANAGER_GROUPS deja de decidir.
+    return user.lr_is_pos_manager()
 
 
 class ResConfigSettings(models.TransientModel):

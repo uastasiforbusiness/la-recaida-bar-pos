@@ -52,12 +52,8 @@ class PosConfig(models.Model):
     # Permissions
     # ------------------------------------------------------------------
     def _lr_admin_is_manager(self):
-        user = self.env.user
-        return (
-            user.has_group("base.group_system")
-            or user.has_group(ADMIN_MANAGER_GROUP)
-            or user.has_group(POS_MANAGER_GROUP)
-        )
+        # Autoridad unica en branding; ADMIN_MANAGER_GROUP deja de decidir.
+        return self.env.user.lr_is_pos_manager()
 
     def _lr_admin_is_viewer(self):
         user = self.env.user
@@ -1030,10 +1026,6 @@ class PosConfig(models.Model):
         for field_name, model_name in (
             ("payment_method_ids", "pos.payment.method"),
             ("floor_ids", "restaurant.floor"),
-            ("manager_employee_ids", "hr.employee"),
-            ("cashier_employee_ids", "hr.employee"),
-            ("supervised_employee_ids", "hr.employee"),
-            ("restrictive_employee_ids", "hr.employee"),
         ):
             if field_name not in vals:
                 continue
@@ -1043,13 +1035,34 @@ class PosConfig(models.Model):
                 raise UserError(self.env._("Una opción seleccionada no existe."))
             clean[field_name] = Command.set(ids)
 
+        # Las listas de rol las escribe solo employees (autoridad unica,
+        # preserva capacidades). Aqui se delega en vez de escribir pos.config.
+        role_map = {
+            "manager_employee_ids": "manager",
+            "cashier_employee_ids": "cashier",
+            "supervised_employee_ids": "supervised",
+            "restrictive_employee_ids": "restrictive",
+        }
+        employee_model = self.env["hr.employee"]
+        for field_name, role in role_map.items():
+            if field_name not in vals:
+                continue
+            new_ids = set(self._lr_config_ids(vals.get(field_name)))
+            old_ids = set(config[field_name].ids)
+            for employee_id in new_ids - old_ids:
+                employee = employee_model.browse(employee_id).exists()
+                if employee:
+                    employee_model.lr_pos_employee_save(
+                        config.id, employee.id, {"name": employee.name, "role": role}
+                    )
+            for employee_id in old_ids - new_ids:
+                employee = employee_model.browse(employee_id).exists()
+                if employee:
+                    employee_model._lr_remove_pos_roles(config, employee)
+
         m2m_fields = {
             "payment_method_ids",
             "floor_ids",
-            "manager_employee_ids",
-            "cashier_employee_ids",
-            "supervised_employee_ids",
-            "restrictive_employee_ids",
         }
         write_vals: dict[str, Any] = {}
         for field_name, value in clean.items():

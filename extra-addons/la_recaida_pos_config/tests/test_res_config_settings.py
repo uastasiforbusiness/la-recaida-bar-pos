@@ -21,7 +21,7 @@ class TestResConfigSettings(TransactionCase):
         cls.manager = new_test_user(
             cls.env,
             login="qa_lr_config_manager",
-            groups="base.group_user,la_recaida_pos_config.group_lr_config_manager",
+            groups="base.group_user,point_of_sale.group_pos_manager",
             **common,
         )
         cls.viewer = new_test_user(

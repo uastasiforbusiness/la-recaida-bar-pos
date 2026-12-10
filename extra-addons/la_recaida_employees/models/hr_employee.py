@@ -33,9 +33,23 @@ class HrEmployee(models.Model):
         string="Telefono de emergencia", groups="hr.group_hr_user"
     )
 
+    # Capacidades por empleado (plan Fase 2). Defaults por rol en
+    # _lr_apply_pos_role; override manual solo encargado. None = sin preset
+    # aplicado todavia (empleado nuevo o sin rol): los guards lo tratan
+    # como denegado salvo take_orders, que se deriva del rol.
+    lr_can_pay = fields.Boolean(groups="hr.group_hr_user")
+    lr_can_discount = fields.Boolean(groups="hr.group_hr_user")
+    lr_discount_limit_pct = fields.Float(groups="hr.group_hr_user")
+    lr_can_change_price = fields.Boolean(groups="hr.group_hr_user")
+    lr_can_refund = fields.Boolean(groups="hr.group_hr_user")
+    lr_can_cash_in_out = fields.Boolean(groups="hr.group_hr_user")
+    lr_can_delete_line = fields.Boolean(groups="hr.group_hr_user")
+    lr_can_delete_order = fields.Boolean(groups="hr.group_hr_user")
+    lr_can_take_orders = fields.Boolean(groups="hr.group_hr_user")
+
     def _lr_is_manager(self):
-        user = self.env.user
-        return user.has_group(EMPLOYEE_MANAGER_GROUP) or user.has_group("base.group_system")
+        # Autoridad unica en la_recaida_branding (res.users.lr_is_pos_manager).
+        return self.env.user.lr_is_pos_manager()
 
     def _lr_check_manager(self):
         if not self._lr_is_manager():
@@ -311,6 +325,157 @@ class HrEmployee(models.Model):
             else:
                 values[field_name] = [Command.set((current - employee).ids)]
         sudo_config.write(values)
+        if role in ROLE_FIELDS:
+            self._lr_apply_role_preset(employee, role)
+
+    @api.model
+    def _lr_role_preset(self, role):
+        """Defaults de capacidades por rol (matriz §3.1). 0 = sin tope."""
+        presets = {
+            "supervised": {
+                "lr_can_take_orders": True,
+                "lr_can_pay": False,
+                "lr_can_discount": False,
+                "lr_discount_limit_pct": 0.0,
+                "lr_can_change_price": False,
+                "lr_can_refund": False,
+                "lr_can_cash_in_out": False,
+                "lr_can_delete_line": False,
+                "lr_can_delete_order": False,
+            },
+            "restrictive": {
+                "lr_can_take_orders": True,
+                "lr_can_pay": True,
+                "lr_can_discount": False,
+                "lr_discount_limit_pct": 0.0,
+                "lr_can_change_price": False,
+                "lr_can_refund": False,
+                "lr_can_cash_in_out": False,
+                "lr_can_delete_line": False,
+                "lr_can_delete_order": False,
+            },
+            "cashier": {
+                "lr_can_take_orders": True,
+                "lr_can_pay": True,
+                "lr_can_discount": True,
+                "lr_discount_limit_pct": 5.0,
+                "lr_can_change_price": False,
+                "lr_can_refund": False,
+                "lr_can_cash_in_out": True,
+                "lr_can_delete_line": False,
+                "lr_can_delete_order": False,
+            },
+            "manager": {
+                "lr_can_take_orders": True,
+                "lr_can_pay": True,
+                "lr_can_discount": True,
+                "lr_discount_limit_pct": 0.0,
+                "lr_can_change_price": True,
+                "lr_can_refund": True,
+                "lr_can_cash_in_out": True,
+                "lr_can_delete_line": True,
+                "lr_can_delete_order": True,
+            },
+        }
+        return presets.get(role, {})
+
+    @api.model
+    def _lr_apply_role_preset(self, employee, role):
+        preset = self._lr_role_preset(role)
+        if preset:
+            employee.sudo().write(preset)
+
+    @api.model
+    def _lr_backfill_role_presets(self, dry_run=False):
+        """Aplica el preset del rol a empleados ya asignados en algun POS.
+
+        Idempotente y por ORM. Solo toca empleados con rol efectivo distinto
+        de "none" en al menos un config con module_pos_hr. Devuelve el
+        detalle por empleado para dry-run/auditoria. Precedencia de rol:
+        la misma que _lr_role_map (manager por grupo > supervised >
+        cashier > restrictive > manager por lista).
+        """
+        configs = self.env["pos.config"].search([("module_pos_hr", "=", True)])
+        detail = []
+        for config in configs:
+            employees = config.supervised_employee_ids | config.cashier_employee_ids | config.restrictive_employee_ids | config.manager_employee_ids
+            role_map = self._lr_role_map(config, employees)
+            for employee in employees:
+                role = role_map.get(employee.id, "none")
+                if role == "none":
+                    continue
+                preset = self._lr_role_preset(role)
+                current = {k: employee[k] for k in preset}
+                changed = {k: v for k, v in preset.items() if current.get(k) != v}
+                detail.append(
+                    {
+                        "config_id": config.id,
+                        "employee_id": employee.id,
+                        "role": role,
+                        "changed": sorted(changed),
+                    }
+                )
+                if changed and not dry_run:
+                    employee.sudo().write(changed)
+        return detail
+
+    @api.model
+    def _load_pos_data_fields(self, config):
+        fields_list = super()._load_pos_data_fields(config)
+        return fields_list + [
+            "lr_can_pay",
+            "lr_can_discount",
+            "lr_discount_limit_pct",
+            "lr_can_change_price",
+            "lr_can_refund",
+            "lr_can_cash_in_out",
+            "lr_can_delete_line",
+            "lr_can_delete_order",
+            "lr_can_take_orders",
+        ]
+
+    @api.model
+    def _lr_actor_employee(self):
+        """Empleado actor de la peticion: current_cashier_id del contexto."""
+        cashier_id = self.env.context.get("current_cashier_id")
+        if not cashier_id:
+            return self.env["hr.employee"]
+        return self.env["hr.employee"].sudo().browse(cashier_id).exists()
+
+    @api.model
+    def _lr_effective_role(self, config, employee):
+        if not employee:
+            return "none"
+        return self._lr_role_map(config, employee).get(employee.id, "none")
+
+    def _lr_has_capability(self, capability):
+        self.ensure_one()
+        if not self:
+            return False
+        value = self[capability]
+        if value:
+            return True
+        if capability == "lr_can_take_orders":
+            config = self.env["pos.config"].search(
+                [("module_pos_hr", "=", True)], limit=1
+            )
+            return bool(config and self._lr_effective_role(config, self) != "none")
+        return False
+
+    @api.model
+    def _lr_sensitive_check(self, capability, employee=None):
+        """Guard fail-closed: sin actor valido o sin capacidad, deniega."""
+        actor = employee or self._lr_actor_employee()
+        if not actor:
+            raise AccessError(
+                self.env._(
+                    "Sin empleado valido en la sesion. Inicia sesion con tu PIN."
+                )
+            )
+        if not actor._lr_has_capability(capability):
+            raise AccessError(
+                self.env._("No tienes este permiso. Pide apoyo a un encargado.")
+            )
 
     @api.model
     def _lr_remove_pos_roles(self, config, employee):
@@ -345,6 +510,21 @@ class HrEmployee(models.Model):
             for row in employees.read(["image_128"])
         }
         roles = self._lr_role_map(config, employees)
+        cap_fields = [
+            "lr_can_pay",
+            "lr_can_discount",
+            "lr_discount_limit_pct",
+            "lr_can_change_price",
+            "lr_can_refund",
+            "lr_can_cash_in_out",
+            "lr_can_delete_line",
+            "lr_can_delete_order",
+            "lr_can_take_orders",
+        ]
+        cap_rows = {} if not employees else {
+            row["id"]: {f: row[f] for f in cap_fields}
+            for row in employees.sudo().read(cap_fields, load=False)
+        }
         attendance = self._lr_attendance_data(employees)
         sales = self._lr_sales_data(config, employees)
         manager = self._lr_is_manager()
@@ -373,6 +553,16 @@ class HrEmployee(models.Model):
                     "image": self._lr_image_payload(images.get(employee.id)),
                     "role": roles.get(employee.id, "none"),
                     "role_locked": is_pos_manager,
+                    # Capacidades visibles al propio empleado y al encargado;
+                    # al resto solo el preset del rol (sin crear fuga).
+                    "capabilities": (
+                        cap_rows.get(employee.id, {})
+                        if manager
+                        or self.env.user.employee_id
+                        and self.env.user.employee_id.id == employee.id
+                        else self._lr_role_preset(roles.get(employee.id, "none"))
+                    ),
+                    "role_preset": self._lr_role_preset(roles.get(employee.id, "none")),
                     "active": employee.active,
                     "attendance_state": attendance_values["state"],
                     "check_in": attendance_values["check_in"]
@@ -424,7 +614,41 @@ class HrEmployee(models.Model):
             employee = self.sudo().create(clean)
         if role not in (None, ""):
             self._lr_apply_pos_role(config, employee, role)
+            caps = vals.get("capabilities")
+            if isinstance(caps, dict):
+                self._lr_apply_capability_overrides(employee, caps)
         return self.lr_pos_employee_directory(config.id, archived=bool(archived))
+
+    @api.model
+    def _lr_apply_capability_overrides(self, employee, caps):
+        """Override manual de capacidades (solo encargado, ya validado)."""
+        allowed = {
+            "lr_can_pay",
+            "lr_can_discount",
+            "lr_discount_limit_pct",
+            "lr_can_change_price",
+            "lr_can_refund",
+            "lr_can_cash_in_out",
+            "lr_can_delete_line",
+            "lr_can_delete_order",
+            "lr_can_take_orders",
+        }
+        updates = {}
+        for key, value in caps.items():
+            if key not in allowed:
+                continue
+            if key == "lr_discount_limit_pct":
+                try:
+                    pct = float(value or 0.0)
+                except (TypeError, ValueError):
+                    pct = 0.0
+                if pct < 0:
+                    pct = 0.0
+                updates[key] = pct
+            else:
+                updates[key] = bool(value)
+        if updates:
+            employee.sudo().write(updates)
 
     @api.model
     def lr_pos_employee_attendance(self, config_id, employee_id, action, archived=False):

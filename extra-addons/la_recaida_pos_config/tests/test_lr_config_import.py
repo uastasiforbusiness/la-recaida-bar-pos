@@ -20,7 +20,7 @@ class TestLrConfigImport(TransactionCase):
         cls.manager = new_test_user(
             cls.env,
             login="qa_lr_import_manager",
-            groups="base.group_user,la_recaida_pos_config.group_lr_config_manager",
+            groups="base.group_user,point_of_sale.group_pos_manager",
             company_id=company.id,
             company_ids=[(6, 0, [company.id])],
         )

@@ -1,3 +1,4 @@
+import unittest
 from datetime import datetime, timedelta
 
 from odoo import fields
@@ -14,7 +15,7 @@ class TestReservation(TransactionCase):
             [("floor_ids", "!=", False)], limit=1
         )
         if not cls.config:
-            cls.skipTest("No POS config with floors")
+            raise unittest.SkipTest("No POS config with floors")
             return
         tables = cls.config.floor_ids.table_ids
         cls.table = next(
@@ -28,7 +29,7 @@ class TestReservation(TransactionCase):
             cls.env["restaurant.table"],
         )
         if not cls.table:
-            cls.skipTest("No table")
+            raise unittest.SkipTest("No table")
             return
         cls.cashier = new_test_user(
             cls.env,

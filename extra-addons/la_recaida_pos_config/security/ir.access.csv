@@ -1,7 +1,9 @@
 id,name,model_id,group_id/id,operation,domain
 access_lr_res_config_viewer,res.config.settings La Recaida lectura,res.config.settings,la_recaida_pos_config.group_lr_config_viewer,cr,
 access_lr_res_config_manager,res.config.settings La Recaida edicion,res.config.settings,la_recaida_pos_config.group_lr_config_manager,u,
+access_lr_res_config_manager_pos_manager,res.config.settings La Recaida edicion encargados POS,res.config.settings,point_of_sale.group_pos_manager,cr,
 access_lr_ir_asset_viewer,ir.asset lectura para el panel POS,ir.asset,la_recaida_pos_config.group_lr_config_viewer,r,
+access_lr_ir_asset_pos_manager,ir.asset lectura encargados POS,ir.asset,point_of_sale.group_pos_manager,r,
 access_lr_config_export,lr.config.export La Recaida,lr.config.export,la_recaida_pos_config.group_lr_config_manager,crud,
 access_lr_config_import,lr.config.import La Recaida,lr.config.import,la_recaida_pos_config.group_lr_config_manager,crud,
 access_lr_config_export_system,lr.config.export administradores,lr.config.export,base.group_system,crud,

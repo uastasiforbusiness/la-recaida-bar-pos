@@ -6,6 +6,34 @@ from odoo.addons.la_recaida_pos_ops.models.reservation import LR_RESERVATION_WIN
 class PosOrder(models.Model):
     _inherit = "pos.order"
 
+    lr_order_type = fields.Selection(
+        [("dine_in", "Mesa"), ("takeout", "Para llevar"), ("delivery", "Domicilio")],
+        string="Tipo de pedido",
+        default="dine_in",
+        required=True,
+        index=True,
+        copy=False,
+    )
+    lr_opened_at = fields.Datetime(string="Abierta a las", copy=False)
+    lr_abandoned = fields.Boolean(string="Se fue sin pagar", copy=False, index=True)
+    lr_abandon_reason = fields.Char(string="Motivo del abandono", copy=False)
+    lr_closed_at = fields.Datetime(string="Cerrada a las", copy=False, index=True)
+    lr_service_minutes = fields.Float(
+        string="Minutos de mesa",
+        compute="_compute_lr_service_minutes",
+        store=True,
+    )
+
+    @api.depends("lr_opened_at", "lr_closed_at")
+    def _compute_lr_service_minutes(self):
+        for order in self:
+            if not order.lr_opened_at or not order.lr_closed_at:
+                order.lr_service_minutes = 0
+                continue
+            seconds = (order.lr_closed_at - order.lr_opened_at).total_seconds()
+            order.lr_service_minutes = max(0.0, seconds / 60)
+
+    
     lr_split_root_id = fields.Many2one("pos.order", string="Cuenta raíz", index=True, ondelete="set null")
     lr_split_parent_id = fields.Many2one("pos.order", string="Cuenta origen", index=True, ondelete="set null")
     lr_check_label = fields.Char(string="Etiqueta de cuenta")
@@ -53,6 +81,15 @@ class PosOrder(models.Model):
         if self.env.context.get("lr_skip_pos_write"):
             return super().write(vals)
         res = super().write(vals)
+        if any(order.state in ("paid", "done", "cancel") for order in self):
+            # La primera salida de borrador fija el cierre: un cobro o una
+            # cancelacion posterior no reinicia el reloj de la mesa.
+            now = fields.Datetime.now()
+            for order in self.filtered(
+                lambda record: not record.lr_closed_at
+                and record.state in ("paid", "done", "cancel")
+            ):
+                order.write({"lr_closed_at": now})
         if vals.get("state") and vals["state"] != "draft":
             # La cuenta pedida caduca cuando la mesa se queda sin cuentas
             # abiertas (cobrada o cancelada).
@@ -117,6 +154,12 @@ class PosOrder(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # El reloj de la mesa arranca con la cuenta, no con el primer pago ni
+        # con el primer envio: es lo que mide la demora del cliente sentado.
+        now = fields.Datetime.now()
+        for vals in vals_list:
+            if not vals.get("lr_opened_at"):
+                vals["lr_opened_at"] = now
         orders = super().create(vals_list)
         for order in orders:
             if not order.table_id or order.state != "draft":

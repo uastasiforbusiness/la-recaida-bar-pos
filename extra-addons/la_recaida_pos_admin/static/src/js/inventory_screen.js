@@ -92,7 +92,7 @@ export class LrInventoryScreen extends Component {
             if (this.state.filter === "low" && !low) {
                 return false;
             }
-            if (this.state.filter === "out" && product.available_in_pos) {
+            if (this.state.filter === "out" && (product.available_in_pos || product.is_ingredient)) {
                 return false;
             }
             if (!query) {
@@ -106,6 +106,9 @@ export class LrInventoryScreen extends Component {
     }
 
     stockState(product) {
+        if (product.is_ingredient) {
+            return "Ingrediente";
+        }
         if (!product.available_in_pos) {
             return "86";
         }
@@ -116,6 +119,9 @@ export class LrInventoryScreen extends Component {
     }
 
     stockTone(product) {
+        if (product.is_ingredient) {
+            return "";
+        }
         if (!product.available_in_pos) {
             return "lr-inv-pill-out";
         }

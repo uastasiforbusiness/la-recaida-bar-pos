@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from odoo.exceptions import AccessError, UserError
-from odoo.tests import TransactionCase, tagged
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tests import TransactionCase, new_test_user, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -233,3 +233,89 @@ class TestEmployeeAttendanceAndTips(TransactionCase):
         row = self._directory_row(self.employee)
         self.assertEqual(row["tips_today"], 0.0)
         self.assertEqual(row["sales_today"], 0.0)
+
+    def test_role_change_apply_preset(self):
+        model = self.env["hr.employee"]
+        model.lr_pos_employee_save(
+            self.config.id, self.employee.id, {"name": self.employee.name, "role": "cashier"}
+        )
+        self.assertTrue(self.employee.lr_can_discount)
+        self.assertEqual(self.employee.lr_discount_limit_pct, 5.0)
+        self.assertFalse(self.employee.lr_can_change_price)
+        model.lr_pos_employee_save(
+            self.config.id, self.employee.id, {"name": self.employee.name, "role": "supervised"}
+        )
+        self.assertFalse(self.employee.lr_can_pay)
+        self.assertTrue(self.employee.lr_can_take_orders)
+
+    def test_no_overlap_constraint_on_lists(self):
+        with self.assertRaises(ValidationError):
+            self.config.write(
+                {
+                    "cashier_employee_ids": [(4, self.employee.id)],
+                    "supervised_employee_ids": [(4, self.employee.id)],
+                }
+            )
+
+    def test_direct_write_lists_rejects_overlap(self):
+        with self.assertRaises(ValidationError):
+            self.config.cashier_employee_ids = self.employee
+            self.config.supervised_employee_ids = self.employee
+
+    def test_manager_authority_only_pos_manager_or_system(self):
+        company = self.env.company
+        common = {
+            "company_id": company.id,
+            "company_ids": [(6, 0, [company.id])],
+        }
+        only_old_group = new_test_user(
+            self.env,
+            login="qa_lr_only_employee_manager",
+            groups="base.group_user,la_recaida_employees.group_employee_manager",
+            **common,
+        )
+        pos_manager = new_test_user(
+            self.env,
+            login="qa_lr_pos_manager_check",
+            groups="base.group_user,point_of_sale.group_pos_manager",
+            **common,
+        )
+        self.assertFalse(only_old_group.lr_is_pos_manager())
+        self.assertTrue(pos_manager.lr_is_pos_manager())
+        self.assertTrue(self.env.user.lr_is_pos_manager() or False)
+
+    def test_backfill_applies_preset_and_is_idempotent(self):
+        self.config.write({"module_pos_hr": True})
+        model = self.env["hr.employee"]
+        model.lr_pos_employee_save(
+            self.config.id, self.employee.id, {"name": self.employee.name, "role": "cashier"}
+        )
+        # Simula empleado pre-existente sin preset (campos en default)
+        self.employee.sudo().write(
+            {"lr_can_pay": False, "lr_can_discount": False, "lr_discount_limit_pct": 0.0}
+        )
+        detail = model._lr_backfill_role_presets(dry_run=True)
+        row = next(d for d in detail if d["employee_id"] == self.employee.id)
+        self.assertEqual(row["role"], "cashier")
+        self.assertIn("lr_can_pay", row["changed"])
+        self.assertFalse(self.employee.lr_can_pay)  # dry-run no escribe
+        detail2 = model._lr_backfill_role_presets(dry_run=False)
+        row2 = next(d for d in detail2 if d["employee_id"] == self.employee.id)
+        self.assertIn("lr_can_pay", row2["changed"])
+        self.assertTrue(self.employee.lr_can_pay)
+        self.assertEqual(self.employee.lr_discount_limit_pct, 5.0)
+        detail3 = model._lr_backfill_role_presets(dry_run=False)
+        row3 = next(d for d in detail3 if d["employee_id"] == self.employee.id)
+        self.assertEqual(row3["changed"], [])
+
+    def test_actor_discount_limit_guard(self):
+        model = self.env["hr.employee"]
+        model.lr_pos_employee_save(
+            self.config.id, self.employee.id, {"name": self.employee.name, "role": "cashier"}
+        )
+        # Actor = cashier con tope 5%
+        line = self.env["pos.order.line"].with_context(
+            current_cashier_id=self.employee.id
+        ).new({"discount": 0})
+        with self.assertRaises(AccessError):
+            line._lr_check_write({"discount": 10.0})

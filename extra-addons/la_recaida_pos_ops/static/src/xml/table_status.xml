@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="pos_restaurant.floor_screen_element" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('lr-table-bottom')]" position="inside">
+            <span class="lr-table-time"
+                  t-if="this.lrTableTimeLabel(table)"
+                  t-out="this.lrTableTimeLabel(table)"/>
+            <span class="lr-table-delayed"
+                  t-if="this.lrTableDelayed(table)">Demorada</span>
+        </xpath>
+        <xpath expr="//div[hasclass('lr-table-actions')]" position="inside">
+            <button type="button" class="lr-table-action lr-table-action-abandon"
+                    t-if="this.lrTableChecks(table).length and table.lr_floor_state !== 'abandoned'"
+                    t-on-click="(ev) => this.lrMarkAbandoned(table, ev)">Se fue</button>
+        </xpath>
+    </t>
+
+    <t t-inherit="la_recaida_branding.LrSalonCart" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('lr-salon-cart-head')]" position="after">
+            <div class="lr-order-type">
+                <button type="button"
+                        t-foreach="this.lrOrderTypes()"
+                        t-as="type"
+                        t-key="type.key"
+                        t-attf-class="lr-order-type-btn {{ this.orderType() === type.key ? 'lr-active' : '' }}"
+                        t-att-aria-pressed="this.orderType() === type.key ? 'true' : 'false'"
+                        t-on-click="() => this.setOrderType(type.key)"
+                        t-out="type.label"/>
+            </div>
+        </xpath>
+    </t>
+</templates>

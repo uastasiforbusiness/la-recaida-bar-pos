@@ -164,7 +164,7 @@
                             <label>
                                 <span>Rol en el POS</span>
                                 <select t-att-disabled="this.state.draft.role_locked or !this.state.data.can_edit"
-                                        t-on-change="(ev) => this.setField('role', ev.target.value)">
+                                        t-on-change="(ev) => this.onRoleChange(ev)">
                                     <option t-foreach="this.roleOptions" t-as="role" t-key="role.value"
                                             t-att-value="role.value"
                                             t-att-selected="this.state.draft.role === role.value"
@@ -185,6 +185,31 @@
                                 <input type="text" t-att-value="this.state.draft.barcode"
                                        t-on-input="(ev) => this.setField('barcode', ev.target.value)"/>
                             </label>
+                            <div class="lr-emp-perms">
+                                <div class="lr-emp-perms-head">
+                                    <span>Permisos</span>
+                                    <span t-if="this.capabilityDeviates()" class="lr-emp-perm-warn">Personalizados difieren del rol</span>
+                                    <button type="button" t-if="this.state.data.can_edit"
+                                            t-on-click="() => this.resetPreset()">Restablecer rol</button>
+                                </div>
+                                <div t-foreach="this.capabilityGroups()" t-as="group" t-key="group.title">
+                                    <h3 t-out="group.title"/>
+                                    <label t-foreach="group.keys" t-as="key" t-key="key">
+                                        <input type="checkbox"
+                                               t-att-checked="this.capabilityValue(key)"
+                                               t-att-disabled="!this.state.data.can_edit"
+                                               t-on-change="(ev) => this.toggleCapability(key, ev)"/>
+                                        <span t-out="this.capabilityLabel(key)"/>
+                                    </label>
+                                    <label t-if="this.capabilityValue('lr_can_discount')">
+                                        <span>Tope de descuento %</span>
+                                        <input type="number" min="0" max="100" step="1"
+                                               t-att-value="this.state.draft.capabilities.lr_discount_limit_pct || 0"
+                                               t-att-disabled="!this.state.data.can_edit"
+                                               t-on-input="(ev) => { this.state.draft.capabilities.lr_discount_limit_pct = Number(ev.target.value || 0); }"/>
+                                    </label>
+                                </div>
+                            </div>
                             <label>
                                 <span>Contacto de emergencia</span>
                                 <input type="text" t-att-value="this.state.draft.emergency_contact_name"

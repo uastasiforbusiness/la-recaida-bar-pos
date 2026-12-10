@@ -72,7 +72,7 @@ class PosConfig(models.Model):
         return config
 
     def _lr_split_manager(self):
-        return self.env.user.has_group("point_of_sale.group_pos_manager") or self.env.user.has_group("base.group_system")
+        return self.env.user.lr_is_pos_manager()
 
     def _lr_split_require_manager(self):
         if not self._lr_split_manager():

@@ -3,8 +3,10 @@
  * La Recaída — mesa reservada y múltiples cuentas.
  * Reutiliza FloorPlan nativo y solo cambia la información del tile.
  */
+import { onWillDestroy, proxy } from "@odoo/owl";
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { FloorPlan } from "@pos_restaurant/app/screens/floor_screen/floor_plan/floor_plan";
 
@@ -16,6 +18,17 @@ const LR_CHECK_STATE_LABELS = {
 };
 
 patch(FloorPlan.prototype, {
+    setup() {
+        super.setup();
+        // Reloj compartido de la pantalla: la etiqueta de tiempo se recalcula
+        // sin depender de que llegue una orden nueva.
+        this.lrClock = proxy({ now: Date.now() });
+        this.lrClockTimer = setInterval(() => {
+            this.lrClock.now = Date.now();
+        }, 30000);
+        onWillDestroy(() => clearInterval(this.lrClockTimer));
+    },
+
     lrTableOrders(table) {
         return table && table.getOrders ? table.getOrders() : [];
     },
@@ -88,6 +101,9 @@ patch(FloorPlan.prototype, {
         if (state === "check_requested") {
             return "Cuenta pedida";
         }
+        if (state === "abandoned") {
+            return "Se fue sin pagar";
+        }
         const orders = this.lrTableOrders(table);
         if (orders.length) {
             return "Ocupada";
@@ -98,15 +114,98 @@ patch(FloorPlan.prototype, {
         return "Disponible";
     },
 
+    lrTableOpenedAt(table) {
+        // Manda la cuenta mas antigua abierta en la mesa; sin cuentas, el
+        // estado de sala (por ejemplo "por limpiar") tambien corre su reloj.
+        const stamps = this.lrTableOrders(table)
+            .map((order) => order.lr_opened_at)
+            .filter(Boolean)
+            .map((value) => new Date(value).getTime())
+            .filter((value) => Number.isFinite(value));
+        if (stamps.length) {
+            return Math.min(...stamps);
+        }
+        const since = table?.lr_floor_state_since
+            ? new Date(table.lr_floor_state_since).getTime()
+            : NaN;
+        return Number.isFinite(since) ? since : null;
+    },
+
+    lrTableElapsedMin(table) {
+        const opened = this.lrTableOpenedAt(table);
+        if (opened === null) {
+            return 0;
+        }
+        const now = this.lrClock?.now ?? Date.now();
+        return Math.max(0, Math.floor((now - opened) / 60000));
+    },
+
+    lrTableTimeLabel(table) {
+        if (!this.lrTableOrders(table).length) {
+            return "";
+        }
+        const minutes = this.lrTableElapsedMin(table);
+        if (minutes < 60) {
+            return `${minutes} min`;
+        }
+        const hours = Math.floor(minutes / 60);
+        const rest = minutes % 60;
+        return rest ? `${hours} h ${String(rest).padStart(2, "0")} min` : `${hours} h`;
+    },
+
+    lrTableDelayed(table) {
+        if (!this.lrTableOrders(table).length) {
+            return false;
+        }
+        const limit = Number(table?.lr_attention_min || 45);
+        return limit > 0 && this.lrTableElapsedMin(table) > limit;
+    },
+
     lrTableDot(table) {
+        // El semaforo: demorada gana sobre ocupada, cuenta pedida y reserva.
+        if (this.lrTableDelayed(table)) {
+            return "lr-dot-delayed";
+        }
         const dots = {
             "Cuenta pedida": "lr-dot-check",
             "Por limpiar": "lr-dot-cleaning",
             Bloqueada: "lr-dot-blocked",
+            "Se fue sin pagar": "lr-dot-abandoned",
             Reservada: "lr-dot-reserved",
             Disponible: "lr-dot-free",
         };
         return dots[this.lrTableStatus(table)] || "lr-dot-busy";
+    },
+
+    lrMarkAbandoned(table, ev) {
+        ev?.stopPropagation();
+        this.pos.dialog.add(ConfirmationDialog, {
+            title: "Se fue sin pagar",
+            body:
+                `Se cancelarán las cuentas abiertas de la mesa ${table.table_number}. ` +
+                "Nada se borra: la mesa queda marcada en azul hasta que la liberes.",
+            confirmLabel: "Marcar abandonada",
+            cancelLabel: "Cancelar",
+            confirm: async () => {
+                try {
+                    await this.pos.data.orm.call(
+                        "pos.config",
+                        "lr_table_mark_abandoned",
+                        [this.pos.config.id, table.id, "Se fue sin pagar"]
+                    );
+                    // Las cuentas locales quedaron canceladas en el servidor:
+                    // se recarga para no resucitarlas al sincronizar.
+                    await this.pos.data.resetIndexedDB();
+                    window.location.reload();
+                } catch (error) {
+                    this.pos.notification.add(
+                        error?.data?.message ||
+                            _t("No se pudo marcar la mesa como abandonada."),
+                        { type: "danger" }
+                    );
+                }
+            },
+        });
     },
 
     async lrSetTableState(table, state, ev) {

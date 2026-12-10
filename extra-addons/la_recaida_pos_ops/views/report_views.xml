@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_order_lr_service_list" model="ir.ui.view">
+        <field name="name">pos.order.lr.service.list</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <list string="Cuentas y tiempos de mesa" create="false" edit="false">
+                <field name="date_order"/>
+                <field name="name"/>
+                <field name="table_id"/>
+                <field name="user_id"/>
+                <field name="lr_order_type"/>
+                <field name="lr_opened_at"/>
+                <field name="lr_closed_at"/>
+                <field name="lr_service_minutes" widget="float_time" sum="Minutos"/>
+                <field name="lr_abandoned"/>
+                <field name="lr_abandon_reason" optional="show"/>
+                <field name="amount_total" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pos_order_lr_service_pivot" model="ir.ui.view">
+        <field name="name">pos.order.lr.service.pivot</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Tiempos de mesa">
+                <field name="user_id" type="row"/>
+                <field name="lr_service_minutes" type="measure"/>
+                <field name="lr_abandoned" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_lr_table_times" model="ir.actions.act_window">
+        <field name="name">Tiempos de mesa</field>
+        <field name="res_model">pos.order</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="domain">[("lr_opened_at", "!=", False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin cuentas registradas</p>
+            <p>Los minutos salen de la apertura de la cuenta y su cierre (cobro o cancelación).</p>
+        </field>
+    </record>
+
+    <record id="view_pos_order_lr_abandoned_search" model="ir.ui.view">
+        <field name="name">pos.order.lr.abandoned.search</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <search string="Cuentas abandonadas">
+                <field name="table_id"/>
+                <field name="user_id"/>
+                <field name="lr_abandon_reason"/>
+                <filter name="filter_abandoned" string="Se fue sin pagar" domain="[('lr_abandoned', '=', True)]"/>
+                <filter name="filter_today" string="Hoy" domain="[('date_order', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00'))]"/>
+                <group>
+                    <filter name="group_user" string="Mesero/cajero" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_table" string="Mesa" context="{'group_by': 'table_id'}"/>
+                    <filter name="group_reason" string="Motivo" context="{'group_by': 'lr_abandon_reason'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_abandoned_orders" model="ir.actions.act_window">
+        <field name="name">Cuentas abandonadas</field>
+        <field name="res_model">pos.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[("lr_abandoned", "=", True)]</field>
+        <field name="search_view_id" ref="view_pos_order_lr_abandoned_search"/>
+        <field name="context">{'search_default_filter_abandoned': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin cuentas abandonadas</p>
+            <p>Aquí quedan las cuentas cerradas con «Se fue sin pagar», con su motivo y su autor.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_lr_table_reports" name="Reportes de mesa"
+              parent="point_of_sale.menu_point_root" sequence="25"
+              groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_lr_table_times" name="Tiempos de mesa"
+              parent="menu_lr_table_reports" action="action_lr_table_times" sequence="1"/>
+    <menuitem id="menu_lr_abandoned_orders" name="Cuentas abandonadas"
+              parent="menu_lr_table_reports" action="action_lr_abandoned_orders" sequence="2"/>
+</odoo>

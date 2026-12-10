@@ -91,6 +91,8 @@ export class LrEmployeeScreen extends Component {
             attendance_state: "checked_out",
             image: false,
             newImage: false,
+            capabilities: {},
+            role_preset: {},
         };
     }
 
@@ -261,6 +263,68 @@ export class LrEmployeeScreen extends Component {
         this.state.draft[field] = value;
     }
 
+    capabilityGroups() {
+        return [
+            { title: "Pagos", keys: ["lr_can_pay", "lr_can_discount", "lr_can_change_price", "lr_can_refund", "lr_can_cash_in_out"] },
+            { title: "Órdenes", keys: ["lr_can_take_orders", "lr_can_delete_line", "lr_can_delete_order"] },
+        ];
+    }
+
+    capabilityLabel(key) {
+        return {
+            lr_can_pay: "Cobrar (cerrar pago)",
+            lr_can_discount: "Aplicar descuento",
+            lr_can_change_price: "Cambiar precio",
+            lr_can_refund: "Reembolsar",
+            lr_can_cash_in_out: "Entradas/salidas de caja",
+            lr_can_take_orders: "Tomar órdenes",
+            lr_can_delete_line: "Borrar línea",
+            lr_can_delete_order: "Cancelar/borrar orden",
+        }[key] || key;
+    }
+
+    capabilityValue(key) {
+        return Boolean(this.state.draft.capabilities?.[key]);
+    }
+
+    capabilityDeviates() {
+        const preset = this.state.draft.role_preset || {};
+        return Object.keys(preset).some(
+            (key) => Boolean(this.state.draft.capabilities?.[key]) !== Boolean(preset[key])
+        );
+    }
+
+    async onRoleChange(emp) {
+        const newRole = emp?.target?.value || "none";
+        const hadOverrides = this.capabilityDeviates();
+        const apply = () => {
+            this.state.draft.role = newRole;
+            const found = (this.state.data?.employees || []).find((e) => e.role === newRole);
+            this.state.draft.role_preset = found?.role_preset || {};
+            this.state.draft.capabilities = { ...this.state.draft.role_preset };
+        };
+        if (hadOverrides && this.pos?.dialog) {
+            this.pos.dialog.add(ConfirmationDialog, {
+                title: "Cambiar rol",
+                body: "Se restablecerán los permisos personalizados al preset del nuevo rol.",
+                confirmLabel: "Restablecer",
+                cancelLabel: "Cancelar",
+                confirm: apply,
+            });
+            return;
+        }
+        apply();
+    }
+
+    toggleCapability(key, ev) {
+        if (!this.state.draft.capabilities) this.state.draft.capabilities = {};
+        this.state.draft.capabilities[key] = Boolean(ev?.target?.checked);
+    }
+
+    resetPreset() {
+        this.state.draft.capabilities = { ...this.state.draft.role_preset };
+    }
+
     openNew() {
         this.state.employeeId = null;
         this.state.draft = this.blankDraft();
@@ -285,6 +349,8 @@ export class LrEmployeeScreen extends Component {
             attendance_state: employee.attendance_state || "checked_out",
             image: employee.image || false,
             newImage: false,
+            capabilities: { ...employee.capabilities },
+            role_preset: employee.role_preset || {},
         };
         this.state.drawerOpen = true;
     }
@@ -339,6 +405,9 @@ export class LrEmployeeScreen extends Component {
         }
         if (draft.newImage) {
             vals.image_1920 = draft.newImage;
+        }
+        if (this.state.data?.can_edit && draft.capabilities) {
+            vals.capabilities = { ...draft.capabilities };
         }
         this.state.saving = true;
         try {

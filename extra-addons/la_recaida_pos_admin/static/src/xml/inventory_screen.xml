@@ -74,7 +74,7 @@
                                             t-if="this.state.data.can_edit"
                                             t-on-click="() => this.openEdit(product)">Editar</button>
                                     <button type="button" class="lr-inv-btn lr-inv-btn-danger"
-                                            t-if="this.state.data.can_edit"
+                                            t-if="this.state.data.can_edit and !product.is_ingredient"
                                             t-on-click="() => this.toggle86(product)"
                                             t-out="product.available_in_pos ? '86' : 'Reactivar'"/>
                                 </td>

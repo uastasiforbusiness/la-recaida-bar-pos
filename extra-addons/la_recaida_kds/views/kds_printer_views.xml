@@ -11,6 +11,8 @@
                 <field name="ip"/>
                 <field name="port"/>
                 <field name="auto_print"/>
+                <field name="lr_floor_ids" widget="many2many_tags"/>
+                <field name="lr_table_ids" widget="many2many_tags"/>
                 <field name="active"/>
                 <button name="print_test" string="Probar" type="object" icon="fa-print"/>
             </list>
@@ -30,6 +32,10 @@
                         <field name="port"/>
                         <field name="auto_print"/>
                         <field name="active"/>
+                    </group>
+                    <group string="Alcance">
+                        <field name="lr_floor_ids" widget="many2many_tags"/>
+                        <field name="lr_table_ids" widget="many2many_tags"/>
                     </group>
                 </sheet>
             </form>

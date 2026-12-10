@@ -23,6 +23,23 @@ class PosOrderLine(models.Model):
         copy=False,
     )
     kds_sent_at = fields.Datetime(string="Enviado a estación", copy=False)
+    lr_kds_event = fields.Selection(
+        [
+            ("new", "Nueva"),
+            ("modified", "Modificada"),
+            ("partial_cancel", "Cancelación parcial"),
+            ("cancel", "Cancelada"),
+        ],
+        string="Tipo de comanda",
+        default="new",
+        copy=False,
+        index=True,
+        help="Variante de la comanda para la estación: nueva, modificada, "
+        "cancelación parcial o cancelada.",
+    )
+    lr_kds_confirmed_at = fields.Datetime(
+        string="Cancelación confirmada", copy=False
+    )
     kds_started_at = fields.Datetime(string="Inicio de preparación", copy=False)
     kds_ready_at = fields.Datetime(string="Listo a las", copy=False)
     kds_done_at = fields.Datetime(string="Entregado a las", copy=False)
@@ -90,6 +107,9 @@ class PosOrderLine(models.Model):
                 line.kds_ready_at = now
             elif state == "done":
                 line.kds_done_at = now
+                if line.lr_kds_event in ("partial_cancel", "cancel"):
+                    # Cocina confirma la cancelación al cerrar la tarjeta.
+                    line.lr_kds_confirmed_at = now
             elif state == "new":
                 line.kds_sent_at = now
                 line.kds_started_at = False
@@ -132,8 +152,110 @@ class PosOrderLine(models.Model):
         pending = lines.filtered(
             lambda l: not l.kds_sent_at and l._kds_prep_ready()
         )
-        if pending:
-            pending.write({"kds_sent_at": now})
+        # Una linea agregada a una cuenta que ya tenia comanda enviada es una
+        # comanda modificada, no una nueva: cocina debe saber que se suma a lo
+        # que ya estaba preparando.
+        for order in pending.order_id:
+            order_pending = pending.filtered(lambda l, o=order: l.order_id == o)
+            already_sent = bool(
+                (order.lines - order_pending).filtered(lambda l: l.kds_sent_at)
+            )
+            order_pending.write(
+                {
+                    "kds_sent_at": now,
+                    "lr_kds_event": "modified" if already_sent else "new",
+                }
+            )
         if not self.env.context.get("lr_skip_kds_print"):
             lines._kds_visible_lines()._kds_print()
         return lines
+
+    @api.model
+    def _kds_pickup_data(self, company=None):
+        """Pantalla de recogida: que se esta preparando y que ya esta listo.
+
+        Solo nombre y cantidad por producto: es una pantalla que ve el
+        cliente, sin precios ni notas internas. Barra y cocina se agrupan
+        por mesa (o por pedido) en una sola tarjeta.
+        """
+        buckets = {"preparing": {}, "ready": {}}
+        for station in ("bar", "kitchen"):
+            lines = self._kds_board_lines(station)
+            if company is not None:
+                lines = lines.filtered(
+                    lambda line, c=company: line.order_id.company_id == c
+                )
+            for line in lines:
+                order = line.order_id
+                bucket = "ready" if line.kds_state == "ready" else "preparing"
+                key = order.table_id.id or order.id
+                entry = buckets[bucket].setdefault(
+                    key,
+                    {
+                        "label": (
+                            f"Mesa {order.table_id.table_number}"
+                            if order.table_id
+                            else (
+                                order.floating_order_name
+                                or (order.name if order.name != "/" else "")
+                                or "Mostrador"
+                            )
+                        ),
+                        "items": [],
+                    },
+                )
+                qty = int(line.qty) if line.qty == int(line.qty) else line.qty
+                entry["items"].append(
+                    {"name": line.product_id.display_name, "qty": qty}
+                )
+        return {
+            "preparing": sorted(
+                buckets["preparing"].values(), key=lambda item: item["label"]
+            ),
+            "ready": sorted(
+                buckets["ready"].values(), key=lambda item: item["label"]
+            ),
+            "updated": fields.Datetime.now().isoformat(timespec="seconds"),
+        }
+
+    @api.model
+    def _lr_flag_partial_cancel(self, order_id, station):
+        """Marca las lineas vivas del ticket como cancelacion parcial.
+
+        La linea borrada ya no existe: lo que cocina ve es el ticket que
+        queda, en rojo, hasta que lo confirma.
+        """
+        if not order_id or not station:
+            return False
+        lines = self.search(
+            [
+                ("order_id", "=", order_id),
+                ("kds_station", "=", station),
+                ("kds_sent_at", "!=", False),
+                ("kds_state", "!=", "done"),
+            ]
+        )
+        lines.write({"lr_kds_event": "partial_cancel"})
+        return True
+
+    def write(self, vals):
+        previous_qty = {line.id: line.qty for line in self} if "qty" in vals else {}
+        res = super().write(vals)
+        if previous_qty:
+            for line in self.filtered(
+                lambda l: l.kds_sent_at and l.kds_state != "done"
+            ):
+                if line.qty < previous_qty.get(line.id, line.qty):
+                    line._lr_flag_partial_cancel(line.order_id.id, line.kds_station)
+        return res
+
+    def unlink(self):
+        tickets = {
+            (line.order_id.id, line.kds_station)
+            for line in self
+            if line.kds_sent_at and line.kds_state != "done" and line.kds_station
+        }
+        res = super().unlink()
+        for order_id, station in tickets:
+            self._lr_flag_partial_cancel(order_id, station)
+        return res

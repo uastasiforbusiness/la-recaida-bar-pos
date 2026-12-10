@@ -17,6 +17,7 @@
         "security/ir.access.csv",
         "views/lr_config_export_views.xml",
         "views/lr_config_import_views.xml",
+        "views/product_attribute_line_views.xml",
         "views/res_config_settings_views.xml",
         "views/menu.xml",
     ],

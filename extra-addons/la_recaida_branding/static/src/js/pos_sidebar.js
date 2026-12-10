@@ -663,9 +663,15 @@ export class LrSalonAgenda extends Component {
  */
 const LR_PAY_ROLES = ["cashier", "manager", "restrictive"];
 
+function lrCanPay(pos) {
+    const emp = pos.getCashier?.() || pos.models?.["hr.employee"]?.get(pos.get_cashier_id?.());
+    if (emp && typeof emp.lr_can_pay === "boolean") return emp.lr_can_pay;
+    return pos.accessRight?.hasEmployeeRole(LR_PAY_ROLES) || false;
+}
+
 patch(PosStore.prototype, {
     async pay(...args) {
-        if (!this.accessRight?.hasEmployeeRole(LR_PAY_ROLES)) {
+        if (!lrCanPay(this)) {
             this.notification.add(
                 _t("El cobro se hace en Punto de venta con un cajero."),
                 { type: "warning" }
@@ -681,7 +687,7 @@ patch(PosStore.prototype, {
 patch(PaymentScreen.prototype, {
     setup() {
         const pos = usePos();
-        if (!pos.accessRight?.hasEmployeeRole(LR_PAY_ROLES)) {
+        if (!lrCanPay(pos)) {
             pos.notification.add(
                 _t("El cobro se hace en Punto de venta con un cajero."),
                 { type: "warning" }

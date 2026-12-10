@@ -25,6 +25,7 @@ class LrPosOperation(models.Model):
             ("table_cleaning", "Marcar por limpiar"),
             ("table_blocked", "Bloquear mesa"),
             ("table_state_clear", "Liberar mesa"),
+            ("table_abandoned", "Se fue sin pagar"),
         ],
         required=True,
         index=True,

@@ -57,7 +57,30 @@ class KdsPrinter(models.Model):
     ip = fields.Char(string="Dirección IP", required=True)
     port = fields.Integer(default=9100, required=True)
     auto_print = fields.Boolean(string="Imprimir automáticamente", default=True)
+    lr_floor_ids = fields.Many2many(
+        "restaurant.floor",
+        string="Salas atendidas",
+        help="Vacío: atiende todas las salas. Con salas: solo imprime comandas "
+        "de mesas de esas salas; las ventas sin mesa no se imprimen aquí.",
+    )
+    lr_table_ids = fields.Many2many(
+        "restaurant.table",
+        string="Mesas atendidas",
+        help="Vacío: atiende todas las mesas de las salas. Con mesas: solo esas.",
+    )
     active = fields.Boolean(default=True)
+
+    def _lr_accepts(self, order):
+        """Una impresora sin alcance imprime todo; con alcance, solo su zona."""
+        self.ensure_one()
+        if not self.lr_floor_ids and not self.lr_table_ids:
+            return True
+        table = order.table_id
+        if not table:
+            return False
+        if self.lr_table_ids and table in self.lr_table_ids:
+            return True
+        return bool(self.lr_floor_ids and table.floor_id in self.lr_floor_ids)
 
     def _send_raw(self, payload):
         self.ensure_one()
@@ -152,6 +175,7 @@ class KdsPrinter(models.Model):
                 ("company_id", "=", order.company_id.id),
             ]
         )
+        printers = printers.filtered(lambda printer: printer._lr_accepts(order))
         if not printers:
             return False
         payload = self._ticket_bytes(order, station, lines)

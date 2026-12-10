@@ -1,8 +1,12 @@
 from markupsafe import escape
 from odoo import fields, http
 from odoo.http import request
+from odoo.tools import consteq
 
 STATIONS = {"bar": "Barra", "kitchen": "Cocina"}
+
+# Gravedad de la variante de comanda cuando una tarjeta mezcla lineas.
+EVENT_RANK = {"new": 0, "modified": 1, "partial_cancel": 2, "cancel": 3}
 
 
 def _int_list(value):
@@ -64,6 +68,10 @@ h1 small{display:block;font-family:Geist;font-size:11px;color:#8e8e93;font-weigh
 .card.new{border-left:2px solid #e59a24}
 .card.preparing{border-left:2px solid #dfc498}
 .card.ready{border-left:2px solid #22c55e;opacity:.85}
+.card.ev-modified{border-left-color:#f08a24}
+.card.ev-partial_cancel{border-left-color:#ff5449}
+.card.ev-cancel{border-left-color:#ff5449;opacity:.7}
+.ev{font-family:Geist;font-size:10px;border-radius:999px;padding:1px 6px;border:1px solid rgba(255,84,73,.5);color:#ff8b84;margin-left:6px;white-space:nowrap}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .tbl{font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;font-weight:600}
 .mins{font-family:'Geist Mono',monospace;font-size:12px;color:#8e8e93}
@@ -107,6 +115,7 @@ const STATION = "%(station)s";
 const H = { "new": "Por preparar", "preparing": "En preparación", "ready": "Listo" };
 const NEXT = { "new": "preparing", "preparing": "ready", "ready": "done" };
 const LABEL = { "new": "Empezar", "preparing": "Listo", "ready": "Entregar" };
+const EV = { "new": "Nueva", "modified": "Modificada", "partial_cancel": "Cancelación parcial", "cancel": "Cancelada" };
 
 function rpc(url, params) {
   return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -160,15 +169,16 @@ function lineHtml(l) {
 
 function card(t) {
   const div = document.createElement("div");
-  div.className = "card " + t.state;
+  div.className = "card " + t.state + " ev-" + (t.event || "new");
   const late = t.minutes >= 10 ? " late" : "";
   const items = t.lines.map(lineHtml).join("");
   const checkCount = (t.order_ids || []).length;
   const checks = checkCount > 1 ? '<span class="course">' + esc(checkCount + " cuentas") + "</span>" : "";
+  const event = t.event && t.event !== "new" ? '<span class="ev">' + esc(EV[t.event] || t.event) + "</span>" : "";
   const paid = t.paid ? '<span class="paid">Pagada</span>' : "";
   const orderNote = t.order_note ? '<div class="order-note">' + esc(t.order_note) + "</div>" : "";
   div.innerHTML =
-    '<div class="row"><span class="tbl">' + esc(t.table) + checks + "</span>" +
+    '<div class="row"><span class="tbl">' + esc(t.table) + checks + event + "</span>" +
     '<span class="row">' + paid + '<span class="mins' + late + '">' + esc(t.minutes) + " min</span></span></div>" +
     items + orderNote;
   div.querySelectorAll("button.item").forEach(btn => {
@@ -244,6 +254,80 @@ setInterval(load, 5000);
 </script>
 </body></html>
 """
+
+
+PICKUP = """<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos — La Recaída Bar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#fafafa;font-family:Geist,system-ui,sans-serif;min-height:100vh;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:14px;margin-bottom:20px}
+h1{font-family:'Plus Jakarta Sans',sans-serif;font-size:28px;font-weight:600}
+#clock{font-family:'Geist Mono',monospace;font-size:26px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.col h2{font-size:14px;letter-spacing:.6px;text-transform:uppercase;color:#8e8e93;margin-bottom:12px}
+.card{background:#161616;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;margin-bottom:12px}
+.card.ready{border-color:rgba(34,197,94,.55)}
+.ticket{font-family:'Plus Jakarta Sans',sans-serif;font-size:34px;font-weight:700;margin-bottom:8px}
+.item{font-size:18px;color:#dfc498;margin-top:4px}
+.empty{color:#8e8e93;font-size:16px;padding:20px;border:1px dashed rgba(255,255,255,.1);border-radius:14px;text-align:center}
+</style></head><body>
+<header><h1>Pedidos · La Recaída Bar</h1><div id="clock">--:--</div></header>
+<div class="board">
+  <div class="col"><h2>En preparación</h2><div id="preparing"></div></div>
+  <div class="col"><h2>Listo, pasa por tu pedido</h2><div id="ready"></div></div>
+</div>
+<script>
+const CONFIG_ID = %(config_id)d;
+const TOKEN = "%(token)s";
+
+function esc(value) {
+  const node = document.createElement("div");
+  node.textContent = String(value == null ? "" : value);
+  return node.innerHTML;
+}
+
+function render(id, list, isReady) {
+  const node = document.getElementById(id);
+  if (!list || !list.length) {
+    node.innerHTML = '<div class="empty">Sin pedidos</div>';
+    return;
+  }
+  node.innerHTML = list.map((ticket) =>
+    '<div class="card' + (isReady ? " ready" : "") + '">' +
+    '<div class="ticket">' + esc(ticket.label) + "</div>" +
+    (ticket.items || []).map((item) =>
+      '<div class="item">' + esc(item.qty) + "× " + esc(item.name) + "</div>"
+    ).join("") + "</div>"
+  ).join("");
+}
+
+async function load() {
+  try {
+    const response = await fetch("/lr/pickup/data", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "call",
+        params: { config_id: CONFIG_ID, token: TOKEN } }),
+    });
+    const payload = (await response.json()).result;
+    if (!payload) return;
+    render("preparing", payload.preparing, false);
+    render("ready", payload.ready, true);
+  } catch (error) {}
+}
+
+function tick() {
+  const now = new Date();
+  document.getElementById("clock").textContent =
+    String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+}
+tick(); setInterval(tick, 1000);
+load(); setInterval(load, 5000);
+</script>
+</body></html>"""
 
 
 TICKET = """<!DOCTYPE html>
@@ -343,6 +427,7 @@ class KdsController(http.Controller):
                     "order_ids": [],
                     "table": _order_label(order),
                     "state": "ready",
+                    "event": "new",
                     "minutes": 0,
                     "paid": True,
                     "order_note": "",
@@ -352,6 +437,9 @@ class KdsController(http.Controller):
             if order.id not in ticket["order_ids"]:
                 ticket["order_ids"].append(order.id)
             ticket["paid"] = ticket["paid"] and order.state in ("paid", "done")
+            event = line.lr_kds_event or "new"
+            if EVENT_RANK[event] > EVENT_RANK[ticket["event"]]:
+                ticket["event"] = event
             if not ticket["order_note"] and order.general_customer_note:
                 ticket["order_note"] = order.general_customer_note
             sent = line.kds_sent_at
@@ -366,6 +454,7 @@ class KdsController(http.Controller):
                     "qty": int(line.qty) if line.qty == int(line.qty) else line.qty,
                     "state": line.kds_state,
                     "course": line.course_id.name or "",
+                    "event": event,
                     "modifiers": _line_modifiers(line),
                     "customer_note": line.customer_note or "",
                     "note": line.note or "",
@@ -387,6 +476,43 @@ class KdsController(http.Controller):
                 }
             )
         return sorted(tickets.values(), key=lambda t: (-t["minutes"]))
+
+    # ------------------------------------------------------------------
+    # Pantalla de recogida (TV de mostrador)
+    # ------------------------------------------------------------------
+    def _lr_pickup_config(self, config_id, token):
+        """Config válida por token: la vista es pública pero no adivinable."""
+        try:
+            config_id = int(config_id)
+        except (TypeError, ValueError):
+            return False
+        config = request.env["pos.config"].sudo().browse(config_id).exists()
+        if not config or not token or not config.access_token:
+            return False
+        if not consteq(str(config.access_token), str(token)):
+            return False
+        return config
+
+    @http.route("/lr/pickup/<int:config_id>/<token>", auth="public", type="http")
+    def pickup_page(self, config_id, token, **kw):
+        config = self._lr_pickup_config(config_id, token)
+        if not config:
+            raise request.not_found()
+        html = PICKUP % {"config_id": config.id, "token": token}
+        return request.make_response(
+            html, headers=[("Content-Type", "text/html; charset=utf-8")]
+        )
+
+    @http.route("/lr/pickup/data", auth="public", type="jsonrpc", csrf=False)
+    def pickup_data(self, config_id=None, token=None, **kw):
+        config = self._lr_pickup_config(config_id, token)
+        if not config:
+            return False
+        return (
+            request.env["pos.order.line"]
+            .sudo()
+            ._kds_pickup_data(config.company_id)
+        )
 
     @http.route("/kds/set", auth="user", type="jsonrpc")
     def kds_set(self, line_ids=None, state=None, station=None, **kw):

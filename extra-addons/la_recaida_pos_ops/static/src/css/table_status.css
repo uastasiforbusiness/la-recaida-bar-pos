@@ -1,0 +1,62 @@
+/* La Recaída — tiempo de mesa, semáforo de demora y tipo de pedido. */
+
+.pos .lr-table-time {
+    color: var(--lr-muted);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.pos .lr-table-delayed {
+    background: #d94a3d;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 0.1rem 0.45rem;
+    text-transform: uppercase;
+}
+
+.pos .lr-dot-delayed {
+    background: #d94a3d;
+}
+
+.pos .floor-kanban .o_fp_table:has(.lr-dot-delayed) {
+    border-color: #d94a3d !important;
+}
+
+/* "Se fue sin pagar": azul, distinto de rojo de bloqueo. */
+.pos .lr-dot-abandoned {
+    background: #3d7fd9;
+}
+
+.pos .floor-kanban .o_fp_table:has(.lr-dot-abandoned) {
+    border-color: #3d7fd9 !important;
+}
+
+.pos .lr-table-action-abandon {
+    border-color: rgba(61, 127, 217, 0.55);
+    color: #8fb8f2;
+}
+
+.pos .lr-order-type {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.35rem 0.75rem 0;
+}
+
+.pos .lr-order-type-btn {
+    background: var(--lr-interactive);
+    border: 1px solid var(--lr-line);
+    border-radius: 999px;
+    color: var(--lr-muted);
+    font-size: 0.72rem;
+    padding: 0.25rem 0.6rem;
+}
+
+.pos .lr-order-type-btn.lr-active {
+    background: color-mix(in srgb, var(--lr-accent) 22%, transparent);
+    border-color: var(--lr-accent);
+    color: var(--lr-text);
+    font-weight: 600;
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_product_template_form_lr_modifiers" model="ir.ui.view">
+        <field name="name">product.template.form.lr.modifiers</field>
+        <field name="model">product.template</field>
+        <!-- La pestaña de atributos se añade en esta vista heredada, no en el
+             formulario base: el xpath debe apuntar a su archivo final. -->
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='attribute_line_ids']/list/field[@name='value_ids']" position="after">
+                <field name="lr_min_select" optional="show"/>
+                <field name="lr_max_select" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

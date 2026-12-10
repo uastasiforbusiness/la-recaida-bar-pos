@@ -5,12 +5,14 @@ LR_TABLE_STATES = [
     ("check_requested", "Cuenta pedida"),
     ("cleaning", "Por limpiar"),
     ("blocked", "Bloqueada"),
+    ("abandoned", "Se fue sin pagar"),
 ]
 
 LR_TABLE_STATE_OPERATIONS = {
     "check_requested": "table_check_requested",
     "cleaning": "table_cleaning",
     "blocked": "table_blocked",
+    "abandoned": "table_abandoned",
 }
 
 
@@ -23,6 +25,12 @@ class RestaurantTable(models.Model):
     lr_floor_state_since = fields.Datetime(copy=False)
     lr_floor_state_user_id = fields.Many2one("res.users", copy=False)
     lr_floor_state_note = fields.Char(string="Motivo", copy=False)
+    lr_attention_min = fields.Integer(
+        string="Minutos de atencion",
+        default=45,
+        help="Minutos desde la apertura de la cuenta a partir de los cuales la "
+        "mesa se marca como demorada en el plano.",
+    )
 
     def _lr_clear_floor_state(self, payload_suffix=""):
         for table in self:
@@ -60,6 +68,7 @@ class RestaurantTable(models.Model):
             "lr_floor_state",
             "lr_floor_state_since",
             "lr_floor_state_note",
+            "lr_attention_min",
         ]
 
 
@@ -83,6 +92,62 @@ class PosConfig(models.Model):
         if not fields_list:
             return fields_list
         return fields_list + ["lr_can_manage_tables"]
+
+    @api.model
+    def lr_table_mark_abandoned(self, config_id, table_id, reason=False):
+        """Cierra las cuentas de una mesa que se fue sin pagar.
+
+        No borra nada: marca cada cuenta como abandonada, la cancela (para
+        liberar la mesa y avisar a cocina) y deja la mesa en azul hasta que
+        alguien la libere. Todo queda en lr.pos.operation.
+        """
+        config = self._lr_reservation_config(config_id)
+        table_id = self._lr_reservation_id(table_id, "la mesa")
+        table = self.env["restaurant.table"].browse(table_id).exists()
+        if (
+            not table
+            or not table.active
+            or not table.floor_id.active
+            or table.floor_id not in config.floor_ids
+        ):
+            raise UserError(self.env._("La mesa no pertenece a este POS."))
+        if not self._lr_reservation_manager():
+            raise AccessError(
+                self.env._(
+                    "Necesitas permisos de encargado para cerrar una cuenta "
+                    "como abandonada."
+                )
+            )
+        orders = self.env["pos.order"].search(
+            [("table_id", "=", table.id), ("state", "=", "draft")]
+        )
+        if not orders:
+            raise UserError(self.env._("La mesa no tiene cuentas abiertas."))
+        note = (reason or "").strip() or "Se fue sin pagar"
+        for order in orders:
+            order.write(
+                {
+                    "lr_abandoned": True,
+                    "lr_abandon_reason": note,
+                    "state": "cancel",
+                }
+            )
+            self.env["lr.pos.operation"].log(
+                "table_abandoned",
+                table_id=table.id,
+                source_order_id=order.id,
+                reason=note,
+                payload=f"Mesa {table.table_number} · {note}",
+            )
+        table.sudo().write(
+            {
+                "lr_floor_state": "abandoned",
+                "lr_floor_state_since": fields.Datetime.now(),
+                "lr_floor_state_user_id": self.env.user.id,
+                "lr_floor_state_note": note,
+            }
+        )
+        return True
 
     @api.model
     def lr_table_set_state(self, config_id, table_id, state, reason=False):
@@ -116,6 +181,13 @@ class PosConfig(models.Model):
             )
         if state == "check_requested" and not open_orders:
             raise UserError(self.env._("La mesa no tiene una cuenta abierta."))
+        if state == "abandoned":
+            # El abandono cancela cuentas: no es un simple cambio de color.
+            raise UserError(
+                self.env._(
+                    "Marca la mesa con «Se fue sin pagar» desde el plano."
+                )
+            )
         if state == table.lr_floor_state:
             return True
         if not state:
