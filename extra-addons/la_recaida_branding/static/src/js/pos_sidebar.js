@@ -32,6 +32,7 @@ export class LrSidebar extends Component {
     static template = "la_recaida_branding.LrSidebar";
 
     setup() {
+        document.title = _t("Uastasi POS");
         this.pos = usePos();
         const stored = sessionStorage.getItem("lr_active_module");
         this.state = proxy({
@@ -154,6 +155,76 @@ export class LrTopbarTitle extends Component {
 
     setup() {
         this.pos = usePos();
+        this.state = proxy({ tick: Date.now(), drawer: null });
+        this.loadDrawer();
+        this.refreshTimer = setInterval(() => {
+            this.state.tick = Date.now();
+            this.loadDrawer();
+        }, 20000);
+        onWillUnmount(() => clearInterval(this.refreshTimer));
+    }
+
+    clockLabel() {
+        const now = new Date(this.state.tick);
+        const pad = (value) => String(value).padStart(2, "0");
+        return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    shiftLabel() {
+        const start = this.pos.session?.start_at;
+        if (!start) {
+            return "";
+        }
+        const elapsed = Date.now() - new Date(String(start).replace(" ", "T") + "Z").getTime();
+        if (Number.isNaN(elapsed) || elapsed < 0) {
+            return "";
+        }
+        const minutes = Math.floor(elapsed / 60000);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+        if (days) {
+            return `${days}d ${hours % 24}h`;
+        }
+        return hours ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+    }
+
+    async loadDrawer() {
+        try {
+            if (this.pos.session?.state !== "opened") {
+                this.state.drawer = null;
+                return;
+            }
+            const orm = this.pos.data?.orm;
+            if (!orm) {
+                return;
+            }
+            const rows = await orm.searchRead(
+                "lr.pos.cash.drawer",
+                [
+                    ["session_id", "=", this.pos.session.id],
+                    ["state", "in", ["open", "paused"]],
+                ],
+                ["employee_id", "state"],
+                { limit: 1 }
+            );
+            this.state.drawer = rows[0] || null;
+        } catch {
+            this.state.drawer = null;
+        }
+    }
+
+    drawerLabel() {
+        if (this.pos.session?.state !== "opened") {
+            return false;
+        }
+        if (!this.state.drawer) {
+            return "Sin gaveta";
+        }
+        return `Gaveta: ${this.state.drawer.employee_id?.[1] || ""}`;
+    }
+
+    drawerWarn() {
+        return this.pos.session?.state === "opened" && !this.state.drawer;
     }
 
     title() {
@@ -164,7 +235,7 @@ export class LrTopbarTitle extends Component {
         }
         const titles = {
             FloorScreen: "Salón · comandero",
-            ProductScreen: "Punto de venta · comandas y cobro",
+            ProductScreen: "",
             LrCatalogScreen: "Catálogo y Precios",
             LrAdminScreen: "Consola de encargado",
             LrEmployeeScreen: "Personal",

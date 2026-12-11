@@ -396,6 +396,14 @@ body.lr-sidebar-expanded .lr-operator-text {
     font-size: 11px;
     font-variant-numeric: tabular-nums;
 }
+.pos .lr-topbar-title .lr-glyph {
+    width: 13px;
+    height: 13px;
+}
+.pos .lr-topbar-warn {
+    border-color: var(--lr-accent);
+    color: var(--lr-accent);
+}
 
 /* Carrito de la mesa en Salón: panel lateral que se abre al abrir mesa.
    El mesero toma la orden aquí, sin entrar al cajero. */

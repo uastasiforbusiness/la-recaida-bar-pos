@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="index_title_uastasi" inherit_id="point_of_sale.index" name="Titulo Uastasi POS">
+        <xpath expr="//title" position="replace">
+            <title>Uastasi POS</title>
+        </xpath>
+    </template>
+</odoo>

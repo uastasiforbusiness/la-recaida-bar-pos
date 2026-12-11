@@ -105,6 +105,14 @@
                 <span class="lr-topbar-dot"/>
                 <span t-out="this.occupancy()"/>
             </span>
+            <span class="lr-topbar-pill" t-if="this.clockLabel()">
+                <t t-call="la_recaida_branding.LrGlyph">
+                    <t t-set="name" t-value="'clock'"/>
+                </t>
+                <span t-out="this.clockLabel() + (this.shiftLabel() ? ' · Turno ' + this.shiftLabel() : '')"/>
+            </span>
+            <span t-if="this.drawerLabel()" t-attf-class="lr-topbar-pill {{ this.drawerWarn() ? 'lr-topbar-warn' : '' }}"
+                  t-out="this.drawerLabel()"/>
         </div>
     </t>
 
