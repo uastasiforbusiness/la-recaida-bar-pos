@@ -760,6 +760,8 @@ class HrEmployee(models.Model):
             self.env["lr.pos.operation"].log(
                 operation_type,
                 source_order_id=order.id if order else False,
+                requester_id=requester.id,
+                approver_id=approver.id,
                 reason=(reason or "")[:255],
                 payload=detail,
             )

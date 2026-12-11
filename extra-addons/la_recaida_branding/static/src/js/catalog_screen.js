@@ -359,6 +359,9 @@ export class LrCatalogScreen extends Component {
                 ? "El producto saldrá de la carta. No se borra su historial."
                 : "El producto volverá a estar disponible en la carta.",
             confirmLabel: archiving ? "Archivar" : "Reactivar",
+            cancelLabel: "Cancelar",
+            cancel: () => {},
+            backdrop: true,
             confirm: async () => {
                 try {
                     await this.orm.call("pos.config", "lr_catalog_archive", [

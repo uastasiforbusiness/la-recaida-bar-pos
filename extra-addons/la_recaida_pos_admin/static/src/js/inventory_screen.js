@@ -314,6 +314,9 @@ export class LrInventoryScreen extends Component {
             title: "Marcar platillos relacionados",
             body: `${name} se usa en: ${names}. ¿Marcarlos también como 86?`,
             confirmLabel: "Marcar 86",
+            cancelLabel: "Cancelar",
+            cancel: () => {},
+            backdrop: true,
             confirm: async () => {
                 try {
                     const result = await this.orm.call(
@@ -356,6 +359,9 @@ export class LrInventoryScreen extends Component {
             title: "Reactivar platillos relacionados",
             body: `${name} vuelve a estar disponible y estos platillos siguen 86: ${names}. ¿Reactivarlos también?`,
             confirmLabel: "Reactivar",
+            cancelLabel: "Cancelar",
+            cancel: () => {},
+            backdrop: true,
             confirm: async () => {
                 try {
                     const result = await this.orm.call(

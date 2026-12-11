@@ -91,6 +91,8 @@ export class LrSplitScreen extends Component {
                     "Si solo querías agregar productos, vuelve y usa la cuenta existente.",
                 confirmLabel: "Crear otra cuenta",
                 cancelLabel: "Cancelar",
+                cancel: () => {},
+                backdrop: true,
                 confirm: () => this._applySplit(),
             });
             return;

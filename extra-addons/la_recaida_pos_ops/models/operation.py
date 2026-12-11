@@ -47,11 +47,36 @@ class LrPosOperation(models.Model):
     user_id = fields.Many2one(
         "res.users", default=lambda self: self.env.user, required=True
     )
+    requester_id = fields.Many2one(
+        "hr.employee", string="Solicitante", ondelete="set null", index=True
+    )
+    approver_id = fields.Many2one(
+        "hr.employee",
+        string="Encargado que autoriza",
+        ondelete="set null",
+        index=True,
+    )
+    is_approval = fields.Boolean(
+        string="Es aprobación",
+        compute="_compute_is_approval",
+        store=True,
+        index=True,
+        help="Una operación cuenta como aprobación cuando la autoriza un "
+        "encargado distinto de quien la solicita.",
+    )
     reason = fields.Char()
     payload = fields.Text()
     company_id = fields.Many2one(
         "res.company", default=lambda self: self.env.company, required=True
     )
+
+    @api.depends("requester_id", "approver_id")
+    def _compute_is_approval(self):
+        for operation in self:
+            operation.is_approval = bool(
+                operation.approver_id
+                and operation.requester_id != operation.approver_id
+            )
 
     @api.model
     def lr_log_preset_override(self, order_id, reason):

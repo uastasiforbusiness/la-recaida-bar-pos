@@ -122,6 +122,9 @@ class TestDeleteLineR12(CommonPosTest):
         self.assertEqual(len(operation), 1)
         self.assertIn(f"solicitante={self.cashier.id}", operation.payload)
         self.assertIn(f"aprobador={self.manager.id}", operation.payload)
+        self.assertEqual(operation.requester_id, self.cashier)
+        self.assertEqual(operation.approver_id, self.manager)
+        self.assertTrue(operation.is_approval)
 
     def test_wrong_manager_pin_keeps_line(self):
         self.manager.sudo().write({"pin": "1234"})

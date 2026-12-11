@@ -832,6 +832,9 @@ export class LrAdminScreen extends Component {
             title: "Eliminar impresora",
             body: `Se eliminará "${printer.name}". Las comandas dejarán de imprimirse en ella.`,
             confirmLabel: "Eliminar",
+            cancelLabel: "Cancelar",
+            cancel: () => {},
+            backdrop: true,
             confirm: async () => {
                 try {
                     await this.orm.call("pos.config", "lr_admin_printer_delete", [

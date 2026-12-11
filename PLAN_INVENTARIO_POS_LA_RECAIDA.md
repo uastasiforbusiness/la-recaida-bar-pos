@@ -1,6 +1,8 @@
 # Plan de desarrollo: inventario POS de La Recaída
 
 > **Blueprint técnico:** el diseño detallado (modelos, constraints, algoritmo de deltas, matriz de permisos, tests T1–T20, riesgos y checklist de go-live) vive en `BLUEPRINT_INVENTARIO_POS_LA_RECAIDA.md`. Las decisiones pendientes de este plan fueron **ratificadas por el dueño el 2026-12-10** con los valores propuestos; quedan cerradas en la sección 14 del blueprint (D1–D8).
+>
+> **Estado y plan de completitud (2026-12-11):** el piloto está configurado pero nunca se ejercitó (0 eventos de consumo, 0 conteos). El trabajo restante — recepción, transferencias, UI de mermas/conteos en el POS, reportes de variación y eficiencia — se prioriza en [`docs/plan-inventario-completo.md`](docs/plan-inventario-completo.md), que reordena las fases 6–7 de `docs/pendientes-inventario.md` y decide qué módulos de Odoo activar.
 
 ## Objetivo
 

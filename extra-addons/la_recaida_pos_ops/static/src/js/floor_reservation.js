@@ -201,7 +201,12 @@ patch(FloorPlan.prototype, {
                 `Se cancelarán las cuentas abiertas de la mesa ${table.table_number}. ` +
                 "Nada se borra: la mesa queda marcada en azul hasta que la liberes.",
             confirmLabel: "Marcar abandonada",
+            // Sin `cancel` la plantilla no pinta el botón Cancelar; con
+            // `backdrop: true` (apagado por defecto en POS) también se
+            // cierra al clicar fuera del diálogo.
             cancelLabel: "Cancelar",
+            cancel: () => {},
+            backdrop: true,
             confirm: async () => {
                 try {
                     await this.pos.data.orm.call(

@@ -62,6 +62,8 @@ class PosOrderLine(models.Model):
             "delete_sent_line",
             source_order_id=lines.mapped("order_id")[:1].id,
             qty=sum(lines.mapped("qty")),
+            requester_id=requester.id if requester else False,
+            approver_id=approver.id if approver else False,
             reason=reason[:255],
             payload=payload,
         )

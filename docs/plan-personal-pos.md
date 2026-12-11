@@ -404,6 +404,10 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       Verificado en producción: 5 umbrales (2026–2030), 3 ACL nuevas, límites
       12/4 y `lr_overtime_breakdown` operativo. **Pendiente:** probar en caja 2 el
       diálogo de motivo/PIN y el borrado post-KDS (sin navegador no se pudo).
+      Tour de QA agregado después: `LrQaDeleteSentLineTour` (pos_ops) sincroniza
+      la cuenta, marca la línea como enviada a KDS y recorre motivo + PIN de
+      encargado; queda por ejecutar en un entorno con Chrome.
+
       La pantalla Personal muestra desde esta versión la jornada semanal, las
       horas trabajadas y el desglose de extra (doble/triple).
 - [x] **Tercer despliegue 2026-12-11 06:20** (R15 en seis acciones y jornada en

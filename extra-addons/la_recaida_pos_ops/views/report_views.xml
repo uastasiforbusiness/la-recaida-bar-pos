@@ -75,6 +75,74 @@
         </field>
     </record>
 
+    <record id="view_lr_pos_operation_approval_list" model="ir.ui.view">
+        <field name="name">lr.pos.operation.approval.list</field>
+        <field name="model">lr.pos.operation</field>
+        <field name="arch" type="xml">
+            <list string="Aprobaciones por encargado" create="false" edit="false" delete="false">
+                <field name="create_date" string="Fecha"/>
+                <field name="operation_type"/>
+                <field name="approver_id"/>
+                <field name="requester_id"/>
+                <field name="source_order_id" optional="show"/>
+                <field name="reason"/>
+                <field name="qty" sum="Cantidad" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_pos_operation_approval_pivot" model="ir.ui.view">
+        <field name="name">lr.pos.operation.approval.pivot</field>
+        <field name="model">lr.pos.operation</field>
+        <field name="arch" type="xml">
+            <pivot string="Aprobaciones por encargado">
+                <field name="approver_id" type="row"/>
+                <field name="operation_type" type="col"/>
+                <field name="id" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_pos_operation_approval_search" model="ir.ui.view">
+        <field name="name">lr.pos.operation.approval.search</field>
+        <field name="model">lr.pos.operation</field>
+        <field name="arch" type="xml">
+            <search string="Aprobaciones por encargado">
+                <field name="approver_id"/>
+                <field name="requester_id"/>
+                <field name="reason"/>
+                <field name="source_order_id"/>
+                <!-- Filtro de periodo nativo: el cliente evalúa los dominios
+                     de búsqueda sin context_today(), que solo existe en el
+                     servidor. El menú de fecha ya ofrece Hoy, Este mes, etc. -->
+                <filter name="filter_date" string="Fecha" date="create_date"/>
+                <group>
+                    <filter name="group_approver" string="Encargado" context="{'group_by': 'approver_id'}"/>
+                    <filter name="group_requester" string="Solicitante" context="{'group_by': 'requester_id'}"/>
+                    <filter name="group_type" string="Tipo de operación" context="{'group_by': 'operation_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_approvals_by_manager" model="ir.actions.act_window">
+        <field name="name">Aprobaciones por encargado</field>
+        <field name="res_model">lr.pos.operation</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[("is_approval", "=", True)]</field>
+        <field name="search_view_id" ref="view_lr_pos_operation_approval_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin aprobaciones registradas</p>
+            <p>Cada fila es una acción que un encargado autorizó con su PIN: quién la pidió, qué se autorizó y por qué. Se puede exportar desde el botón de acciones.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_lr_approvals_by_manager" name="Aprobaciones por encargado"
+              parent="point_of_sale.menu_point_root"
+              action="action_lr_approvals_by_manager" sequence="26"
+              groups="point_of_sale.group_pos_manager"/>
+
     <menuitem id="menu_lr_table_reports" name="Reportes de mesa"
               parent="point_of_sale.menu_point_root" sequence="25"
               groups="point_of_sale.group_pos_manager"/>

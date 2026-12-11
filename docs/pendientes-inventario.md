@@ -7,6 +7,7 @@
 | **Estado del módulo** | `20.0.1.0.0`, instalado en producción (`odoo_pos`), inventario **activo con piloto cargado** |
 | **Alcance cerrado** | Fases 1–5 del `BLUEPRINT_INVENTARIO_POS_LA_RECAIDA.md` |
 | **Referencias** | `BLUEPRINT_INVENTARIO_POS_LA_RECAIDA.md` §16, `docs/pos-invariantes.md`, `skill://odoo-pos-20` |
+| **Prioridad vigente** | [`docs/plan-inventario-completo.md`](plan-inventario-completo.md) (2026-12-11): ordena el trabajo por P0–P3 y decide qué módulos de Odoo activar |
 
 ---
 

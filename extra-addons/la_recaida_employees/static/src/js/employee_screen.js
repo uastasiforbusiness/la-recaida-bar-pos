@@ -313,6 +313,8 @@ export class LrEmployeeScreen extends Component {
                 body: "Se restablecerán los permisos personalizados al preset del nuevo rol.",
                 confirmLabel: "Restablecer",
                 cancelLabel: "Cancelar",
+                cancel: () => {},
+                backdrop: true,
                 confirm: apply,
             });
             return;
@@ -450,6 +452,9 @@ export class LrEmployeeScreen extends Component {
                 ? "El empleado dejará de aparecer en el POS. No se borra su historial."
                 : "El empleado volverá a aparecer en el POS.",
             confirmLabel: archiving ? "Archivar" : "Reactivar",
+            cancelLabel: "Cancelar",
+            cancel: () => {},
+            backdrop: true,
             confirm: async () => {
                 try {
                     this.state.data = await this.orm.call(

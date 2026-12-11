@@ -52,52 +52,53 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%(title)s — La Recaída Bar</title>
 <link rel="stylesheet" href="/la_recaida_branding/static/src/css/fonts.css">
+<link rel="stylesheet" href="/la_recaida_branding/static/src/css/tokens.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0a0a0a;color:#fafafa;font-family:Geist,system-ui,sans-serif;min-height:100vh}
-header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid rgba(255,255,255,.07);background:#121212}
+body{background:var(--lr-bg);color:var(--lr-text);font-family:var(--lr-font-ui);min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid rgba(255,255,255,.07);background:var(--lr-surface)}
 .brand{display:flex;gap:12px;align-items:center}
 .brand img{width:40px;height:40px;border-radius:999px;border:1px solid rgba(223,196,152,.3)}
 h1{font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:600}
-h1 small{display:block;font-family:Geist;font-size:11px;color:#8e8e93;font-weight:400;margin-top:2px}
+h1 small{display:block;font-family:Geist;font-size:11px;color:var(--lr-muted);font-weight:400;margin-top:2px}
 #clock{font-family:'Geist Mono',monospace;font-size:24px;font-weight:600;letter-spacing:-.5px}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:20px 24px}
-.col h2{font-family:Geist;font-size:12px;font-weight:500;letter-spacing:.4px;text-transform:uppercase;color:#8e8e93;margin-bottom:10px;display:flex;justify-content:space-between}
-.col h2 span{background:#1e1e1e;border:1px solid rgba(255,255,255,.07);border-radius:999px;padding:1px 8px;color:#fafafa}
-.card{background:#161616;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px;margin-bottom:10px}
-.card.new{border-left:2px solid #e59a24}
-.card.preparing{border-left:2px solid #dfc498}
-.card.ready{border-left:2px solid #22c55e;opacity:.85}
-.card.ev-modified{border-left-color:#f08a24}
-.card.ev-partial_cancel{border-left-color:#ff5449}
-.card.ev-cancel{border-left-color:#ff5449;opacity:.7}
-.ev{font-family:Geist;font-size:10px;border-radius:999px;padding:1px 6px;border:1px solid rgba(255,84,73,.5);color:#ff8b84;margin-left:6px;white-space:nowrap}
+.col h2{font-family:Geist;font-size:12px;font-weight:500;letter-spacing:.4px;text-transform:uppercase;color:var(--lr-muted);margin-bottom:10px;display:flex;justify-content:space-between}
+.col h2 span{background:var(--lr-interactive);border:1px solid rgba(255,255,255,.07);border-radius:999px;padding:1px 8px;color:var(--lr-text)}
+.card{background:var(--lr-tile);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px;margin-bottom:10px}
+.card.new{border-left:2px solid var(--lr-accent)}
+.card.preparing{border-left:2px solid var(--lr-sand)}
+.card.ready{border-left:2px solid var(--lr-ok);opacity:.85}
+.card.ev-modified{border-left-color:var(--lr-warn)}
+.card.ev-partial_cancel{border-left-color:var(--lr-danger)}
+.card.ev-cancel{border-left-color:var(--lr-danger);opacity:.7}
+.ev{font-family:Geist;font-size:10px;border-radius:999px;padding:1px 6px;border:1px solid rgba(255,84,73,.5);color:var(--lr-danger);margin-left:6px;white-space:nowrap}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .tbl{font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;font-weight:600}
-.mins{font-family:'Geist Mono',monospace;font-size:12px;color:#8e8e93}
-.mins.late{color:#ff5449}
+.mins{font-family:'Geist Mono',monospace;font-size:12px;color:var(--lr-muted)}
+.mins.late{color:var(--lr-danger)}
 .item{display:flex;gap:8px;margin-top:6px;font-size:14px;width:100%%;text-align:left;padding:6px 4px;border-radius:8px;background:transparent;border:0;color:inherit;align-items:flex-start}
-.item:hover{background:#1e1e1e}
+.item:hover{background:var(--lr-interactive)}
 .item-main{flex:1}
-.item-state{font-family:Geist;font-size:10px;color:#8e8e93;border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:1px 6px;white-space:nowrap}
-.item-new .item-state{color:#e59a24;border-color:rgba(229,154,36,.4)}
-.item-preparing .item-state{color:#dfc498;border-color:rgba(223,196,152,.4)}
-.item-ready .item-state{color:#22c55e;border-color:rgba(34,197,94,.4)}
-.mods{color:#dfc498;font-size:11px;margin-top:2px}
-.course{color:#8e8e93;font-size:11px;margin-left:6px;border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:0 5px}
-.paid{font-family:Geist;font-size:10px;color:#22c55e;border:1px solid rgba(34,197,94,.4);border-radius:999px;padding:1px 6px}
-.order-note{color:#dfc498;font-size:12px;margin-top:8px;border-top:1px solid rgba(255,255,255,.07);padding-top:6px}
-.qty{font-family:'Geist Mono',monospace;color:#dfc498;min-width:22px}
-.note{color:#8e8e93;font-size:12px;margin-top:4px}
+.item-state{font-family:Geist;font-size:10px;color:var(--lr-muted);border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:1px 6px;white-space:nowrap}
+.item-new .item-state{color:var(--lr-accent);border-color:rgba(229,154,36,.4)}
+.item-preparing .item-state{color:var(--lr-sand);border-color:rgba(223,196,152,.4)}
+.item-ready .item-state{color:var(--lr-ok);border-color:rgba(34,197,94,.4)}
+.mods{color:var(--lr-sand);font-size:11px;margin-top:2px}
+.course{color:var(--lr-muted);font-size:11px;margin-left:6px;border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:0 5px}
+.paid{font-family:Geist;font-size:10px;color:var(--lr-ok);border:1px solid rgba(34,197,94,.4);border-radius:999px;padding:1px 6px}
+.order-note{color:var(--lr-sand);font-size:12px;margin-top:8px;border-top:1px solid rgba(255,255,255,.07);padding-top:6px}
+.qty{font-family:'Geist Mono',monospace;color:var(--lr-sand);min-width:22px}
+.note{color:var(--lr-muted);font-size:12px;margin-top:4px}
 .actions{display:flex;gap:8px;margin-top:12px}
-button{flex:1;border-radius:8px;border:1px solid rgba(255,255,255,.09);background:#1e1e1e;color:#fafafa;font-family:Geist;font-size:12px;font-weight:500;padding:9px 10px;cursor:pointer;transition:all .1s ease-out}
-button:hover{background:#181818;border-color:rgba(229,154,36,.5)}
-button.primary{background:#e59a24;border-color:#e59a24;color:#120a00;font-weight:600}
-button.primary:hover{background:#dfc498;border-color:#dfc498}
-.empty{color:#8e8e93;font-size:12px;padding:16px;border:1px dashed rgba(255,255,255,.09);border-radius:12px;text-align:center}
+button{flex:1;border-radius:8px;border:1px solid rgba(255,255,255,.09);background:var(--lr-interactive);color:var(--lr-text);font-family:Geist;font-size:12px;font-weight:500;padding:9px 10px;cursor:pointer;transition:all .1s ease-out}
+button:hover{background:var(--lr-elevated);border-color:rgba(229,154,36,.5)}
+button.primary{background:var(--lr-accent);border-color:var(--lr-accent);color:var(--lr-on-accent);font-weight:600}
+button.primary:hover{background:var(--lr-sand);border-color:var(--lr-sand)}
+.empty{color:var(--lr-muted);font-size:12px;padding:16px;border:1px dashed rgba(255,255,255,.09);border-radius:12px;text-align:center}
 </style>
 </head>
-<body>
+<body class="lr-app">
 <header>
   <div class="brand">
     <img src="/la_recaida_branding/static/src/img/logo.png" alt="La Recaída Bar">
@@ -262,18 +263,18 @@ PICKUP = """<!DOCTYPE html>
 <title>Pedidos — La Recaída Bar</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0a0a0a;color:#fafafa;font-family:Geist,system-ui,sans-serif;min-height:100vh;padding:24px}
+body{background:var(--lr-bg);color:var(--lr-text);font-family:Geist,system-ui,sans-serif;min-height:100vh;padding:24px}
 header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:14px;margin-bottom:20px}
 h1{font-family:'Plus Jakarta Sans',sans-serif;font-size:28px;font-weight:600}
 #clock{font-family:'Geist Mono',monospace;font-size:26px}
 .board{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.col h2{font-size:14px;letter-spacing:.6px;text-transform:uppercase;color:#8e8e93;margin-bottom:12px}
-.card{background:#161616;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;margin-bottom:12px}
+.col h2{font-size:14px;letter-spacing:.6px;text-transform:uppercase;color:var(--lr-muted);margin-bottom:12px}
+.card{background:var(--lr-tile);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:16px;margin-bottom:12px}
 .card.ready{border-color:rgba(34,197,94,.55)}
 .ticket{font-family:'Plus Jakarta Sans',sans-serif;font-size:34px;font-weight:700;margin-bottom:8px}
-.item{font-size:18px;color:#dfc498;margin-top:4px}
-.empty{color:#8e8e93;font-size:16px;padding:20px;border:1px dashed rgba(255,255,255,.1);border-radius:14px;text-align:center}
-</style></head><body>
+.item{font-size:18px;color:var(--lr-sand);margin-top:4px}
+.empty{color:var(--lr-muted);font-size:16px;padding:20px;border:1px dashed rgba(255,255,255,.1);border-radius:14px;text-align:center}
+</style></head><body class="lr-app">
 <header><h1>Pedidos · La Recaída Bar</h1><div id="clock">--:--</div></header>
 <div class="board">
   <div class="col"><h2>En preparación</h2><div id="preparing"></div></div>
@@ -344,7 +345,7 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 .note { font-size: 11px; padding-left: 10mm; }
 .foot { text-align: center; font-size: 10px; margin-top: 3mm; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
-</style></head><body>
+</style></head><body class="lr-app">
 <h1>LA RECAIDA BAR</h1>
 <div class="meta"><span>%(table)s</span><span>%(station)s</span></div>
 <div class="meta"><span>%(time)s</span><span>%(order_name)s</span></div>
@@ -372,7 +373,7 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 .total { display: flex; justify-content: space-between; font-size: 17px; font-weight: bold; margin-top: 2mm; }
 .foot { text-align: center; font-size: 10px; margin-top: 3mm; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
-</style></head><body>
+</style></head><body class="lr-app">
 <h1>LA RECAIDA BAR</h1>
 <div class="sub">CANTARITOS · CERVEZAS</div>
 <div class="meta"><span>%(table)s</span><span>%(time)s</span></div>

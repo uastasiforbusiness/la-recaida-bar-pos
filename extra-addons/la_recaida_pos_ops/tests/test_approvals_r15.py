@@ -65,6 +65,9 @@ class TestApprovalsR15(CommonPosTest):
         self.assertEqual(operation.reason, "Cortesía autorizada")
         self.assertIn(f"solicitante={self.cashier.id}", operation.payload)
         self.assertIn(f"aprobador={self.manager.id}", operation.payload)
+        self.assertEqual(operation.requester_id, self.cashier)
+        self.assertEqual(operation.approver_id, self.manager)
+        self.assertTrue(operation.is_approval)
 
     def test_cashier_discount_within_limit_needs_no_pin(self):
         order = self._order()
@@ -165,6 +168,9 @@ class TestApprovalsR15(CommonPosTest):
         self.assertIn(f"solicitante={waiter.id}", operation.payload)
         self.assertIn(f"aprobador={self.manager.id}", operation.payload)
         self.assertIn("in amount=10", operation.payload)
+        self.assertEqual(operation.requester_id, waiter)
+        self.assertEqual(operation.approver_id, self.manager)
+        self.assertTrue(operation.is_approval)
 
     def test_cashier_moves_cash_without_pin(self):
         self.session.write({"employee_id": self.cashier.id})
