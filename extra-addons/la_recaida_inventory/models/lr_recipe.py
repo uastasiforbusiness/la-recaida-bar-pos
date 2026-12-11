@@ -49,7 +49,7 @@ class LrRecipe(models.Model):
     )
     note = fields.Text()
 
-    @api.depends("current_version_id.cost_estimated")
+    @api.depends("version_ids.state", "version_ids.cost_estimated")
     def _compute_cost_estimated(self):
         for recipe in self:
             recipe.cost_estimated = recipe.current_version_id.cost_estimated
