@@ -1,4 +1,4 @@
-# Invariantes del POS — La Recaída Bar (21)
+# Invariantes del POS — La Recaída Bar (22)
 
 Reglas que SIEMPRE deben cumplirse. Cada una: enunciado, riesgo de negocio y verificación
 concreta. Al revisar un cambio del POS se recorre esta lista; una violación es un bug
@@ -203,8 +203,34 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
 - **Riesgo:** un solo botón que cobra o cierra según contexto; efectivo sin responsable; cierre "cuadrado" por decreto.
 - **Verificación (tests Odoo):** `TestCashDrawer` (lockdown, override, nota obligatoria) y `TestAdminServices.test_close_checklist_and_drawer_from_console` (checklist, depósito obligatorio, `day_complete`). SQL: ninguna sesión cerrada con depósito registrado tiene `lr_deposit_date` nulo.
 
+## I22 — 86 por ingrediente: oferta, nunca automática
+- **Enunciado:** marcar 86 un insumo **nunca** tumba platillos por sí solo: el sistema los lista, el manager confirma y sólo entonces se marcan. El giro inverso tampoco es automático: al reactivar el insumo se ofrecen los platillos que siguen en 86, y sólo los que **no** dependen de otro insumo caído. La cascada directa únicamente agrega marcas; jamás reactiva. Reactivar un platillo por giro inverso exige que ningún otro insumo suyo esté agotado (86 manual o stock bajo mínimo).
+- **Nota técnica:** un 86 se escribe como `available_in_pos = false` + `lr_86_manual = true` (el flag protege del 86 automático por stock). Los insumos que no se venden en el POS tienen `available_in_pos = false` **de origen**, así que ese campo por sí solo no significa 86: el bloqueo se decide por `lr_86_manual` o por `lr_min_stock > 0` con stock insuficiente.
+- **Riesgo:** vender platillos que la cocina no puede servir (reactivar de más) o dejar platillos caídos para siempre porque nadie recuerda que cayeron por un insumo (reactivar de menos, que es el fallo más frecuente).
+- **Verificación (tests Odoo + SQL + QA):** `TestLr86Cascade` (9 casos) y `TestLr86Release` (11 casos) en `la_recaida_inventory`:
+  ```bash
+  docker compose exec -T odoo sh -c 'odoo -d odoo_pos -r "$USER" -w "$PASSWORD" \
+    --test-tags /la_recaida_inventory:TestLr86Cascade --stop-after-init'
+  ```
+  SQL de platillos caídos por cascada (esperado: cada fila con motivo de insumo):
+  ```sql
+  SELECT pt.id, pt.name->>'en_US', pt.lr_86_reason
+  FROM product_template pt
+  WHERE pt.available_in_pos = false AND pt.lr_86_manual
+    AND pt.lr_86_reason LIKE '86 por ingrediente:%';
+  ```
+  QA manual: `docs/checklist-cascada-86.md`. El caso que debe fallar si se rompe el invariante: Hamburguesa cae por Carne molida, Queso también está en 86, se reactiva Carne molida → **no** debe ofrecerse reactivar Hamburguesa.
+- **Procedencia:** cada 86 deja una causa en `lr.inventory.86` (platillo, insumo, tipo `manual`/`cascada`/`stock`, motivo, usuario, fecha y `released_at`). Un platillo vuelve a la venta sólo cuando no le queda ninguna causa abierta, así que dos insumos agotados y un 86 manual conviven sin pisarse: `lr_86_reason` puede sobrescribirse, las causas no. Quitar el 86 a mano cierra todas las causas del platillo (decisión explícita del manager).
+  ```sql
+  -- causas abiertas por platillo (esperado: coherente con available_in_pos)
+  SELECT c.product_tmpl_id, count(*), array_agg(DISTINCT c.kind)
+  FROM lr_inventory_86 c WHERE c.released_at IS NULL GROUP BY 1;
+  ```
+- **[LÍMITE CONOCIDO]** El 86 automático por stock (`_lr_recompute_86`, en `la_recaida_pos_admin`) no puede registrar causa: ese módulo es dependencia de `inventory` y no puede referenciar su modelo. Esas marcas se evalúan por el criterio de descarte (insumo con `lr_86_manual` o con `lr_min_stock > 0` y stock insuficiente), que se aplica siempre, además de las causas. Las marcas hechas antes de existir `lr.inventory.86` tampoco tienen causa y caen en el mismo criterio.
+
 ## Automatización prioritaria
 
-Convertir en test fijo (Odoo `--test-tags` o tour JS): I1, I3, I4, I8, I10, I11, I13, I14, I21.
+Convertir en test fijo (Odoo `--test-tags` o tour JS): I1, I3, I4, I8, I10, I11, I13, I14, I21, I22
+(I22 ya cuenta con `TestLr86Cascade` y `TestLr86Release`; falta el tour de UI).
 Las demás quedan como consulta programada de solo lectura o checklist de QA en
 `docs/qa-final.md` antes de cada entrega.

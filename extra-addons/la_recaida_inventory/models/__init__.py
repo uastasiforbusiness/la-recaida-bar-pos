@@ -3,6 +3,7 @@ from . import lr_recipe
 from . import lr_consume_event
 from . import lr_waste
 from . import lr_inventory_count
+from . import lr_inventory_86
 from . import stock_move
 from . import uom_uom
 from . import pos_order_line

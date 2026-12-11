@@ -332,6 +332,262 @@ class PosConfig(models.Model):
         )
         return True
 
+    # ------------------------------------------------------------------
+    # 86 por ingrediente (cascada por recetas publicadas)
+    # ------------------------------------------------------------------
+    def _lr_86_dependents(self, template, config):
+        """Productos vendidos cuya receta publicada usa `template` como ingrediente.
+
+        Solo recetas vigentes y activas de la compañía del POS. Un producto
+        archivado o de otra compañía no está en la carta y no se toca.
+        """
+        variants = template.product_variant_ids
+        if not variants:
+            return self.env["product.template"]
+        lines = (
+            self.env["lr.recipe.line"]
+            .sudo()
+            .search(
+                [
+                    ("version_id.state", "=", "published"),
+                    ("version_id.company_id", "=", config.company_id.id),
+                    ("ingredient_id", "in", variants.ids),
+                ]
+            )
+        )
+        recipes = lines.version_id.recipe_id.filtered("active")
+        return recipes.product_id.product_tmpl_id.filtered(
+            lambda product: product.id != template.id
+            and product.active
+            and (not product.company_id or product.company_id == config.company_id)
+        )
+
+    def _lr_inventory_template(self, config, template_id):
+        try:
+            template_id = int(template_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El producto no es válido."))
+        template = self.env["product.template"].sudo().browse(template_id).exists()
+        if not template:
+            raise UserError(self.env._("El producto no existe."))
+        if template.company_id and template.company_id != config.company_id:
+            raise AccessError(
+                self.env._("El producto no pertenece a esta compañía.")
+            )
+        return template
+
+    @api.model
+    def lr_inventory_86_impact(self, config_id, template_id):
+        """Qué platillos se caen si se agota este producto. Solo lectura."""
+        self._lr_admin_require_manager()
+        config = self._lr_admin_config(config_id)
+        template = self._lr_inventory_template(config, template_id)
+        rows = [
+            {
+                "id": product.id,
+                "name": product.name,
+                "available_in_pos": product.available_in_pos,
+            }
+            for product in self._lr_86_dependents(template, config)
+        ]
+        return {
+            "products": rows,
+            "count": len(rows),
+            "pending": len([row for row in rows if row["available_in_pos"]]),
+        }
+
+    @api.model
+    def lr_inventory_86_cascade(self, config_id, template_id, reason=None):
+        """Marca 86 los platillos que usan el producto agotado como ingrediente.
+
+        No reactiva nada: solo agrega marcas. Es idempotente porque filtra los
+        que ya están fuera de la carta.
+        """
+        self._lr_admin_require_manager()
+        config = self._lr_admin_config(config_id)
+        template = self._lr_inventory_template(config, template_id)
+        dependents = self._lr_86_dependents(template, config).filtered(
+            "available_in_pos"
+        )
+        if not dependents:
+            return {"updated": 0, "names": []}
+        note = str(reason or "").strip() or self.env._(
+            "86 por ingrediente: %(name)s", name=template.name
+        )
+        # Mismo par de campos que el 86 manual: `available_in_pos` es lo que
+        # filtra el POS y `lr_86_manual` impide que el automático lo revierta.
+        # sudo: point_of_sale.group_pos_manager solo tiene lectura en productos.
+        dependents.sudo().write(
+            {
+                "available_in_pos": False,
+                "lr_86_manual": True,
+                "lr_86_reason": note,
+            }
+        )
+        cause_model = self.env["lr.inventory.86"]
+        for dependent in dependents:
+            cause_model._lr_mark(dependent, "cascade", source=template, reason=note)
+        return {"updated": len(dependents), "names": dependents.mapped("name")}
+
+    # ------------------------------------------------------------------
+    # Giro inverso: reactivar el insumo
+    # ------------------------------------------------------------------
+    def _lr_86_ingredients_of(self, product, config):
+        """Insumos de las recetas publicadas que producen `product`."""
+        versions = (
+            self.env["lr.recipe.version"]
+            .sudo()
+            .search(
+                [
+                    ("state", "=", "published"),
+                    ("recipe_id.company_id", "=", config.company_id.id),
+                    ("recipe_id.active", "=", True),
+                    ("recipe_id.product_id", "in", product.product_variant_ids.ids),
+                ]
+            )
+        )
+        return versions.line_ids.ingredient_id.product_tmpl_id
+
+    def _lr_86_is_blocked(self, template):
+        """El insumo está fuera de servicio: 86 manual o bajo el mínimo.
+
+        No alcanza con `available_in_pos`: los insumos que nunca se venden en el
+        POS lo tienen en False desde que se crean, y eso no es un 86.
+        """
+        if template.lr_86_manual:
+            return True
+        return template.lr_min_stock > 0 and not template.available_in_pos
+
+    def _lr_86_releasable(self, config, template):
+        """Platillos en 86 que este insumo puede devolver a la carta.
+
+        Con procedencia registrada se decide por causas abiertas: el platillo
+        vuelve sólo si no queda ninguna causa vigente (otro insumo agotado o un
+        86 manual). Las marcas anteriores al registro no tienen causas y se
+        resuelven por descarte de insumos bloqueados, como antes.
+        """
+        cause_model = self.env["lr.inventory.86"]
+        candidates = self._lr_86_dependents(template, config).filtered(
+            lambda product: not product.available_in_pos
+        )
+        releasable = self.env["product.template"]
+        for product in candidates:
+            # Primero el descarte por insumos: cubre las marcas hechas fuera de
+            # este flujo (backend, automatización de stock) que no dejan causa.
+            others = self._lr_86_ingredients_of(product, config).filtered(
+                lambda ingredient: ingredient.id != template.id
+                and self._lr_86_is_blocked(ingredient)
+            )
+            if others:
+                continue
+            open_causes = cause_model._lr_open_for(product)
+            if not open_causes:
+                releasable |= product
+                continue
+            own_causes = open_causes.filtered(
+                lambda cause: cause.source_tmpl_id.id == template.id
+            )
+            if not own_causes:
+                continue
+            # Una causa sin insumo es manual; una con insumo sigue vigente
+            # mientras ese insumo esté bloqueado.
+            blocking = (open_causes - own_causes).filtered(
+                lambda cause: not cause.source_tmpl_id
+                or self._lr_86_is_blocked(cause.source_tmpl_id)
+            )
+            if not blocking:
+                releasable |= product
+        return releasable
+
+    @api.model
+    def lr_inventory_86_release_impact(self, config_id, template_id):
+        """Qué platillos puede reactivar este insumo. Solo lectura."""
+        self._lr_admin_require_manager()
+        config = self._lr_admin_config(config_id)
+        template = self._lr_inventory_template(config, template_id)
+        cause_model = self.env["lr.inventory.86"]
+        rows = []
+        for product in self._lr_86_releasable(config, template):
+            causes = cause_model._lr_open_for(product)
+            rows.append(
+                {
+                    "id": product.id,
+                    "name": product.name,
+                    "sources": [
+                        cause.source_tmpl_id.name
+                        for cause in causes
+                        if cause.source_tmpl_id
+                    ],
+                    "manual": any(not cause.source_tmpl_id for cause in causes),
+                }
+            )
+        return {"products": rows, "count": len(rows)}
+
+    @api.model
+    def lr_inventory_86_release(self, config_id, template_id):
+        """Reactiva los platillos cuya única causa de 86 era este insumo.
+
+        Nunca es automático: la pantalla lo ofrece y el manager confirma.
+        Idempotente, porque la segunda corrida ya no encuentra platillos en 86.
+        """
+        self._lr_admin_require_manager()
+        config = self._lr_admin_config(config_id)
+        template = self._lr_inventory_template(config, template_id)
+        releasable = self._lr_86_releasable(config, template)
+        if not releasable:
+            return {"updated": 0, "names": []}
+        cause_model = self.env["lr.inventory.86"]
+        released = self.env["product.template"]
+        for product in releasable:
+            causes = cause_model._lr_open_for(product)
+            closable = causes.filtered(
+                lambda cause: cause.source_tmpl_id.id == template.id
+                or (
+                    cause.kind == "cascade"
+                    and cause.source_tmpl_id
+                    and not self._lr_86_is_blocked(cause.source_tmpl_id)
+                )
+            )
+            if closable:
+                closable.write({"released_at": fields.Datetime.now()})
+            if not cause_model._lr_open_for(product):
+                released |= product
+        if not released:
+            return {"updated": 0, "names": []}
+        # sudo: point_of_sale.group_pos_manager solo tiene lectura en productos.
+        released.sudo().write(
+            {
+                "available_in_pos": True,
+                "lr_86_manual": False,
+                "lr_86_reason": False,
+            }
+        )
+        return {"updated": len(released), "names": released.mapped("name")}
+
+    @api.model
+    def lr_inventory_save(self, config_id, template_id, vals):
+        """Registra la procedencia del 86 manual sin cambiar el flujo original.
+
+        `lr_inventory_save` vive en `la_recaida_pos_admin`; este módulo lo
+        extiende para dejar la causa. Quitar el 86 a mano cierra *todas* las
+        causas abiertas: es la decisión explícita del manager.
+        """
+        result = super().lr_inventory_save(config_id, template_id, vals)
+        if not isinstance(vals, dict) or "is_86" not in vals:
+            return result
+        config = self._lr_admin_config(config_id)
+        template = self._lr_inventory_template(config, template_id)
+        cause_model = self.env["lr.inventory.86"]
+        if vals.get("is_86"):
+            cause_model._lr_mark(
+                template, "manual", reason=self.env._("Marcado en el POS")
+            )
+        else:
+            open_causes = cause_model._lr_open_for(template)
+            if open_causes:
+                open_causes.write({"released_at": fields.Datetime.now()})
+        return result
+
     def _lr_inventory_count(self, config, count_id):
         try:
             count_id = int(count_id)

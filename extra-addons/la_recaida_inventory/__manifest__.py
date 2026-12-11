@@ -1,6 +1,6 @@
 {
     "name": "La Recaída Inventario",
-    "version": "20.0.1.1.0",
+    "version": "20.0.1.4.0",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Recetas, consumo al preparar, mermas y conteos para el POS",

@@ -1,3 +1,6 @@
+from . import test_86_cascade
+from . import test_86_provenance
+from . import test_86_release
 from . import test_consume_event
 from . import test_cost_report
 from . import test_count

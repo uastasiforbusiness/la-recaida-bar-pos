@@ -13,3 +13,5 @@ access_lr_inventory_count_user,lr.inventory.count user,lr.inventory.count,point_
 access_lr_inventory_count_manager,lr.inventory.count manager,lr.inventory.count,point_of_sale.group_pos_manager,crud,
 access_lr_inventory_count_line_user,lr.inventory.count.line user,lr.inventory.count.line,point_of_sale.group_pos_user,r,
 access_lr_inventory_count_line_manager,lr.inventory.count.line manager,lr.inventory.count.line,point_of_sale.group_pos_manager,crud,
+access_lr_inventory_86_user,lr.inventory.86 user,lr.inventory.86,point_of_sale.group_pos_user,r,
+access_lr_inventory_86_manager,lr.inventory.86 manager,lr.inventory.86,point_of_sale.group_pos_manager,crud,
