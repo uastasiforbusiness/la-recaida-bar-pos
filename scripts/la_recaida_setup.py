@@ -445,10 +445,6 @@ else:
         }
     )
 
-for other in env["restaurant.floor"].search([]):
-    if other.id != floor.id:
-        other.write({"active": False})
-
 for number in range(1, 7):
     table = env["restaurant.table"].search(
         [("floor_id", "=", floor.id), ("table_number", "=", number)], limit=1
@@ -477,7 +473,11 @@ for number in range(1, 7):
     else:
         env["restaurant.table"].create(values)
 
-pos_config.write({"floor_ids": [(6, 0, [floor.id])]})
+# Los pisos se administran en scripts/la_recaida_setup_floors.py (Barra + Salon).
+# Aqui solo se asegura el Salon: archivar otros pisos dejaba el servicio de
+# barra sin mesas (bug detectado en produccion).
+active_floors = env["restaurant.floor"].search([("active", "=", True)])
+pos_config.write({"floor_ids": [(6, 0, (active_floors | floor).ids)]})
 
 env.cr.commit()
 

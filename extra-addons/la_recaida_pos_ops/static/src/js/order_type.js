@@ -6,13 +6,27 @@
  */
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
+import { PosOrder } from "@point_of_sale/app/models/pos_order";
 import { LrSalonCart } from "@la_recaida_branding/js/pos_sidebar";
+import { lrNotifyError } from "@la_recaida_branding/js/notify";
 
 const LR_ORDER_TYPES = [
     { key: "dine_in", label: "Mesa" },
     { key: "takeout", label: "Para llevar" },
     { key: "delivery", label: "Domicilio" },
 ];
+
+patch(PosOrder.prototype, {
+    setup(vals) {
+        super.setup(vals);
+        // La serialización manda false por los campos sin valor; para que el
+        // default del servidor (required=True) nunca reciba NULL, la orden
+        // nace con su tipo explícito.
+        if (!this.lr_order_type) {
+            this.lr_order_type = "dine_in";
+        }
+    },
+});
 
 patch(LrSalonCart.prototype, {
     lrOrderTypes() {
@@ -36,11 +50,11 @@ patch(LrSalonCart.prototype, {
                 // Sin id aun: el tipo viaja con el proximo envio de la cuenta.
                 order.updateLastChange?.();
             }
-        } catch {
-            this.pos.notification.add(
-                _t("No se pudo guardar el tipo de pedido."),
-                { type: "danger" }
-            );
+        } catch (error) {
+            lrNotifyError(this.pos, error, {
+                title: _t("No se pudo guardar el tipo de pedido"),
+                hint: _t("Revisa la conexión y vuelve a elegir el tipo."),
+            });
         }
     },
 });

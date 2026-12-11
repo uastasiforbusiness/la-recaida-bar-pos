@@ -213,7 +213,7 @@ patrón de interacción. Cybrosys es LGPL-3, pero su UI es la menos completa.
 | Info, backend, debug, categorías, pricelist/fiscal/quotation | **Ocultar** para roles sin acceso, derivado de los getters del core `pos_hr` — no toggles nuevos. | NextFlow Navigation, vía core |
 | Cerrar POS / cerrar sesión | manager (ya lo da el core); sin capacidad nueva. | Odoo 20 `canClosePos` del plugin |
 | Pisos / mesas | **Sin cambio:** nada de pisos deshabilitados ocultos (I7). Piso con drafts siempre visible. | Rechazo explícito de Sensible |
-| Transferir / unir mesas | **Sin UI nueva:** acción prohibida en este POS (I7, decisión 2026-12-09). | Invariante I7 |
+| Transferir / unir mesas | **Sin UI nueva:** se usa el flujo nativo, reabierto el 2026-12-11 (I7 actualizada). El control de acceso sigue en las capacidades del rol. | Invariante I7 |
 | Multi-cajero en sesión | Los estados deshabilitado/oculto se recalculan al `setCashier`: avatar + rol visibles siempre; sin rol (`none`) se deniega. | Cybrosys multi-cashier + `logged_employee_ids` |
 
 - **Feedback contextual futuro (MAC5, fuera de esta fase):** línea con badge
@@ -228,8 +228,8 @@ patrón de interacción. Cybrosys es LGPL-3, pero su UI es la menos completa.
 
 - Los ~35 booleanos `hide_*` de NextFlow/Sensible como modelo de datos: se respetan
   como **checklist de superficies** (cada grupo debe mapear), no como esquema.
-- Ocultar pisos (Sensible) y botones de transferir/unir (NextFlow/Sensible): prohibidos
-  o riesgosos por I7 en este bar.
+- Ocultar pisos (Sensible): riesgoso por I7. Los botones de transferir/unir se reabrieron el
+  2026-12-11 con el flujo nativo; no se ocultan.
 - `Hide Tip Button` / toques a propina: la propina es flujo nativo y se atribuye al
   cajero (R4/R9 del plan maestro); ocultar el botón rompería el cobro.
 - Configuración «solo admin de Odoo» de Cybrosys: aquí manda `group_employee_manager`

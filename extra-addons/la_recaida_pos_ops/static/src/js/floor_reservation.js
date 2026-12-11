@@ -9,6 +9,18 @@ import { _t } from "@web/core/l10n/translation";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { FloorPlan } from "@pos_restaurant/app/screens/floor_screen/floor_plan/floor_plan";
+import { lrNotifyError } from "@la_recaida_branding/js/notify";
+
+// La posición de una mesa vive en el transform CSS del elemento arrastrado.
+const LR_TRANSLATE_RE = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/;
+
+function lrReadTranslate(element) {
+    const match = LR_TRANSLATE_RE.exec(element?.style?.transform || "");
+    if (!match) {
+        return null;
+    }
+    return { left: Number(match[1]), top: Number(match[2]) };
+}
 
 const LR_CHECK_STATE_LABELS = {
     draft: "Borrador",
@@ -76,16 +88,31 @@ patch(FloorPlan.prototype, {
         }
     },
 
-    // Enlazar mesas arrastrando en el plano también queda fuera de alcance.
-    // Desvincular una unión previa sí se permite para poder deshacerla.
+    // Arrastrar una mesa la reubica en el plano: es la única edición de plano
+    // abierta a todos los puestos, sin el editor completo. Soltar sobre otra
+    // mesa conserva la unión nativa; soltar en vacío guarda la posición.
     mergeOrder(table, parentTable, parentSide, element) {
-        if (!parentTable) {
+        if (parentTable) {
             return super.mergeOrder(table, parentTable, parentSide, element);
         }
-        this.pos.notification.add(_t("Unir o transferir mesas no está disponible."), {
-            type: "warning",
-        });
-        return false;
+        this.lrSaveTablePosition(table, element);
+        return true;
+    },
+
+    async lrSaveTablePosition(table, element) {
+        const position = lrReadTranslate(element);
+        if (!position || !table?.uuid) {
+            return;
+        }
+        this.floorPlanStore.updateElement(table.uuid, position);
+        try {
+            await this.floorPlanStore.save();
+        } catch {
+            this.pos.notification.add(
+                _t("No se pudo guardar la posición de la mesa."),
+                { type: "danger" }
+            );
+        }
     },
 
     lrTableStatus(table) {
@@ -187,11 +214,10 @@ patch(FloorPlan.prototype, {
                     await this.pos.data.resetIndexedDB();
                     window.location.reload();
                 } catch (error) {
-                    this.pos.notification.add(
-                        error?.data?.message ||
-                            _t("No se pudo marcar la mesa como abandonada."),
-                        { type: "danger" }
-                    );
+                    lrNotifyError(this.pos, error, {
+                        title: _t("No se marcó la mesa como abandonada"),
+                        hint: _t("Vuelve a intentar; la mesa sigue en su estado anterior."),
+                    });
                 }
             },
         });
@@ -213,10 +239,10 @@ patch(FloorPlan.prototype, {
             table.lr_floor_state = state || false;
             table.lr_floor_state_since = state ? new Date().toISOString() : false;
         } catch (error) {
-            this.pos.notification.add(
-                error?.data?.message || _t("No se pudo cambiar el estado de la mesa."),
-                { type: "danger" }
-            );
+            lrNotifyError(this.pos, error, {
+                title: _t("No se cambió el estado de la mesa"),
+                hint: _t("Actualiza el plano y vuelve a intentar."),
+            });
         } finally {
             this.lrStateBusy = false;
         }
@@ -278,24 +304,4 @@ patch(PosStore.prototype, {
         return super.setTableFromUi(table, orderUuid);
     },
 
-    // Unir y transferir mesas quedan fuera de alcance: la mesa se libera
-    // cobrando sus cuentas, no moviéndolas a otra mesa (ver docs/pos-invariantes.md I7).
-    // Se bloquean también los accesos nativos (arrastre, botones y popup).
-    startTransferOrder() {
-        this.notification.add(_t("Unir o transferir mesas no está disponible."), {
-            type: "warning",
-        });
-    },
-
-    async transferOrder() {
-        this.notification.add(_t("Unir o transferir mesas no está disponible."), {
-            type: "warning",
-        });
-    },
-
-    async mergeTableOrders() {
-        this.notification.add(_t("Unir o transferir mesas no está disponible."), {
-            type: "warning",
-        });
-    },
 });

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_pos_notice_list" model="ir.ui.view">
+        <field name="name">lr.pos.notice.list</field>
+        <field name="model">lr.pos.notice</field>
+        <field name="arch" type="xml">
+            <list string="Avisos y errores del POS" create="false" edit="false"
+                  decoration-danger="level == 'error'"
+                  decoration-warning="level == 'warning'">
+                <field name="last_seen"/>
+                <field name="level" widget="badge"
+                       decoration-danger="level == 'error'"
+                       decoration-warning="level == 'warning'"
+                       decoration-success="level == 'success'"
+                       decoration-info="level == 'info'"/>
+                <field name="title"/>
+                <field name="message" optional="show"/>
+                <field name="count" optional="show"/>
+                <field name="user_id" optional="show"/>
+                <field name="config_id" optional="show"/>
+                <field name="session_id" optional="hide"/>
+                <field name="order_reference" optional="hide"/>
+                <field name="screen" optional="hide"/>
+                <field name="create_date" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_pos_notice_form" model="ir.ui.view">
+        <field name="name">lr.pos.notice.form</field>
+        <field name="model">lr.pos.notice</field>
+        <field name="arch" type="xml">
+            <form string="Aviso del POS" create="false">
+                <header>
+                    <field name="level" widget="statusbar" statusbar_visible="error,warning"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="title"/></h1>
+                    </div>
+                    <group>
+                        <group string="Que paso">
+                            <field name="message" nolabel="1"/>
+                            <field name="hint" nolabel="1"/>
+                        </group>
+                        <group string="Contexto">
+                            <field name="user_id"/>
+                            <field name="config_id"/>
+                            <field name="session_id"/>
+                            <field name="order_reference"/>
+                            <field name="screen"/>
+                            <field name="source"/>
+                            <field name="count"/>
+                            <field name="last_seen"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Detalle tecnico" name="technical">
+                            <field name="technical" readonly="1" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_pos_notice_search" model="ir.ui.view">
+        <field name="name">lr.pos.notice.search</field>
+        <field name="model">lr.pos.notice</field>
+        <field name="arch" type="xml">
+            <search string="Avisos y errores">
+                <field name="title"/>
+                <field name="message"/>
+                <field name="user_id"/>
+                <field name="config_id"/>
+                <field name="order_reference"/>
+                <filter name="filter_error" string="Errores" domain="[('level', '=', 'error')]"/>
+                <filter name="filter_warning" string="Avisos" domain="[('level', '=', 'warning')]"/>
+                <separator/>
+                <filter name="filter_today" string="Hoy"
+                        domain="[('last_seen', '&gt;=', context_today().strftime('%Y-%m-%d 00:00:00'))]"/>
+                <separator/>
+                <filter name="group_level" string="Gravedad" context="{'group_by': 'level'}"/>
+                <filter name="group_config" string="Caja" context="{'group_by': 'config_id'}"/>
+                <filter name="group_user" string="Usuario" context="{'group_by': 'user_id'}"/>
+                <filter name="group_screen" string="Pantalla" context="{'group_by': 'screen'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_pos_notices" model="ir.actions.act_window">
+        <field name="name">Avisos y errores del POS</field>
+        <field name="res_model">lr.pos.notice</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_lr_pos_notice_search"/>
+        <field name="context">{'search_default_filter_error': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin avisos registrados</p>
+            <p>Los errores y avisos que ve el cajero quedan aqui con su motivo, la correccion sugerida y el contexto de la caja.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_lr_pos_notices" name="Avisos y errores"
+              parent="point_of_sale.menu_point_root" sequence="30"
+              groups="point_of_sale.group_pos_manager"
+              action="action_lr_pos_notices"/>
+</odoo>

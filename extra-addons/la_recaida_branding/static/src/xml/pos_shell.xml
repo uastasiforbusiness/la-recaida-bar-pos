@@ -53,11 +53,7 @@
     <t t-name="la_recaida_branding.LrIcon" t-translation="off">
         <svg class="lr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <g t-if="icon === 'table'">
-                <rect x="3" y="4" width="18" height="16" rx="2"/>
-                <path d="M3 10h18M9 4v16M15 4v16"/>
-            </g>
-            <g t-elif="icon === 'receipt'">
+            <g t-if="icon === 'receipt'">
                 <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/>
                 <path d="M9 8h6M9 12h6"/>
             </g>
@@ -73,6 +69,10 @@
             <g t-elif="icon === 'cash'">
                 <rect x="3" y="9" width="18" height="11" rx="2"/>
                 <path d="M7 9V5h10v4M7 14h10M12 9v11"/>
+            </g>
+            <g t-elif="icon === 'list'">
+                <path d="M8 6h13M8 12h13M8 18h13"/>
+                <path d="M3 6h.01M3 12h.01M3 18h.01"/>
             </g>
             <g t-elif="icon === 'box'">
                 <path d="M21 8l-9-5-9 5v8l9 5 9-5z"/>
@@ -111,12 +111,54 @@
     <!-- Cabecera del panel de orden -->
     <t t-name="la_recaida_branding.LrOrderHeader" t-translation="off">
         <div class="lr-orderhead">
+            <!-- Gate de tipo: bloquea la carta en cuentas nuevas sin destino.
+                 Salón abre el plano; Barra/Para llevar piden el nombre. -->
+            <div class="lr-type-gate" t-if="this.typeGateVisible()">
+                <div class="lr-type-gate-card" role="dialog" aria-modal="true" aria-labelledby="lr-type-gate-title">
+                    <button type="button" class="lr-type-gate-close" t-if="!this.needsTypeChoice()"
+                            t-on-click="() => this.closeTypeGate()" aria-label="Cerrar">×</button>
+                    <span class="lr-type-gate-eyebrow">Tipo de pedido</span>
+                    <h2 id="lr-type-gate-title">¿Cómo es esta cuenta?</h2>
+                    <p>Elige el tipo antes de tomar la comanda.</p>
+                    <div class="lr-type-gate-options" role="group" aria-label="Tipo de pedido">
+                        <button t-foreach="this.presets()" t-as="preset" t-key="preset.id" type="button"
+                                class="lr-type-gate-option"
+                                t-att-class="{'lr-active': preset.id === this.presetId()}"
+                                t-att-aria-pressed="preset.id === this.presetId() ? 'true' : 'false'"
+                                t-att-disabled="this.state.switching"
+                                t-on-click="() => this.choosePreset(preset)">
+                            <strong t-out="preset.name"/>
+                            <span t-if="preset.identification === 'name'">Nombre del cliente</span>
+                            <span t-elif="preset.identification === 'none'">Abrir mesa</span>
+                            <span t-else="">Identificación del cliente</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
             <div class="lr-orderhead-main">
-                <h2 t-out="this.tableName()"/>
+                <h2 t-out="this.destination()"/>
                 <p t-out="this.orderLabel()"/>
+                <button type="button" class="lr-ordertype-current" t-if="this.showTypes()"
+                        t-on-click="() => this.openTypeGate()" aria-haspopup="dialog">
+                    <t t-out="this.currentPresetName() + ' ▾'"/>
+                </button>
             </div>
             <div class="lr-orderhead-actions">
+                <span class="lr-orderhead-hint" t-if="this.sendHint()" t-out="this.sendHint()"/>
                 <span class="lr-orderhead-pill" t-if="this.guests()" t-out="this.guests() + 'p'"/>
+                <button type="button" class="lr-orderhead-tables" t-if="this.showTables()"
+                        t-on-click="() => this.goTables()">
+                    Mesas
+                </button>
+                <button type="button" class="lr-orderhead-pay" t-if="this.showPay()"
+                        t-att-class="{'lr-pay-pin': !this.canPay()}"
+                        t-att-disabled="this.state.paying"
+                        t-on-click="() => (this.canPay() ? this.pay() : this.payWithPin())">
+                    <t t-if="this.canPay()">
+                        Cobrar · <t t-out="this.total()"/>
+                    </t>
+                    <t t-else="">Cobrar con PIN</t>
+                </button>
                 <button type="button" class="lr-orderhead-split" t-if="this.canSplit()"
                         t-on-click="() => this.openSplit()">
                     Dividir
@@ -238,7 +280,7 @@
                     <t t-else="">☰ Ocultar</t>
                 </button>
                 <button type="button" class="lr-salon-cart-close" t-on-click="() => this.closeCart()"
-                        title="Volver al plano" aria-label="Volver al plano">←</button>
+                        title="Volver a las mesas" aria-label="Volver a las mesas">← Mesas</button>
             </div>
             <div class="lr-salon-cart-lines" t-if="this.lines().length">
                 <div class="lr-salon-cart-line" t-foreach="this.lines()" t-as="line" t-key="line.id">
@@ -295,20 +337,28 @@
         </xpath>
     </t>
 
-    <!-- Unir y transferir mesas están fuera de alcance (RULES #11): fuera el
-         botón nativo. Las acciones quedan además bloqueadas en pos_ops. -->
-    <t t-inherit="pos_restaurant.ControlButtons" t-inherit-mode="extension">
-        <xpath expr="//button[contains(@t-on-click.stop, 'clickTransferOrder')]" position="replace"/>
+    <!-- E4: en Cuentas se marca si la comanda ya salió a estación. -->
+    <t t-inherit="point_of_sale.TicketScreen" t-inherit-mode="extension">
+        <xpath expr="//div[@id='order-tags']" position="after">
+            <div t-if="this.lrWasSent(order)" class="badge rounded lr-sent-badge ms-1">
+                Enviada
+            </div>
+        </xpath>
     </t>
 
     <t t-inherit="pos_restaurant.FloorScreen" t-inherit-mode="extension">
-        <!-- Carrito de la mesa abierta, visible solo en Salón cuando hay una
-             orden activa: el mesero toma la orden sin entrar al cajero. -->
+        <!-- Carta y carrito de la mesa abierta, visibles solo en Salón
+             cuando hay una orden activa: el mesero toma la orden sin
+             entrar al cajero. (E5 quedó revertida: el menú se queda
+             en el Salón, sobre el carrito lateral.) -->
         <xpath expr="//NumpadDropdown" position="before">
             <LrSalonAgenda/>
             <LrSalonMenu/>
             <LrSalonCart/>
         </xpath>
+        <!-- El acomodo de mesas se edita en el backend, no en la tablet:
+             el editor de plano no se abre desde el POS. -->
+        <xpath expr="//button[hasclass('edit-plan')]" position="replace"/>
     </t>
 
     <t t-inherit="point_of_sale.CategorySelector" t-inherit-mode="extension">
@@ -362,9 +412,6 @@
                     <button type="button" class="lr-table-action"
                             t-if="!table.lr_floor_state and lrChecks.length"
                             t-on-click="(ev) => this.lrSetTableState(table, 'check_requested', ev)">Cuenta</button>
-                    <button type="button" class="lr-table-action"
-                            t-if="!table.lr_floor_state"
-                            t-on-click="(ev) => this.lrSetTableState(table, 'cleaning', ev)">Limpiar</button>
                     <button type="button" class="lr-table-action"
                             t-if="!table.lr_floor_state and this.pos.config.lr_can_manage_tables"
                             t-on-click="(ev) => this.lrSetTableState(table, 'blocked', ev)">Bloquear</button>

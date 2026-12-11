@@ -10,7 +10,6 @@ import { registry } from "@web/core/registry";
 import { KeepLast } from "@web/core/utils/concurrency";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 
-const STATIONS = { bar: "Barra", kitchen: "Cocina" };
 
 const num = (value) => Number(value || 0);
 const qty = (value) => (Number.isInteger(num(value)) ? String(num(value)) : num(value).toFixed(2));
@@ -21,26 +20,6 @@ const displayName = (many2one) => (Array.isArray(many2one) ? many2one[1] : "—"
  * qué columnas se pintan y cómo se traduce cada fila.
  */
 export const LR_TOOL_SOURCES = {
-    impresion: {
-        title: "Impresión y Rutas",
-        hint: "Impresoras ESC/POS que reciben las comandas de barra y cocina.",
-        model: "kds.printer",
-        fields: ["name", "station", "ip", "port", "auto_print", "active"],
-        order: "station, name",
-        empty: "No hay impresoras configuradas. Créalas en Punto de Venta > Impresoras KDS.",
-        columns: ["Impresora", "Estación", "Dirección", "Automática", "Estado"],
-        row: (record) => ({
-            id: record.id,
-            tone: record.active ? "ok" : "off",
-            cells: [
-                record.name || "Sin nombre",
-                STATIONS[record.station] || record.station || "—",
-                `${record.ip || "—"}:${record.port || 9100}`,
-                record.auto_print ? "Sí" : "No",
-                record.active ? "Activa" : "Inactiva",
-            ],
-        }),
-    },
     inventario: {
         title: "Control de Stock",
         hint: "Existencias por ubicación interna de la compañía.",
@@ -112,6 +91,7 @@ export class LrToolsScreen extends Component {
     currentSource() {
         return LR_TOOL_SOURCES[this.props.module] || LR_TOOL_SOURCES.inventario;
     }
+
 
     visibleRows() {
         const query = this.state.query.trim().toLowerCase();

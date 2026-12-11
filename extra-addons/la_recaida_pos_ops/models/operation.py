@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, ValidationError
 
 
 class LrPosOperation(models.Model):
@@ -26,6 +27,7 @@ class LrPosOperation(models.Model):
             ("table_blocked", "Bloquear mesa"),
             ("table_state_clear", "Liberar mesa"),
             ("table_abandoned", "Se fue sin pagar"),
+            ("preset_override", "Cambio de tipo tras envío"),
         ],
         required=True,
         index=True,
@@ -44,6 +46,34 @@ class LrPosOperation(models.Model):
     company_id = fields.Many2one(
         "res.company", default=lambda self: self.env.company, required=True
     )
+
+    @api.model
+    def lr_log_preset_override(self, order_id, reason):
+        """Registra el cambio de tipo de una cuenta ya enviada a estación.
+
+        Solo un encargado puede reetiquetar (Barra / Para llevar / Salón)
+        una cuenta cuya comanda ya salió, y el motivo queda guardado aquí.
+        Lo invoca el frontend del POS; el grupo se verifica también aquí
+        porque la UI no es una barrera de seguridad. Devuelve el id de la
+        operación registrada.
+        """
+        if not self.env.user.has_group("point_of_sale.group_pos_manager"):
+            raise AccessError(
+                _("Solo un encargado puede cambiar el tipo tras el envío.")
+            )
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValidationError(_("El motivo es obligatorio."))
+        order = self.env["pos.order"].browse(order_id).exists()
+        if not order or order.state != "draft":
+            raise ValidationError(_("La cuenta ya no existe o está cerrada."))
+        record = self.log(
+            "preset_override",
+            source_order_id=order.id,
+            reason=reason,
+            payload=f"preset anterior: {order.preset_id.name or '-'}",
+        )
+        return record.id
 
     @api.private
     @api.model

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!--
+      Los avisos de La Recaída muestran el título como encabezado y el cuerpo
+      completo (motivo + qué hacer). El resto de notificaciones conserva el
+      comportamiento nativo.
+    -->
+    <t t-name="la_recaida_branding.NotificationWowl" t-inherit="web.NotificationWowl" t-inherit-mode="extension">
+        <xpath expr="//span[hasclass('o_notification_content')]" position="replace">
+            <span t-attf-class="o_notification_content o_line_clamp w-auto w-md-100 align-self-start {{ this.props.className?.includes('lr-notice') ? 'lr-notice-content' : '' }}">
+                <t t-if="this.props.className?.includes('lr-notice')">
+                    <strong t-if="this.props.title" class="lr-notice-title" t-out="this.props.title"/>
+                    <span class="lr-notice-message" t-out="this.props.message"/>
+                </t>
+                <t t-else="">
+                    <t t-if="this.props.title"><t t-out="this.props.title"/>. </t>
+                    <t t-out="this.props.message"/>
+                </t>
+            </span>
+        </xpath>
+    </t>
+</templates>

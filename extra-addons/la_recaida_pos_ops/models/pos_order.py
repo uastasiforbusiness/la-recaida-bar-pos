@@ -67,6 +67,12 @@ class PosOrder(models.Model):
         return super()._get_open_order(order)
 
     def write(self, vals):
+        # El POS serializa todo campo sin valor como false, no como ausente
+        # (serialization.js: undefined -> false). Con required=True ese false
+        # llega a la columna NOT NULL y el write revienta; se restituye el
+        # valor por defecto en su lugar.
+        if "lr_order_type" in vals and not vals["lr_order_type"]:
+            vals = dict(vals, lr_order_type="dine_in")
         if vals.get("state") == "cancel":
             protected = self.filtered(
                 lambda order: not order.lr_is_split_child
@@ -158,6 +164,10 @@ class PosOrder(models.Model):
         # con el primer envio: es lo que mide la demora del cliente sentado.
         now = fields.Datetime.now()
         for vals in vals_list:
+            # Ver write(): el payload del POS manda false en vez de omitir el
+            # campo, y el default del ORM no aplica si la clave esta presente.
+            if "lr_order_type" in vals and not vals["lr_order_type"]:
+                vals["lr_order_type"] = "dine_in"
             if not vals.get("lr_opened_at"):
                 vals["lr_opened_at"] = now
         orders = super().create(vals_list)

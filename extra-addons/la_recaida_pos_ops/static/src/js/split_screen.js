@@ -7,8 +7,10 @@
 import { Component, onMounted, proxy, t, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { _t } from "@web/core/l10n/translation";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { errorMessage } from "@la_recaida_branding/js/utils";
+import { lrNotifyError } from "@la_recaida_branding/js/notify";
 
 export class LrSplitScreen extends Component {
     static template = "la_recaida_pos_ops.LrSplitScreen";
@@ -110,9 +112,10 @@ export class LrSplitScreen extends Component {
             await this.pos.data.resetIndexedDB();
             window.location.reload();
         } catch (error) {
-            this.state.error = errorMessage(error, "No se pudo cargar el split.");
-            this.pos.notification.add(errorMessage(error, "No se pudo cargar el split."), {
-                type: "danger",
+            this.state.error = errorMessage(error, "No se pudo guardar la división.");
+            lrNotifyError(this.pos, error, {
+                title: _t("No se pudo dividir la cuenta"),
+                hint: _t("La cuenta no cambió; actualiza y vuelve a intentar."),
             });
         } finally {
             this.state.saving = false;

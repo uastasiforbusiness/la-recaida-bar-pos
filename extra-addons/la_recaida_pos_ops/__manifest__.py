@@ -1,6 +1,6 @@
 {
     "name": "La Recaída POS Ops",
-    "version": "20.0.1.5.0",
+    "version": "20.0.1.6.0",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Reservas simples, estado de mesa y operaciones de cuentas",
@@ -14,10 +14,13 @@
     "data": [
         "security/la_recaida_pos_ops_security.xml",
         "security/ir.access.csv",
+        "data/notice_data.xml",
+        "views/notice_views.xml",
         "views/report_views.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [
+            "la_recaida_pos_ops/static/src/js/notice_log.js",
             "la_recaida_pos_ops/static/src/js/floor_reservation.js",
             "la_recaida_pos_ops/static/src/js/guest_count.js",
             "la_recaida_pos_ops/static/src/js/order_type.js",

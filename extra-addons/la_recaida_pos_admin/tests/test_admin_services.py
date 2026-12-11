@@ -43,6 +43,7 @@ class TestAdminServices(TransactionCase):
             ("lr_catalog_save", (self.config.id, False, {"name": "X"})),
             ("lr_inventory_save", (self.config.id, 1, {"min_stock": 1})),
             ("lr_config_save", (self.config.id, {})),
+            ("lr_receipt_printer_save", (self.config.id, 1, {})),
             ("lr_reports_data", (self.config.id, "today")),
             ("lr_system_data", (self.config.id,)),
         ):
@@ -169,10 +170,36 @@ class TestAdminServices(TransactionCase):
         self.assertEqual(manager_row["emergency_contact_name"], "Contacto QA")
 
     def test_pos_manager_can_import_config(self):
+        fields = (
+            "iface_printbill",
+            "use_download_invoice",
+            "show_product_images",
+            "iface_big_scrollbars",
+        )
+        self.config.write(dict.fromkeys(fields, True))
         payload = self.config.lr_config_export(self.config.id)
+        self.config.write(dict.fromkeys(fields, False))
         self.assertTrue(
             self.config.with_user(self.manager).lr_config_import(self.config.id, payload)
         )
+        for field_name in fields:
+            self.assertTrue(self.config[field_name], field_name)
+
+    def test_pos_manager_can_save_operational_display_options(self):
+        fields = (
+            "iface_printbill",
+            "use_download_invoice",
+            "show_product_images",
+            "iface_big_scrollbars",
+        )
+        self.config.write(dict.fromkeys(fields, False))
+        values = self.config.lr_config_data(self.config.id)["values"]
+        for field_name in fields:
+            self.assertIn(field_name, values)
+            values[field_name] = True
+        self.config.with_user(self.manager).lr_config_save(self.config.id, values)
+        for field_name in fields:
+            self.assertTrue(self.config[field_name], field_name)
 
     def test_spanish_config_labels(self):
         selections = self.config.lr_config_data(self.config.id)["selections"]
@@ -216,4 +243,44 @@ class TestAdminServices(TransactionCase):
                     "ip": "999.999.999.999",
                     "port": 9100,
                 },
+            )
+
+    def test_receipt_printer_save_is_scoped_to_linked(self):
+        common = {
+            "printer_type": "epson_epos",
+            "use_type": "receipt",
+            "paper_size": "80",
+            "timeout": 5000,
+        }
+        printer = self.env["pos.printer"].create(
+            {**common, "name": "QA Caja", "printer_ip": "127.0.0.1:9103"}
+        )
+        unlinked = self.env["pos.printer"].create(
+            {**common, "name": "QA Suelta", "printer_ip": "127.0.0.1:9105"}
+        )
+        self.config.receipt_printer_ids = [(6, 0, [printer.id])]
+        saved = self.config.with_user(self.manager).lr_receipt_printer_save(
+            self.config.id,
+            printer.id,
+            {
+                "name": "QA Caja Nueva",
+                "printer_ip": "127.0.0.1:9104",
+                "use_lna": True,
+                "use_cashdrawer": True,
+                "paper_size": "80",
+                "timeout": 7000,
+            },
+        )
+        self.assertEqual(saved, printer.id)
+        self.assertEqual(printer.name, "QA Caja Nueva")
+        self.assertEqual(printer.printer_ip, "127.0.0.1:9104")
+        self.assertTrue(printer.use_cashdrawer)
+        self.assertEqual(printer.timeout, 7000)
+        with self.assertRaises(UserError):
+            self.config.with_user(self.manager).lr_receipt_printer_save(
+                self.config.id, unlinked.id, {"name": "QA", "printer_ip": "127.0.0.1:9106"}
+            )
+        with self.assertRaises(UserError):
+            self.config.with_user(self.manager).lr_receipt_printer_save(
+                self.config.id, printer.id, {"name": "QA", "printer_ip": "bad host"}
             )

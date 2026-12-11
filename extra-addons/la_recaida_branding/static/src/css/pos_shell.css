@@ -438,14 +438,18 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-salon-cart-close {
     margin-left: auto;
-    width: 32px;
+    width: auto;
+    min-width: 32px;
     height: 32px;
+    padding: 0 10px;
     border-radius: 8px;
     border: 1px solid var(--lr-line);
     background: transparent;
     color: var(--lr-muted);
-    font-size: 14px;
+    font-size: 12px;
+    font-weight: 700;
     line-height: 1;
+    white-space: nowrap;
 }
 .pos .lr-salon-cart-menu {
     margin-left: auto;
@@ -647,20 +651,28 @@ body.lr-sidebar-expanded .lr-operator-text {
     opacity: 0.5;
     cursor: not-allowed;
 }
-.pos .floor-screen:has(.lr-salon-agenda) > .overflow-hidden.flex-grow-1.flex-shrink-1,
-.pos .floor-screen:has(.lr-salon-cart) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+.pos .floor-screen:has(.lr-salon-agenda) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
     margin-right: 378px;
     transition: margin-right 160ms ease;
 }
-.pos .floor-screen:has(.lr-salon-menu) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
-    margin-left: 364px;
-    transition: margin-left 160ms ease;
+/* Mesa abierta: la pantalla es solo carta + carrito. El plano y la barra
+   del FloorScreen desaparecen; para volver a las mesas se usa «← Mesas»
+   del carrito o se envía la comanda (ambos cierran la vista de la mesa). */
+.pos .floor-screen:has(> .lr-salon-cart) > div:first-child,
+.pos .floor-screen:has(> .lr-salon-cart) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+    display: none;
 }
-/* Con carta y carrito abiertos queda menos ancho: dos columnas de mesas. */
-@media (max-width: 1500px) {
-    .pos .floor-screen:has(.lr-salon-menu) .floor-kanban {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    }
+.pos .floor-screen:has(> .lr-salon-cart) > .lr-salon-menu {
+    left: 12px;
+    right: 378px;
+    top: 12px;
+    width: auto;
+}
+.pos .floor-screen:has(> .lr-salon-cart) > .lr-salon-cart {
+    top: 12px;
+}
+.pos .floor-screen:has(> .lr-salon-cart) > .lr-salon-menu .lr-salon-menu-products {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 }
 .pos .lr-salon-agenda,
 .pos .lr-salon-cart {
@@ -683,25 +695,15 @@ body.lr-sidebar-expanded .lr-operator-text {
     gap: 14px;
     overflow: hidden;
 }
-/* Tablet en horizontal (1101–1279): paneles laterales más estrechos para que
-   el plano conserve ancho útil; la carta pasa a una columna de productos.
-   Va después de las medidas base del carrito y la agenda para poder ganarles. */
+/* Tablet en horizontal (1101–1279): carrito más estrecho y la carta se
+   expande hasta él (sin plano visible con la mesa abierta). */
 @media (min-width: 1101px) and (max-width: 1279px) {
-    .pos .lr-salon-menu {
-        width: 292px;
-    }
     .pos .lr-salon-cart {
         width: 320px;
         padding: 14px;
     }
-    .pos .lr-salon-menu-products {
-        grid-template-columns: 1fr;
-    }
-    .pos .floor-screen:has(.lr-salon-cart) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
-        margin-right: 344px;
-    }
-    .pos .floor-screen:has(.lr-salon-menu) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
-        margin-left: 316px;
+    .pos .floor-screen:has(> .lr-salon-cart) > .lr-salon-menu {
+        right: 344px;
     }
 }
 .pos .lr-salon-agenda-head {
@@ -922,16 +924,11 @@ body.lr-sidebar-expanded .lr-operator-text {
 .pos .lr-salon-cart-menu {
     border-color: var(--lr-floor-border);
 }
-/* Tablet en vertical y horizontal estrecha (≤1100): la carta y el carrito
-   comparten franja inferior y el plano ocupa todo el ancho arriba. */
+/* Tablet en vertical y horizontal estrecha (≤1100): con mesa abierta la
+   carta y el carrito comparten toda la pantalla, uno junto al otro. */
 @media (max-width: 1100px) {
-    .pos .floor-screen:has(.lr-salon-agenda) > .overflow-hidden.flex-grow-1.flex-shrink-1,
-    .pos .floor-screen:has(.lr-salon-cart) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
+    .pos .floor-screen:has(.lr-salon-agenda) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
         margin-right: 0;
-        margin-bottom: min(41vh, 320px);
-    }
-    .pos .floor-screen:has(.lr-salon-menu) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
-        margin-left: 0;
         margin-bottom: min(41vh, 320px);
     }
     .pos .lr-salon-agenda,
@@ -944,7 +941,7 @@ body.lr-sidebar-expanded .lr-operator-text {
         height: min(39vh, 304px);
         padding: 14px;
     }
-    /* Carta y carrito comparten la franja inferior, uno al lado del otro. */
+    /* Carta y carrito comparten la pantalla, uno al lado del otro. */
     .pos .lr-salon-menu {
         top: auto;
         left: 12px;
@@ -959,20 +956,27 @@ body.lr-sidebar-expanded .lr-operator-text {
         right: 12px;
         width: calc(45% - 18px);
     }
-    /* Sin carta, el carrito ocupa toda la franja inferior. */
+    /* Sin carta, el carrito ocupa toda la pantalla. */
     .pos .floor-screen:not(:has(.lr-salon-menu)) .lr-salon-cart {
         left: 12px;
         width: auto;
+    }
+    /* Mesa abierta: sin plano, ambos paneles usan toda la altura. */
+    .pos .floor-screen:has(> .lr-salon-cart) > .lr-salon-cart {
+        top: 12px;
+        height: auto;
+    }
+    .pos .floor-screen:has(> .lr-salon-cart) > .lr-salon-menu {
+        top: 12px;
+        right: auto;
+        width: calc(55% - 18px);
+        height: auto;
     }
     .pos .lr-salon-agenda {
         gap: 9px;
     }
     .pos .lr-salon-agenda-foot {
         display: none;
-    }
-    /* El plano vuelve a ocupar todo el ancho: más columnas de mesas. */
-    .pos .floor-screen:has(.lr-salon-menu) .floor-kanban {
-        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
     }
 }
 .pos .lr-topbar-dot {
@@ -1476,6 +1480,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-orderhead-main {
     min-width: 0;
+    flex: 1 1 auto;
 }
 .pos .lr-orderhead h2 {
     margin: 0;
@@ -1495,6 +1500,143 @@ body.lr-sidebar-expanded .lr-operator-text {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+/* Tipo de pedido: el botón de cabecera solo muestra el tipo actual y abre
+   el gate. Las tres opciones viven en el popup, antes de tocar la carta. */
+.pos .lr-ordertype-current {
+    min-height: 38px;
+    margin-top: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--lr-accent);
+    border-radius: 8px;
+    background: rgba(229, 154, 36, 0.16);
+    color: var(--lr-accent);
+    font-family: "Geist", system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.pos .lr-type-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 1030;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(10, 8, 5, 0.62);
+}
+.pos .lr-type-gate-card {
+    position: relative;
+    width: min(560px, 100%);
+    padding: 26px;
+    border-radius: 18px;
+    border: 1px solid var(--lr-line);
+    background: var(--lr-elevated);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    color: var(--lr-text);
+}
+.pos .lr-type-gate-card .lr-type-gate-eyebrow {
+    color: var(--lr-accent);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+}
+.pos .lr-type-gate-card h2 {
+    margin: 6px 0 4px;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--lr-text);
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+.pos .lr-type-gate-card p {
+    margin: 0 0 18px;
+    font-size: 13px;
+    color: var(--lr-muted);
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+.pos .lr-type-gate-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+.pos .lr-type-gate-option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    min-height: 84px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--lr-line);
+    background: var(--lr-panel);
+    color: var(--lr-text);
+    font-family: "Geist", system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+.pos .lr-type-gate-option strong {
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+}
+.pos .lr-type-gate-option span {
+    font-size: 12px;
+    color: var(--lr-muted);
+}
+.pos .lr-type-gate-option.lr-active {
+    border-color: var(--lr-accent);
+    background: rgba(229, 154, 36, 0.16);
+}
+.pos .lr-type-gate-option:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.pos .lr-type-gate-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--lr-line);
+    background: transparent;
+    color: var(--lr-muted);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+@media (max-width: 640px) {
+    .pos .lr-type-gate-options {
+        grid-template-columns: 1fr;
+    }
+    .pos .lr-type-gate-option {
+        min-height: 64px;
+    }
+}
+/* Aviso de destino faltante junto a Enviar: la cuenta no se envía ni se
+   cobra sin mesa o nombre (E3). */
+.pos .lr-orderhead-hint {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(220, 38, 38, 0.14);
+    color: #f87171;
+    font-size: 11px;
+    font-weight: 600;
+    flex: 0 0 auto;
+}
+/* Badge "Enviada" en la lista de Cuentas (E4). */
+.pos .lr-sent-badge {
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ade80;
+    font-size: 0.75rem !important;
+}
 .pos .lr-orderhead-pill {
     padding: 4px 12px;
     border-radius: 999px;
@@ -1509,6 +1651,48 @@ body.lr-sidebar-expanded .lr-operator-text {
     align-items: center;
     gap: 8px;
     flex: 0 0 auto;
+}
+/* Cobro por PIN: el botón nativo desaparece cuando la sesión no puede
+   cobrar y el único camino es autorizar con el PIN de un cajero. */
+body.lr-no-pay .pos .pay-order-button,
+body.lr-no-pay .pos .pay-button,
+body.lr-no-pay .pos .fast-pay-button {
+    display: none !important;
+}
+.pos .lr-orderhead-tables {
+    border: 1px solid var(--lr-line);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--lr-text);
+    font-family: "Geist", system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 12px;
+    min-height: 40px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.pos .lr-orderhead-pay {
+    border: 1px solid var(--lr-accent);
+    border-radius: 8px;
+    background: var(--lr-accent);
+    color: #120a00;
+    font-family: "Geist", system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 14px;
+    min-height: 40px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.pos .lr-orderhead-pay.lr-pay-pin {
+    background: transparent;
+    color: var(--lr-accent);
+    border-style: dashed;
+}
+.pos .lr-orderhead-pay:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 .pos .lr-orderhead-send {
     border: 1px solid var(--lr-accent);

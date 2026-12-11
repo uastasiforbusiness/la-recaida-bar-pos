@@ -29,7 +29,8 @@ vive cada pieza en los módulos propios.
    duplicado y el "se fue sin pagar", el display de recogida para TV y los toggles de módulo.
 5. La UI se resuelve con **un** sistema: el design system existente (`tokens.css` + Stitch),
    con las cinco pantallas canónicas y reglas táctiles únicas. No se importa UI de terceros.
-6. Quedan **fuera**, por invariantes ya decididos: unir mesas y transferir cuentas (I7).
+6. Unir mesas y transferir cuentas se **reabrieron el 2026-12-11** con el flujo nativo, sin romper
+   I7: la mesa origen solo queda libre cuando no tiene órdenes abiertas.
 
 ---
 
@@ -99,8 +100,32 @@ Prioridad **P0** (núcleo del estándar), **P1** (siguiente), **P2** (opcional).
 | Tiempo de mesa y aviso de "atención" por demora | R2 | no | Adoptar: reloj desde la primera comanda + umbral configurable (`lr_table_attention_min`) | P0 |
 | Número de comensales | R2 | tuyo (`guest_count`) | Mantener | — |
 | Reservas con bloqueo de mesa | R1, R3 | tuyo (reservas simples) | Adoptar el bloqueo de R1: reserva activa impide abrir cuenta nueva | P0 |
-| Unir mesas / transferir cuentas | R2, R3 | prohibido (I7) | **Descartar**. Ver §3 | — |
+| Unir mesas / transferir cuentas | R2, R3 | nativo (reabierto 2026-12-11) | **Adoptar** el flujo de Odoo 20 sin tocar I7. Ver §3 | — |
 | Llamado de mesero desde QR | R3 | no | **Descartar** (sin autopedido QR; ver `plan-frontend-pos.md` §Fuera de alcance) | — |
+
+**Configuración vigente (dic-2026).** `scripts/la_recaida_setup_floors.py`
+(idempotente) deja el sistema así:
+
+- Piso **Salón Principal** (seq. 1): 6 mesas de 4 asientos. Único piso del POS.
+- **Barra** y **para llevar**: sin piso ni mesa. El POS base las gestiona como
+  *órdenes flotantes* (orden sin mesa con nombre) mediante los presets nativos
+  **Barra** y **Para llevar**; permiten varias cuentas abiertas a la vez y quedan
+  distinguibles por `pos.order.preset_id`.
+- Preset predeterminado: **Salón** (mesa, sin identificación). En Punto de venta,
+  una cuenta nueva sin destino abre un gate bloqueante con Salón / Barra /
+  Para llevar: Salón navega al plano de mesas, y Barra/Para llevar piden el
+  nombre del cliente antes de poder agregar productos.
+- Pantalla de entrada: **la carta** (`default_screen = "register"`). El POS abre
+  en la pantalla de venta. El **Salón ya no es un módulo del rail**: es una vista
+  de Punto de venta que se abre desde el gate (tipo Salón) o con el botón «Mesas».
+  Ver `docs/investigacion-ui-pos.md` (E1+E2 y fusión 2026-12-11).
+- Pisos sobrantes: el temporal **"Barra"** y el viejo **"La Recaída Bar"** ya
+  fueron eliminados. El script barre cualquier piso que no sea el Salón: lo
+  borra si no tiene órdenes y lo archiva si las tiene; con sesión abierta lo
+  reporta como pendiente.
+
+`scripts/la_recaida_setup.py` solo asegura el Salón: ya no archiva los demás
+pisos (archivarlos dejaba el servicio de barra sin mesas).
 
 ### 2.2 Toma de pedido y carta
 
@@ -164,7 +189,7 @@ Prioridad **P0** (núcleo del estándar), **P1** (siguiente), **P2** (opcional).
 
 | Función de las referencias | Invariante | Resolución |
 |---|---|---|
-| Unir mesas (R2) y mover mesa (R3) | I7: la deuda no se mueve de la mesa física | **Prohibido.** Ya bloqueado en `floor_reservation.js`. No se reabre |
+| Unir mesas (R2) y mover mesa (R3) | I7: la ocupación se deriva de órdenes abiertas | **Permitido desde el 2026-12-11.** Se usa el flujo nativo; la mesa origen solo se libera sin cuentas abiertas |
 | Transferir cuenta entre meseros (R2) | I17 (atribución) | **Prohibido** salvo que se registre el traspaso como evento auditado; hoy no existe, no se añade |
 | KDS marca servido al cobrar (implícito en R2/R3) | I13: pago y entrega son independientes | **Prohibido.** El cobro nunca escribe `kds_done_at` |
 | KOT duplicada al reenviar (patrón común) | I14: envío idempotente | Solo líneas sin `kds_sent_at` o modificadas |

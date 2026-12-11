@@ -300,6 +300,82 @@
                         <div class="lr-admin-message" t-else="">
                             No hay impresoras configuradas.
                         </div>
+                        <article class="lr-admin-card" t-if="this.state.data.receipt_printers and this.state.data.receipt_printers.length">
+                            <div class="lr-admin-card-head"><h2>Recibos de Caja</h2></div>
+                            <table class="lr-admin-table">
+                                <thead>
+                                    <tr><th>Impresora</th><th>Dirección</th><th>Red local</th><th>Cajón</th><th>Papel</th><th>Espera (ms)</th><th></th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.receipt_printers" t-as="printer" t-key="printer.id">
+                                        <td t-out="printer.name"/>
+                                        <td t-out="printer.printer_ip || '—'"/>
+                                        <td t-out="printer.use_lna ? 'Sí' : 'No'"/>
+                                        <td t-out="printer.use_cashdrawer ? 'Sí' : 'No'"/>
+                                        <td t-out="printer.paper_size"/>
+                                        <td t-out="printer.timeout"/>
+                                        <td class="lr-admin-cell-action lr-admin-row-actions">
+                                            <button type="button" class="lr-admin-btn-small"
+                                                    t-if="this.state.canManage"
+                                                    t-on-click="() => this.openReceiptEdit(printer)">Editar</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </article>
+                        <div class="lr-admin-message" t-else="">Sin impresora de recibos vinculada al POS.</div>
+                        <article class="lr-admin-card" t-if="this.state.config">
+                            <div class="lr-admin-card-head">
+                                <h2>Comportamiento del POS</h2>
+                                <button type="button" class="lr-admin-btn-primary"
+                                        t-att-disabled="!this.state.config.can_edit or this.state.configSaving"
+                                        t-on-click="() => this.saveConfig()"
+                                        t-out="this.state.configSaving ? 'Guardando...' : 'Guardar configuración'"/>
+                            </div>
+                            <label class="lr-admin-check">
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                       t-att-checked="this.state.config.values.iface_print_auto"
+                                       t-on-change="(ev) => this.setConfigField('iface_print_auto', ev.target.checked)"/>
+                                <span>Impresión automática del ticket</span>
+                            </label>
+                            <label class="lr-admin-check">
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                       t-att-checked="this.state.config.values.iface_printbill"
+                                       t-on-change="(ev) => this.setConfigField('iface_printbill', ev.target.checked)"/>
+                                <span>Botón de impresión de pre-cuenta</span>
+                            </label>
+                            <label class="lr-admin-check">
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                       t-att-checked="this.state.config.values.use_download_invoice"
+                                       t-on-change="(ev) => this.setConfigField('use_download_invoice', ev.target.checked)"/>
+                                <span>Descargar factura PDF al facturar</span>
+                            </label>
+                            <label class="lr-admin-check">
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                       t-att-checked="this.state.config.values.show_product_images"
+                                       t-on-change="(ev) => this.setConfigField('show_product_images', ev.target.checked)"/>
+                                <span>Mostrar imágenes de productos</span>
+                            </label>
+                            <label class="lr-admin-check">
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                       t-att-checked="this.state.config.values.iface_big_scrollbars"
+                                       t-on-change="(ev) => this.setConfigField('iface_big_scrollbars', ev.target.checked)"/>
+                                <span>Usar barras de desplazamiento grandes</span>
+                            </label>
+                            <label class="lr-admin-field">
+                                <span>Encabezado del ticket</span>
+                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
+                                          t-att-value="this.state.config.values.receipt_header"
+                                          t-on-input="(ev) => this.setConfigField('receipt_header', ev.target.value)"></textarea>
+                            </label>
+                            <label class="lr-admin-field">
+                                <span>Pie del ticket</span>
+                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
+                                          t-att-value="this.state.config.values.receipt_footer"
+                                          t-on-input="(ev) => this.setConfigField('receipt_footer', ev.target.value)"></textarea>
+                            </label>
+                        </article>
+                        <div class="lr-admin-message" t-else="">Cargando configuración...</div>
                     </section>
 
                     <!-- ============================== COBROS ============================== -->
@@ -625,28 +701,6 @@
                                 <button type="button" class="lr-admin-btn-small" t-on-click="() => this.openCarta()">Abrir Carta</button>
                             </article>
 
-                            <article class="lr-admin-card">
-                                <div class="lr-admin-card-head"><h2>4. Comandas e impresión</h2></div>
-                                <label class="lr-admin-check">
-                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
-                                           t-att-checked="this.state.config.values.iface_print_auto"
-                                           t-on-change="(ev) => this.setConfigField('iface_print_auto', ev.target.checked)"/>
-                                    <span>Impresión automática del ticket</span>
-                                </label>
-                                <label class="lr-admin-field">
-                                    <span>Encabezado del ticket</span>
-                                    <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
-                                              t-att-value="this.state.config.values.receipt_header"
-                                              t-on-input="(ev) => this.setConfigField('receipt_header', ev.target.value)"></textarea>
-                                </label>
-                                <label class="lr-admin-field">
-                                    <span>Pie del ticket</span>
-                                    <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
-                                              t-att-value="this.state.config.values.receipt_footer"
-                                              t-on-input="(ev) => this.setConfigField('receipt_footer', ev.target.value)"></textarea>
-                                </label>
-                                <button type="button" class="lr-admin-btn-small" t-on-click="() => this.openTools('impresion')">Abrir Impresión</button>
-                            </article>
 
                             <article class="lr-admin-card">
                                 <div class="lr-admin-card-head"><h2>5. Cobros y propinas</h2></div>
@@ -972,6 +1026,62 @@
                     <footer class="lr-admin-dialog-foot">
                         <button type="button" class="lr-admin-btn-small" t-on-click="() => this.closePrinter()">Cancelar</button>
                         <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.savePrinter()">Guardar impresora</button>
+                    </footer>
+                </div>
+            </div>
+
+            <div class="lr-admin-modal" t-if="this.state.receiptOpen">
+                <div class="lr-admin-backdrop" t-on-click="() => this.closeReceipt()"/>
+                <div class="lr-admin-dialog" role="dialog" aria-label="Impresora de recibos">
+                    <header class="lr-admin-dialog-head">
+                        <div>
+                            <h2>Editar impresora de recibos</h2>
+                            <p>Epson ePOS: dirección o dirección:puerto.</p>
+                        </div>
+                        <button type="button" class="lr-admin-dialog-close" t-on-click="() => this.closeReceipt()" aria-label="Cerrar">×</button>
+                    </header>
+                    <div class="lr-admin-dialog-body">
+                        <label class="lr-admin-field">
+                            <span>Nombre</span>
+                            <input type="text" t-att-value="this.state.receiptDraft.name"
+                                   t-on-input="(ev) => this.setReceiptField('name', ev.target.value)"/>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Dirección</span>
+                            <input type="text" placeholder="192.168.1.50:9103"
+                                   t-att-value="this.state.receiptDraft.printer_ip"
+                                   t-on-input="(ev) => this.setReceiptField('printer_ip', ev.target.value)"/>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Papel</span>
+                            <select t-on-change="(ev) => this.setReceiptField('paper_size', ev.target.value)">
+                                <option value="80" t-att-selected="this.state.receiptDraft.paper_size === '80'">80 mm</option>
+                                <option value="58" t-att-selected="this.state.receiptDraft.paper_size === '58'">58 mm</option>
+                                <option value="label" t-att-selected="this.state.receiptDraft.paper_size === 'label'">Etiqueta</option>
+                            </select>
+                        </label>
+                        <label class="lr-admin-field">
+                            <span>Espera (ms)</span>
+                            <input type="number" min="1000" max="60000" step="500"
+                                   t-att-value="this.state.receiptDraft.timeout"
+                                   t-on-input="(ev) => this.setReceiptField('timeout', this.toInt(ev.target.value, 5000))"/>
+                        </label>
+                        <label class="lr-admin-check">
+                            <input type="checkbox"
+                                   t-att-checked="this.state.receiptDraft.use_lna"
+                                   t-on-change="(ev) => this.setReceiptField('use_lna', ev.target.checked)"/>
+                            <span>Acceso a red local (Chromium)</span>
+                        </label>
+                        <label class="lr-admin-check">
+                            <input type="checkbox"
+                                   t-att-checked="this.state.receiptDraft.use_cashdrawer"
+                                   t-on-change="(ev) => this.setReceiptField('use_cashdrawer', ev.target.checked)"/>
+                            <span>Abrir cajón de efectivo</span>
+                        </label>
+                    </div>
+                    <footer class="lr-admin-dialog-foot">
+                        <button type="button" class="lr-admin-btn-small" t-on-click="() => this.closeReceipt()">Cancelar</button>
+                        <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.saveReceiptPrinter()">Guardar impresora</button>
                     </footer>
                 </div>
             </div>

@@ -195,6 +195,10 @@ class PosConfig(models.Model):
             ["name", "station", "ip", "port", "auto_print", "active"],
             order="station, name",
         )
+        receipt_printers = config.receipt_printer_ids.read(
+            ["name", "printer_ip", "use_lna", "use_cashdrawer", "paper_size", "timeout"],
+            load=False,
+        )
         product_count = self.env["product.template"].search_count(
             [("available_in_pos", "=", True), ("active", "=", True)]
         )
@@ -261,6 +265,7 @@ class PosConfig(models.Model):
             "employees": employees,
             "categories": categories,
             "printers": printers,
+            "receipt_printers": receipt_printers,
             "checklist": self._lr_admin_checklist(config),
             "system": {
                 "odoo_version": release.version,
@@ -348,6 +353,57 @@ class PosConfig(models.Model):
             raise UserError(self.env._("La impresora no existe."))
         printer.unlink()
         return True
+
+    @api.model
+    def lr_receipt_printer_save(self, config_id, printer_id, vals):
+        self._lr_admin_require_manager()
+        config = self._lr_admin_config(config_id)
+        if not isinstance(vals, dict):
+            raise UserError(self.env._("Los datos de la impresora no son válidos."))
+        try:
+            printer_id = int(printer_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("La impresora no es válida."))
+        printer = self.env["pos.printer"].browse(printer_id).exists()
+        if not printer or printer not in config.receipt_printer_ids:
+            raise UserError(
+                self.env._("La impresora de recibos no está vinculada a este POS.")
+            )
+        name = (vals.get("name") or "").strip()
+        if not name:
+            raise UserError(self.env._("El nombre de la impresora es obligatorio."))
+        printer_ip = (vals.get("printer_ip") or "").strip()
+        if not printer_ip or len(printer_ip) > 200 or "://" in printer_ip or any(c.isspace() for c in printer_ip):
+            raise UserError(self.env._("La dirección de la impresora no es válida."))
+        if ":" in printer_ip:
+            _host, _sep, port_text = printer_ip.rpartition(":")
+            try:
+                port = int(port_text)
+            except ValueError:
+                port = 0
+            if not _host or not 1 <= port <= 65535:
+                raise UserError(self.env._("La dirección de la impresora no es válida."))
+        paper_size = vals.get("paper_size") or printer.paper_size
+        allowed_paper = {key for key, _label in printer._fields["paper_size"].selection}
+        if paper_size not in allowed_paper:
+            raise UserError(self.env._("El tamaño de papel no es válido."))
+        try:
+            timeout = int(vals.get("timeout") or printer.timeout or 5000)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El tiempo de espera no es válido."))
+        if not 1000 <= timeout <= 60000:
+            raise UserError(self.env._("El tiempo de espera no es válido."))
+        printer.write(
+            {
+                "name": name,
+                "printer_ip": printer_ip,
+                "use_lna": bool(vals.get("use_lna", printer.use_lna)),
+                "use_cashdrawer": bool(vals.get("use_cashdrawer", printer.use_cashdrawer)),
+                "paper_size": paper_size,
+                "timeout": timeout,
+            }
+        )
+        return printer.id
 
     @api.model
     def lr_admin_set_station(self, category_id, station):
@@ -886,6 +942,10 @@ class PosConfig(models.Model):
                 "restrict_price_control": config.restrict_price_control,
                 "limit_categories": config.limit_categories,
                 "iface_print_auto": config.iface_print_auto,
+                "iface_printbill": config.iface_printbill,
+                "use_download_invoice": config.use_download_invoice,
+                "show_product_images": config.show_product_images,
+                "iface_big_scrollbars": config.iface_big_scrollbars,
                 "receipt_header": config.receipt_header or "",
                 "receipt_footer": config.receipt_footer or "",
                 "module_pos_hr": config.module_pos_hr,
@@ -991,6 +1051,10 @@ class PosConfig(models.Model):
             "restrict_price_control",
             "limit_categories",
             "iface_print_auto",
+            "iface_printbill",
+            "use_download_invoice",
+            "show_product_images",
+            "iface_big_scrollbars",
             "module_pos_hr",
             "use_pricelist",
             "iface_tipproduct",
@@ -1033,7 +1097,7 @@ class PosConfig(models.Model):
             records = self.env[model_name].browse(ids).exists()
             if len(records) != len(ids):
                 raise UserError(self.env._("Una opción seleccionada no existe."))
-            clean[field_name] = Command.set(ids)
+            clean[field_name] = ids
 
         # Las listas de rol las escribe solo employees (autoridad unica,
         # preserva capacidades). Aqui se delega en vez de escribir pos.config.
@@ -1067,9 +1131,9 @@ class PosConfig(models.Model):
         write_vals: dict[str, Any] = {}
         for field_name, value in clean.items():
             if field_name in m2m_fields:
-                new_ids = sorted(value[0][2])
+                new_ids = sorted(value)
                 if new_ids != sorted(config[field_name].ids):
-                    write_vals[field_name] = value
+                    write_vals[field_name] = Command.set(new_ids)
             else:
                 current = config[field_name]
                 if hasattr(current, "id"):

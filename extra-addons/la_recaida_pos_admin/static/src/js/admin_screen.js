@@ -45,6 +45,8 @@ export class LrAdminScreen extends Component {
             canManage: false,
             printerOpen: false,
             printerDraft: this.blankPrinter(),
+            receiptOpen: false,
+            receiptDraft: this.blankReceiptPrinter(),
             reservations: null,
             reservationsLoading: false,
             reservationsError: "",
@@ -95,7 +97,7 @@ export class LrAdminScreen extends Component {
             if (this.state.tab === "reportes") {
                 await this.loadReports();
             }
-            if (this.state.tab === "ajustes") {
+            if (["ajustes", "impresion"].includes(this.state.tab)) {
                 await this.loadConfig();
             }
             if (this.state.tab === "sistema") {
@@ -176,9 +178,9 @@ export class LrAdminScreen extends Component {
         if (this.state.tab === "reportes") {
             await this.loadReports();
         }
-        if (this.state.tab === "ajustes") {
-            await this.loadConfig();
-        }
+            if (["ajustes", "impresion"].includes(this.state.tab)) {
+                await this.loadConfig();
+            }
         if (this.state.tab === "sistema") {
             await this.loadSystem();
         }
@@ -648,7 +650,7 @@ export class LrAdminScreen extends Component {
         if (tab === "reportes") {
             this.loadReports();
         }
-        if (tab === "ajustes") {
+        if (["ajustes", "impresion"].includes(tab)) {
             this.loadConfig();
         }
         if (tab === "sistema") {
@@ -784,6 +786,69 @@ export class LrAdminScreen extends Component {
             this.pos.notification.add("Prueba enviada a la impresora.", {
                 type: "success",
             });
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
+    }
+
+    blankReceiptPrinter() {
+        return {
+            id: null,
+            name: "",
+            printer_ip: "",
+            use_lna: true,
+            use_cashdrawer: false,
+            paper_size: "80",
+            timeout: 5000,
+        };
+    }
+
+    openReceiptEdit(printer) {
+        this.state.receiptDraft = {
+            id: printer.id,
+            name: printer.name || "",
+            printer_ip: printer.printer_ip || "",
+            use_lna: Boolean(printer.use_lna),
+            use_cashdrawer: Boolean(printer.use_cashdrawer),
+            paper_size: printer.paper_size || "80",
+            timeout: printer.timeout || 5000,
+        };
+        this.state.receiptOpen = true;
+    }
+
+    closeReceipt() {
+        this.state.receiptOpen = false;
+        this.state.receiptDraft = this.blankReceiptPrinter();
+    }
+
+    setReceiptField(field, value) {
+        this.state.receiptDraft[field] = value;
+    }
+
+    async saveReceiptPrinter() {
+        const draft = this.state.receiptDraft;
+        if (!(draft.name || "").trim()) {
+            this.pos.notification.add("El nombre de la impresora es obligatorio.", {
+                type: "danger",
+            });
+            return;
+        }
+        try {
+            await this.orm.call("pos.config", "lr_receipt_printer_save", [
+                this.pos.config.id,
+                draft.id || false,
+                {
+                    name: draft.name,
+                    printer_ip: draft.printer_ip,
+                    use_lna: draft.use_lna,
+                    use_cashdrawer: draft.use_cashdrawer,
+                    paper_size: draft.paper_size,
+                    timeout: draft.timeout,
+                },
+            ]);
+            this.closeReceipt();
+            await this.load();
+            this.pos.notification.add("Impresora de recibos guardada.", { type: "success" });
         } catch (error) {
             this.pos.notification.add(this._errorMessage(error), { type: "danger" });
         }

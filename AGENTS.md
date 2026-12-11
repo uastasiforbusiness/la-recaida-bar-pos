@@ -57,5 +57,5 @@ Stack Docker: `odoo:20.0` en `127.0.0.1:8069`, PostgreSQL 16 (`uastasi-odoo20-db
   8. `odoo_pos` es producción: `odoo-db` solo lectura; escrituras por ORM, `data/` o scripts idempotentes con `CONFIRM_DESTRUCTIVE=1`.
   9. Cambios destructivos (`setup.sh`, `docker compose down -v`, reinicios, borrado masivo) solo con petición explícita.
   10. Core y addons de terceros intactos; secretos nunca en código, commits ni logs.
-  11. Unir mesas y transferir cuentas entre mesas: fuera de alcance; ocupación derivada de órdenes abiertas (I7), bloqueos en `floor_reservation.js`.
+  11. Unir mesas y transferir cuentas entre mesas: permitido (reabierto el 2026-12-11 por decisión del dueño; antes bloqueado). Ocupación derivada de órdenes abiertas (I7): la mesa origen solo queda libre si no le quedan cuentas, y mover o fusionar no puede perder líneas.
   Si cambian, se editan aquí; `docs/pos-invariantes.md` es la referencia de verificación.

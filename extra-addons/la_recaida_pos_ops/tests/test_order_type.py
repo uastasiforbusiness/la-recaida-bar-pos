@@ -39,6 +39,15 @@ class TestOrderTypeAndTime(CommonPosTest):
         order.write({"lr_order_type": "takeout"})
         self.assertEqual(order.lr_order_type, "takeout")
 
+    def test_order_type_false_from_pos_payload_defaults(self):
+        # El POS serializa los campos sin valor como false (undefined -> false),
+        # no los omite: el default del ORM no aplica y required=True reventaba
+        # el INSERT con NULL en la columna.
+        order = self._order(lr_order_type=False)
+        self.assertEqual(order.lr_order_type, "dine_in")
+        order.write({"lr_order_type": False})
+        self.assertEqual(order.lr_order_type, "dine_in")
+
     def test_attention_threshold_default_and_loaded(self):
         self.assertEqual(self.table.lr_attention_min, 45)
         self.assertIn(

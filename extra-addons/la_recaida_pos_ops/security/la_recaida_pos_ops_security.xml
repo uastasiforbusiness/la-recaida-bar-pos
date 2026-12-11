@@ -12,4 +12,10 @@
         <field name="operation">crud</field>
         <field name="domain">[('company_id', 'in', company_ids + [False])]</field>
     </record>
+    <record id="rule_lr_pos_notice_company" model="ir.access">
+        <field name="name">Avisos POS multi-company</field>
+        <field name="model_id" ref="model_lr_pos_notice"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids + [False])]</field>
+    </record>
 </odoo>

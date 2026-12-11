@@ -32,7 +32,7 @@ Está **por debajo** de un POS de mesa maduro (Toast/Square/Lightspeed) en:
 
 **Dos hallazgos que cambian la operación:**
 
-- ~~**Unir mesas no es alcanzable en la vista por defecto.**~~ Se añadieron **Unir mesa** y **Transferir** en el carrito de Salón y después se **retiraron el 2026-12-09 por decisión operativa**: el bar no une ni mueve cuentas entre mesas. La mesa se libera cobrando sus cuentas, y ambas acciones quedan bloqueadas también en los accesos nativos (arrastre en el plano, botones de `pos_restaurant` y popup de cambiar orden). Ver §5.4 y `AGENTS.md` regla 11 (invariante I7).
+- **Unir y transferir mesas:** se bloquearon el 2026-12-09 y se **reabrieron el 2026-12-11** con el flujo nativo de Odoo 20 («Transfer / Merge» y arrastre en vista de plano). Ver §5.4 y `AGENTS.md` regla 11 (invariante I7).
 - **Ventana de reservas (corregido el 2026-12-09).** Antes el auto-sentado y la tarjeta usaban 12 h de anticipación: abrir una mesa a las 10:00 sentaba la reserva de las 21:00. Ahora la reserva solo cuenta como “en curso” desde 60 min antes de su inicio hasta su hora de fin (`LR_RESERVATION_WINDOW`), tanto para pintar la tarjeta como para auto-sentar.
 
 ---
@@ -105,7 +105,7 @@ La propia documentación de Odoo y análisis independientes señalan que el plan
 |---|---|
 | `la_recaida_pos_ops/models/reservation.py` | Modelo `lr.table.reservation`, solape, estados, RPC `lr_reservations_data/create/cancel/no_show`, campos de reserva en `restaurant.table` |
 | `la_recaida_pos_ops/models/pos_order.py` | Auto-sentado al crear orden, cancelación de reserva al cancelar/borrar orden, linaje de cuentas hijas |
-| `la_recaida_pos_ops/static/src/js/floor_reservation.js` | Estado/total/meta de la tarjeta, lista de cuentas de la mesa, abrir cuenta en Salón, bloqueo de unir/transferir mesas |
+| `la_recaida_pos_ops/static/src/js/floor_reservation.js` | Estado/meta de la tarjeta, lista de cuentas de la mesa, abrir cuenta en Salón |
 | `la_recaida_pos_ops/static/src/js/guest_count.js` | Popup de comensales al abrir mesa vacía; permanencia en `FloorScreen` |
 | `la_recaida_pos_ops/models/split_check.py` | Split server-first, combinar, deshacer, idempotencia, permisos |
 | `la_recaida_pos_ops/static/src/js/split_screen.js` + XML | UI de división por cantidades y lista de cuentas |
@@ -116,7 +116,7 @@ La propia documentación de Odoo y análisis independientes señalan que el plan
 
 ### 3.2 Flujos propios
 
-**Abrir mesa.** `guest_count.js` intercepta `setTableFromUi` solo cuando la mesa no tiene orden abierta y no se está transfiriendo. Pide comensales con `NumberPopup` (default: comensales de la reserva o asientos de la mesa), llama al flujo nativo y luego fija `customer_count` y `guestSetted`. Si el origen es Salón, vuelve a `FloorScreen`; la comanda se toma en el carrito lateral y el cobro queda bloqueado para el rol `supervised` (comandero).
+**Abrir mesa.** `guest_count.js` intercepta `setTableFromUi` solo cuando la mesa no tiene orden abierta y no se está transfiriendo. Pide comensales con `NumberPopup` (default: comensales de la reserva o asientos de la mesa), llama al flujo nativo y luego fija `customer_count` y `guestSetted`. Si el origen es Salón, vuelve a `FloorScreen` con la mesa abierta a pantalla completa: solo carta y carrito, sin plano. Se vuelve a las mesas con «← Mesas» del carrito o al enviar la comanda; el cobro queda bloqueado para el rol `supervised` (comandero).
 
 **Tarjeta de mesa.** `floor_reservation.js` define:
 - `lrTableStatus`: `Ocupada` si hay órdenes, `Reservada` si la reserva está en ventana, `Disponible` si no.
@@ -141,7 +141,7 @@ La información se pinta solo en modo kanban (`pos_shell.xml`), que es la vista 
 - **Sí hay estado de reserva en la mesa** (`lr_reservation_state`, computado y cargado al POS), aunque la ocupación sigue derivándose de órdenes.
 - **Sí hay múltiples cuentas visibles por mesa** con etiqueta propia, algo que Odoo nativo no muestra como tarjeta.
 - **Sí hay reglas de negocio de reserva** (solape, no-show, auto-sentado), que en Odoo viven en Citas.
-- **El flujo de Salón es propio:** Odoo navega a `ProductScreen` al tocar mesa; aquí se queda en `FloorScreen` con carrito lateral.
+- **El flujo de Salón es propio:** Odoo navega a `ProductScreen` al tocar mesa; aquí se queda en `FloorScreen` y la mesa abierta ocupa toda la pantalla con carta + carrito (el plano se oculta hasta volver con «← Mesas» o enviar la comanda).
 
 ---
 
@@ -159,8 +159,8 @@ Leyenda: ✅ cubierto · ⚠️ parcial o con salvedades · ❌ ausente.
 | Estado sucia / bloqueada | ❌ | ✅ por limpiar / bloqueada manual | ✅ |
 | Temporizador de mesa | ✅ duración | ✅ en meta de tarjeta | ✅ + turn time objetivo |
 | Abrir mesa pidiendo comensales | ⚠️ solo con preset `use_guest` | ✅ siempre en mesa vacía | ✅ |
-| Unir mesas | ✅ arrastre en canvas | ❌ fuera de alcance y bloqueado | ✅ |
-| Transferir cuenta | ✅ `Transfer/Merge` | ❌ fuera de alcance y bloqueado | ✅ |
+| Unir mesas | ✅ arrastre en canvas | ✅ nativo (reabierto 2026-12-11) | ✅ |
+| Transferir cuenta | ✅ `Transfer/Merge` | ✅ nativo (reabierto 2026-12-11) | ✅ |
 | Mover ítems entre mesas | ✅ split > Transfer | ❌ (split solo misma mesa) | ✅ |
 | Split por producto/cantidad | ✅ | ✅ server-first | ✅ |
 | Split igualitario / por asiento | ❌ | ❌ | ✅ |
@@ -206,21 +206,34 @@ El popup al abrir mesa es una mejora real sobre Odoo, que solo lo pide si hay pr
 - **Doble pregunta en check-in:** `checkIn` llama `setTableFromUi`, que dispara el popup porque la mesa está vacía; después `checkIn` sobrescribe con `reservation.party_size`. El host confirma dos veces el mismo dato.
 - **Sin cota de capacidad:** `lr_reservation_create` solo exige `party_size >= 1`; acepta 20 personas en una mesa de 4. La industria valida contra asientos y ofrece multi-mesa.
 
-### 5.4 Unir y transferir — fuera de alcance
+### 5.4 Unir y transferir — reabiertos (2026-12-11)
 
-**Decisión (2026-12-09):** el POS del bar **no une mesas ni transfiere cuentas**. No es un pendiente de UI: es una regla de operación.
+**Decisión vigente (2026-12-11):** el POS **sí une mesas y transfiere cuentas**, con el flujo
+nativo de Odoo 20. Se retiraron los bloqueos de `la_recaida_pos_ops` (`startTransferOrder`,
+`transferOrder`, `mergeTableOrders`, `FloorPlan.mergeOrder`) y se devolvió el botón
+«Transfer / Merge» de `pos_restaurant.ControlButtons`. La regla 11 de `AGENTS.md` e I7 quedaron
+actualizadas.
 
-Motivo: la ocupación de la mesa se deriva de sus órdenes abiertas (I7). Unir o mover cuentas desacopla la mesa física de la deuda: la mesa origen queda aparentemente libre con consumos vivos, que es exactamente el escenario de "mesa liberada con deuda" que I7 prohíbe. Con un bar de una sola caja y comandero separado, la ganancia operativa no compensa ese riesgo.
+Conserva el invariante: la mesa origen solo se libera cuando no le quedan órdenes abiertas, y el
+movimiento o la fusión conserva líneas, notas e importes. En la vista kanban el arrastre de unión
+no funciona (el canvas solo existe en vista de plano); ahí la unión se hace con «Transfer / Merge».
 
-Cómo queda bloqueado (tres capas, todas en `la_recaida_pos_ops/static/src/js/floor_reservation.js`):
+**Histórico (decisión 2026-12-09, ya no vigente):** el POS del bar **no unía mesas ni transfería
+cuentas**. No era un pendiente de UI: era una regla de operación.
 
-- `PosStore.startTransferOrder()` → aviso, sin modo transferencia (cubre el botón nativo de Punto de venta y el de división de cuenta).
-- `PosStore.transferOrder()` → aviso (cubre arrastrar una orden a otra mesa y el popup de cambiar orden).
-- `PosStore.mergeTableOrders()` y `FloorPlan.mergeOrder()` con mesa destino → aviso y `return false` (cubre el arrastre de unión en el canvas). Desvincular una unión previa sí se permite.
+Motivo histórico: la ocupación de la mesa se deriva de sus órdenes abiertas (I7). Unir o mover
+cuentas desacopla la mesa física de la deuda si se hace mal: la mesa origen puede quedar
+aparentemente libre con consumos vivos. Por eso la reapertura usa el flujo nativo, que mueve las
+órdenes completas —la mesa origen se queda sin órdenes o no se libera— y no toca la deuda.
 
-La UI propia se retiró: botones **Unir mesa** / **Transferir** y su hint en el carrito de Salón, más su CSS. Los métodos `mergeMode/toggleMerge/cancelMerge/startTransfer` y `lrMergeInto` se eliminaron.
+Cómo quedaba bloqueado (ya retirado, `la_recaida_pos_ops/static/src/js/floor_reservation.js`):
 
-Efecto lateral aceptado: al no existir transferencia, `isOrderTransferMode` nunca se activa; los guards que lo consultan quedan inertes (no dañinos). Si en el futuro el negocio pide mover una cuenta, primero hay que resolver I7 con un modelo que mantenga la deuda ligada a la mesa, no con el flujo nativo.
+- `PosStore.startTransferOrder()` → aviso, sin modo transferencia.
+- `PosStore.transferOrder()` → aviso (también rompía «capturar y asignar mesa», F1).
+- `PosStore.mergeTableOrders()` y `FloorPlan.mergeOrder()` → aviso y `return false`.
+
+La UI propia se retiró en esa misma etapa: botones **Unir mesa** / **Transferir** y su hint en el
+carrito de Salón. La unión y la transferencia vuelven por el botón nativo «Transfer / Merge».
 
 ### 5.5 Cuentas y split
 
@@ -295,7 +308,7 @@ El estado se comunica con punto de color **y texto** (“Disponible/Reservada/Oc
 
 | ID | Severidad | Hallazgo | Evidencia | Impacto |
 |---|---|---|---|---|
-| M1 | Alta | ~~Unir mesas no disponible en la vista por defecto (kanban)~~ **Corregido**: botones Unir/Transferir en el carrito de Salón con selección de mesa destino | `pos_sidebar.js` (LrSalonCart), `floor_reservation.js:lrMergeInto`, `pos_shell.xml` | Grupos grandes no se pueden sentar juntando mesas sin cambiar de vista |
+| M1 | Alta | ~~Unir mesas no disponible en la vista por defecto (kanban)~~ **Corregido el 2026-12-11**: flujo nativo «Transfer / Merge» desbloqueado | `floor_reservation.js`, `pos_shell.xml` | En kanban el arrastre no aplica; se usa «Transfer / Merge» |
 | M2 | Alta | ~~Auto-sentado con ventana de 12 h~~ **Corregido**: ventana de 60 min antes del inicio hasta el fin (`LR_RESERVATION_WINDOW`) | `pos_order.py:120-131`; `reservation.py:18-31` | Reserva marcada sentada antes de tiempo; mesa bloqueada para walk-ins |
 | M3 | Alta | ~~La tarjeta pinta “Reservada” hasta 12 h antes~~ **Corregido**: misma ventana de 60 min; falta el aviso de “próxima reserva” | `reservation.py:18-31,159-174`; `floor_reservation.js:64-73` | El host no sienta walk-ins en mesas libres que tienen reserva nocturna |
 | M4 | Alta | Comensales sin cota de capacidad; reserva de N personas en mesa de 4 se acepta | `reservation.py:313-320` | Sobreventa de capacidad y mala asignación |
@@ -319,7 +332,8 @@ El estado se comunica con punto de color **y texto** (“Disponible/Reservada/Oc
 ### P0 — corrige operación hoy
 
 1. ~~**Separar ventanas de reserva.**~~ Hecho: tarjeta y auto-sentado usan 60 min antes del inicio hasta el fin. Pendiente el aviso de “próxima reserva” (que la tarjeta muestre “Libre · 21:00”). (M2, M3)
-2. ~~**Recuperar unir/transferir en la vista de operación.**~~ Revertido el 2026-12-09 por decisión operativa: se retiraron los botones y se bloquearon las acciones nativas. Ver §5.4. (M1)
+2. ~~**Recuperar unir/transferir en la vista de operación.**~~ **Hecho el 2026-12-11:** se retiraron
+   los bloqueos y vuelve el botón nativo «Transfer / Merge». Ver §5.4. (M1)
 3. ~~**Estados de sala mínimos:** `cuenta pedida`, `por limpiar` y `bloqueada`, con override manual y auditoría.~~ Hecho: RPC `lr_table_set_state`, botones en la tarjeta y bitácora en `lr.pos.operation`. (M10)
 4. **Cota de capacidad y multi-mesa en reservas.** Rechazar `party_size > seats` salvo override de encargado; permitir reservar varias mesas para grupos. (M4)
 5. **Suprimir el popup de comensales cuando la apertura viene de una reserva.** (M5)

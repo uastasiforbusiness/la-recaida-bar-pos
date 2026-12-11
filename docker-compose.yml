@@ -138,11 +138,46 @@ services:
     networks:
       - odoo-net
 
+  # Emuladores temporales: panel :9100, Barra :9101, Cocina :9102, Caja ePOS :9103.
+  virtual-printers:
+    image: odoo:20.0
+    container_name: uastasi-odoo20-virtual-printers
+    restart: unless-stopped
+    user: "0:0"
+    entrypoint: ["python3", "/scripts/virtual_printers.py"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      TICKET_DIR: /data
+    ports:
+      - "0.0.0.0:9100:9100"
+      - "0.0.0.0:9101:9101"
+      - "0.0.0.0:9102:9102"
+      - "0.0.0.0:9103:9103"
+    volumes:
+      - ./scripts/virtual_printers.py:/scripts/virtual_printers.py:ro
+      - virtual-printer-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 5s
+    networks:
+      - odoo-net
+
 volumes:
   odoo-db-data:
     name: odoo-db-data
   odoo-web-data:
     name: odoo-web-data
+  virtual-printer-data:
+    name: uastasi-virtual-printer-data
 
 networks:
   odoo-net:

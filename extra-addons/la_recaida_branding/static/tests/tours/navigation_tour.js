@@ -18,12 +18,21 @@ registry.category("web_tour.tours").add("LrBrandingNavigationTour", {
         [
             Chrome.startPoS(),
             Dialog.confirm("Open Register"),
-            // El rail "Impresion" debe abrir Herramientas de impresion,
-            // no Personal (regresion del switch del sidebar).
-            clickRail("impresion"),
+            // La impresión vive en la consola: el rail Configuración abre
+            // el Centro de control y ahí la pestaña Impresión.
+            clickRail("configuracion"),
             {
-                content: "tools screen for impresion is shown",
-                trigger: ".lr-tools-screen",
+                content: "admin screen is shown",
+                trigger: ".lr-admin-screen",
+            },
+            {
+                content: "open impresion tab",
+                trigger: ".lr-admin-tab:contains('Impresión')",
+                run: "click",
+            },
+            {
+                content: "impresion section is shown",
+                trigger: ".lr-admin-section-head h2:contains('Impresión y KDS')",
             },
             clickRail("carta"),
             {
@@ -41,7 +50,7 @@ registry.category("web_tour.tours").add("LrBrandingNavigationTour", {
                 run: "click",
             },
             Dialog.confirm("Archivar"),
-            clickRail("comandas"),
+            clickRail("cuentas"),
             ...TicketScreen.isShown(),
             Chrome.createFloatingOrder(),
             ...ProductScreen.isShown(),

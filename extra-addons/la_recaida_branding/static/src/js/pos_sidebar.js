@@ -10,16 +10,19 @@ import { patch } from "@web/core/utils/patch";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { PaymentScreen } from "@point_of_sale/app/screens/payment_screen/payment_screen";
+import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
+import { TextInputPopup } from "@point_of_sale/app/components/popups/text_input_popup/text_input_popup";
+import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { user } from "@web/core/user";
 import { LR_TOOL_SOURCES } from "./tools_screen";
+import { lrNotifyError } from "./notify";
 
 const MODULES = [
-    { key: "mesas", label: "Salón", icon: "table", title: "Salón" },
     { key: "comandas", label: "Punto de venta", icon: "receipt", title: "Punto de venta" },
+    { key: "cuentas", label: "Cuentas", icon: "list", title: "Cuentas abiertas" },
     { key: "carta", label: "Carta", icon: "beer", title: "Catálogo y Precios" },
-    { key: "impresion", label: "Impresión", icon: "printer", title: "Impresión y Rutas" },
     { key: "caja", label: "Caja", icon: "cash", title: "Caja, Cobros y Cierre" },
     { key: "inventario", label: "Inventario", icon: "box", title: "Control de Stock" },
     { key: "personal", label: "Empleados", icon: "users", title: "Empleados" },
@@ -31,8 +34,10 @@ export class LrSidebar extends Component {
 
     setup() {
         this.pos = usePos();
+        const stored = sessionStorage.getItem("lr_active_module");
         this.state = proxy({
-            module: sessionStorage.getItem("lr_active_module") || "mesas",
+            // "mesas" fue un módulo propio antes de la fusión: se normaliza.
+            module: !stored || stored === "mesas" || stored === "impresion" ? "comandas" : stored,
             canConfigure: false,
         });
         Promise.all([
@@ -56,8 +61,10 @@ export class LrSidebar extends Component {
 
     activeModule() {
         const screen = this.pos.router.currentScreen();
-        if (screen === "FloorScreen") {
-            return "mesas";
+        // El Salón es una vista de Punto de venta: el rail no tiene módulo
+        // propio para él (fusión de módulos, 2026-12-11).
+        if (screen === "FloorScreen" || screen === "ProductScreen") {
+            return "comandas";
         }
         if (screen === "PaymentScreen") {
             return "caja";
@@ -74,8 +81,8 @@ export class LrSidebar extends Component {
         if (screen === "LrInventoryScreen") {
             return "inventario";
         }
-        if (screen === "ProductScreen" || screen === "TicketScreen") {
-            return "comandas";
+        if (screen === "TicketScreen") {
+            return "cuentas";
         }
         return this.state.module;
     }
@@ -125,10 +132,12 @@ export class LrSidebar extends Component {
         }
         this._setModule(module);
         switch (module) {
-            case "mesas":
-                this.pos.navigate("FloorScreen");
+            case "comandas": {
+                const order = this.pos.getOrder() || this.pos.openOrder;
+                this.pos.navigate("ProductScreen", { orderUuid: order.uuid });
                 break;
-            case "comandas":
+            }
+            case "cuentas":
                 this.pos.navigate("TicketScreen");
                 break;
             case "carta":
@@ -136,9 +145,6 @@ export class LrSidebar extends Component {
                 break;
             case "caja":
                 await this._openCash();
-                break;
-            case "impresion":
-                this.pos.navigate("LrToolsScreen", { module });
                 break;
             case "personal": {
                 const hasStaff = this.pos.router?.registeredScreens?.().has("LrEmployeeScreen");
@@ -192,7 +198,7 @@ export class LrTopbarTitle extends Component {
             LrEmployeeScreen: "Personal",
             LrInventoryScreen: "Inventario",
             PaymentScreen: "Caja",
-            TicketScreen: "Punto de venta · órdenes y comandas",
+            TicketScreen: "Cuentas abiertas",
         };
         return titles[screen] || "La Recaída Bar";
     }
@@ -222,19 +228,175 @@ export class LrTopbarTitle extends Component {
     }
 }
 
+/*
+ * Destino y envío de la cuenta (E3). Una cuenta tiene destino si tiene mesa
+ * o un nombre de pestaña puesto por el usuario. El nombre automático que
+ * `preSyncAllOrders` asigna al sincronizar (tracking_number o pos_reference)
+ * no cuenta como destino: es opaco y no identifica al cliente.
+ */
+function lrIsAutoName(order) {
+    const name = order?.floating_order_name;
+    if (!name) {
+        return false;
+    }
+    return name === order.tracking_number?.toString() || name === order.pos_reference;
+}
+
+function lrHasDestination(order) {
+    if (!order) {
+        return false;
+    }
+    if (order.table_id) {
+        return true;
+    }
+    return Boolean(order.floating_order_name) && !lrIsAutoName(order);
+}
+
+// Solo las cuentas con líneas y que no son reembolsos necesitan destino.
+function lrNeedsDestination(order) {
+    return Boolean(order && order.lines?.length && !order.isRefund);
+}
+
+// En Punto de venta, una cuenta sin mesa ni nombre real todavía no tiene
+// tipo: el gate de tipo bloquea la carta hasta elegir Salón (mesa),
+// Barra o Para llevar (nombre del cliente). Los reembolsos quedan exentos.
+function lrNeedsTypeChoice(order) {
+    return Boolean(
+        order && !order.finalized && !order.isRefund && !order.table_id && !lrHasDestination(order)
+    );
+}
+
+/*
+ * "Ya enviada a estación": alguna línea con `kds_sent_at` (campo que
+ * `la_recaida_kds` carga al frontend), alguna prep line del core, o el
+ * registro local de este dispositivo tras un envío exitoso.
+ */
+const LR_SENT_STORAGE_KEY = "lr_sent_order_uuids";
+
+function lrLocalSentUuids() {
+    try {
+        return new Set(JSON.parse(sessionStorage.getItem(LR_SENT_STORAGE_KEY) || "[]"));
+    } catch {
+        return new Set();
+    }
+}
+
+function lrMarkSentLocally(order) {
+    if (!order?.uuid) {
+        return;
+    }
+    try {
+        const uuids = lrLocalSentUuids();
+        uuids.add(order.uuid);
+        sessionStorage.setItem(LR_SENT_STORAGE_KEY, JSON.stringify([...uuids]));
+    } catch {
+        // sessionStorage no disponible: la marca del servidor basta.
+    }
+}
+
+function lrOrderWasSent(order) {
+    if (!order) {
+        return false;
+    }
+    if ((order.lines || []).some((line) => line.kds_sent_at)) {
+        return true;
+    }
+    if (order.prepLines?.length) {
+        return true;
+    }
+    return lrLocalSentUuids().has(order.uuid);
+}
+
 export class LrOrderHeader extends Component {
     static template = "la_recaida_branding.LrOrderHeader";
 
     setup() {
         this.pos = usePos();
-        this.state = proxy({ sending: false });
+        this.state = proxy({
+            sending: false,
+            switching: false,
+            typeGateOpen: false,
+            paying: false,
+        });
     }
     order() {
         return this.pos.getOrder();
     }
 
     canSend() {
-        return Boolean(this.order() && this.order().lines && this.order().lines.length);
+        const order = this.order();
+        return (
+            Boolean(order?.lines?.length) &&
+            (Boolean(order.isRefund) || lrHasDestination(order))
+        );
+    }
+
+    sendHint() {
+        const order = this.order();
+        if (lrNeedsDestination(order) && !lrHasDestination(order)) {
+            return _t("Falta mesa o nombre");
+        }
+        return "";
+    }
+
+    // El plano de mesas es una vista de este módulo: se abre desde aquí. Con
+    // una cuenta flotante ya capturada no se ofrece, para no dejarla suelta:
+    // esa cuenta se sienta con «Asignar mesa».
+    showTables() {
+        const order = this.order();
+        return (
+            this.pos.router.currentScreen() === "ProductScreen" &&
+            Boolean(this.pos.models["restaurant.table"]) &&
+            (!order?.lines?.length || Boolean(order.table_id))
+        );
+    }
+
+    goTables() {
+        this.pos.navigate("FloorScreen");
+    }
+
+    showPay() {
+        const order = this.order();
+        return Boolean(order?.lines?.length) && !order.finalized;
+    }
+
+    total() {
+        return this.pos.formatCurrency(this.order()?.totalDue ?? 0);
+    }
+
+    canPay() {
+        return lrCanPay(this.pos);
+    }
+
+    async pay() {
+        await this.pos.pay();
+    }
+
+    // Sin permiso de cobro, el PIN de un cajero autoriza: se cambia la sesión
+    // a ese empleado y entra al cobro. El PIN lo valida pos_hr.
+    async payWithPin() {
+        const order = this.order();
+        if (!order?.lines?.length || this.state.paying) {
+            return;
+        }
+        this.state.paying = true;
+        try {
+            const employee = await this.pos.selectCashier(false, false, false);
+            if (!employee) {
+                return;
+            }
+            if (!lrCanPayEmployee(employee)) {
+                this.pos.notification.add(
+                    _t("Ese PIN no puede cobrar. Llama a un cajero."),
+                    { type: "warning" }
+                );
+                return;
+            }
+            this.pos.setCashier(employee);
+            await this.pos.pay();
+        } finally {
+            this.state.paying = false;
+        }
     }
 
     canSplit() {
@@ -258,9 +420,10 @@ export class LrOrderHeader extends Component {
                 throw: true,
             });
             this.pos.navigate("LrSplitScreen", { orderUuid: this.order().uuid });
-        } catch {
-            this.pos.notification.add("No se pudo guardar la cuenta para dividir.", {
-                type: "danger",
+        } catch (error) {
+            lrNotifyError(this.pos, error, {
+                title: _t("No se pudo preparar la división"),
+                hint: _t("Actualiza la cuenta y vuelve a intentar antes de cobrar."),
             });
         }
     }
@@ -281,27 +444,189 @@ export class LrOrderHeader extends Component {
                 force: true,
                 throw: true,
             });
+            lrMarkSentLocally(order);
             this.pos.notification.add(_t("Comanda enviada a barra y cocina."), {
                 type: "success",
             });
-        } catch {
-            this.pos.notification.add(_t("No se pudo enviar la comanda."), {
-                type: "danger",
+        } catch (error) {
+            lrNotifyError(this.pos, error, {
+                title: _t("No se envió la comanda"),
+                hint: _t("Vuelve a enviarla; solo se imprimen las líneas nuevas."),
             });
         } finally {
             this.state.sending = false;
         }
     }
 
-    tableName() {
-        const table = this.order()?.table_id;
-        return table ? `Mesa ${table.table_number}` : "Barra";
+    // Destino de la cuenta: la mesa o el nombre de la pestaña. Nunca se asume
+    // "Barra": una cuenta sin mesa y sin nombre real todavía no tiene destino
+    // (el nombre automático al sincronizar no se muestra como si fuera real).
+    destination() {
+        const order = this.order();
+        if (!order) {
+            return "Nueva cuenta";
+        }
+        if (order.table_id) {
+            return `Mesa ${order.table_id.table_number}`;
+        }
+        return lrHasDestination(order) ? order.floating_order_name : "Nueva cuenta";
     }
 
     orderLabel() {
         const order = this.order();
-        const name = order?.name;
-        return order?.lr_check_label || (name && name !== "/" ? name : "Nueva orden");
+        if (!order) {
+            return "";
+        }
+        return [order.preset_id?.name, order.lr_check_label].filter(Boolean).join(" · ");
+    }
+
+    // La cuenta de mesa es Salón por definición; el tipo solo se elige en
+    // cuentas sin mesa y fuera de la lista de cuentas.
+    showTypes() {
+        const order = this.order();
+        return Boolean(
+            order &&
+                !order.finalized &&
+                !order.table_id &&
+                this.pos.router.currentScreen() !== "TicketScreen"
+        );
+    }
+
+    presets() {
+        // El m2m de Odoo devuelve los presets por id; el orden de negocio es
+        // Salón, Barra, Para llevar. Cualquier preset extra va al final.
+        const preferred = ["Salón", "Barra", "Para llevar"];
+        const rank = (preset) => {
+            const index = preferred.indexOf(preset.name);
+            return index === -1 ? preferred.length : index;
+        };
+        return [...(this.pos.config?.available_preset_ids || [])].sort(
+            (a, b) => rank(a) - rank(b)
+        );
+    }
+
+    presetId() {
+        return this.order()?.preset_id?.id || 0;
+    }
+
+    currentPresetName() {
+        return this.order()?.preset_id?.name || this.pos.config?.default_preset_id?.name || "";
+    }
+
+    // El gate es obligatorio en una cuenta nueva sin destino; en una cuenta
+    // ya identificada solo se abre a mano desde el botón de tipo.
+    needsTypeChoice() {
+        return (
+            this.pos.router.currentScreen() === "ProductScreen" &&
+            lrNeedsTypeChoice(this.order())
+        );
+    }
+
+    typeGateVisible() {
+        return this.needsTypeChoice() || (this.state.typeGateOpen && this.showTypes());
+    }
+
+    openTypeGate() {
+        if (this.showTypes()) {
+            this.state.typeGateOpen = true;
+        }
+    }
+
+    closeTypeGate() {
+        this.state.typeGateOpen = false;
+    }
+
+    async choosePreset(preset) {
+        const order = this.order();
+        if (!order || order.finalized || !preset || this.state.switching) {
+            return;
+        }
+        if (order.preset_id?.id === preset.id) {
+            this.state.typeGateOpen = false;
+            // Salón ya aplicado (preset por defecto): elegirlo abre el plano
+            // tal como el módulo Salón, para asignar la mesa de inmediato.
+            if (preset.identification === "none" && !order.table_id) {
+                this.pos.navigate("FloorScreen");
+            }
+            return;
+        }
+        // Tras enviar a estación el tipo no cambia en silencio: solo un
+        // encargado, con motivo registrado en lr.pos.operation, puede
+        // reetiquetar. La comanda ya salió con el destino anterior.
+        let overrideReason = "";
+        if (lrOrderWasSent(order)) {
+            if (!(await user.hasGroup("point_of_sale.group_pos_manager"))) {
+                this.pos.notification.add(
+                    _t("La cuenta ya se envió a preparación: el tipo no se puede cambiar."),
+                    { type: "warning" }
+                );
+                return;
+            }
+            const reason = await makeAwaitable(this.pos.dialog, TextInputPopup, {
+                title: _t("Cambio de tipo tras el envío"),
+                placeholder: _t("Motivo (queda registrado)"),
+                rows: 1,
+            });
+            if (!reason || !String(reason).trim()) {
+                return;
+            }
+            overrideReason = String(reason).trim();
+        }
+        this.state.switching = true;
+        const previous = order.preset_id;
+        try {
+            // Volver a Salón quita el nombre de pestaña: la cuenta deja de ser
+            // flotante y queda pendiente de asignar mesa. En Barra o Para
+            // llevar, un nombre automático tampoco cuenta: se pide el real.
+            const clearName =
+                Boolean(order.floating_order_name) &&
+                (preset.identification === "none" || lrIsAutoName(order));
+            if (clearName) {
+                if (order.isSynced) {
+                    await this.pos.data.write("pos.order", [order.id], {
+                        floating_order_name: "",
+                    });
+                } else {
+                    order.floating_order_name = "";
+                }
+            }
+            await this.pos.selectPreset(preset, order, false);
+            // Si se canceló el nombre, el tipo no cambia: barra y para llevar
+            // siempre llevan identificación.
+            if (preset.identification === "name" && !order.floating_order_name) {
+                order.setPreset(previous || this.pos.config.default_preset_id);
+            }
+            // El cambio quedó aplicado: registrar el motivo en la operación
+            // auditada. Si el registro falla se avisa, pero el cambio no se
+            // revierte (la cuenta ya pudo moverse de estación).
+            if (overrideReason && order.preset_id?.id === preset.id) {
+                try {
+                    await this.pos.data.orm.call(
+                        "lr.pos.operation",
+                        "lr_log_preset_override",
+                        [[order.id, overrideReason]]
+                    );
+                } catch (error) {
+                    lrNotifyError(this.pos, error, {
+                        title: _t("El tipo cambió, pero no se registró el motivo"),
+                        hint: _t("Avisa al encargado para que quede constancia del cambio."),
+                    });
+                }
+            }
+            // Gate superado: Salón abre el plano de mesas; Barra/Para llevar
+            // ya pidieron el nombre en selectPreset y la carta se desbloquea.
+            // Si el nombre se canceló, el preset revirtió y el gate sigue.
+            if (order.preset_id?.id === preset.id) {
+                if (preset.identification === "none") {
+                    this.state.typeGateOpen = false;
+                    this.pos.navigate("FloorScreen");
+                } else if (lrHasDestination(order)) {
+                    this.state.typeGateOpen = false;
+                }
+            }
+        } finally {
+            this.state.switching = false;
+        }
     }
 
     guests() {
@@ -399,9 +724,10 @@ export class LrSalonMenu extends Component {
         this.state.adding = true;
         try {
             await this.pos.addLineToCurrentOrder({ product_tmpl_id: product }, {});
-        } catch {
-            this.pos.notification.add(_t("No se pudo añadir el producto a la mesa."), {
-                type: "danger",
+        } catch (error) {
+            lrNotifyError(this.pos, error, {
+                title: _t("No se pudo añadir el producto"),
+                hint: _t("Revisa la carta o vuelve a intentarlo."),
             });
         } finally {
             this.state.adding = false;
@@ -445,7 +771,11 @@ export class LrSalonCart extends Component {
     }
 
     canSend() {
-        return Boolean(this.lines().length);
+        const order = this.order();
+        return (
+            Boolean(this.lines().length) &&
+            (Boolean(order?.isRefund) || lrHasDestination(order))
+        );
     }
 
     menuHidden() {
@@ -501,12 +831,17 @@ export class LrSalonCart extends Component {
                 force: true,
                 throw: true,
             });
+            lrMarkSentLocally(order);
             this.pos.notification.add(_t("Comanda enviada a barra y cocina."), {
                 type: "success",
             });
-        } catch {
-            this.pos.notification.add(_t("No se pudo enviar la comanda."), {
-                type: "danger",
+            // Enviar cierra la vista de la mesa: el plano vuelve a ser la
+            // pantalla visible y la cuenta queda abierta en su mesa.
+            this.pos.setOrder(null);
+        } catch (error) {
+            lrNotifyError(this.pos, error, {
+                title: _t("No se envió la comanda"),
+                hint: _t("Vuelve a enviarla; solo se imprimen las líneas nuevas."),
             });
         } finally {
             this.state.sending = false;
@@ -646,9 +981,10 @@ export class LrSalonAgenda extends Component {
                 this.pos.addPendingOrder([order.id]);
                 this.pos.syncAllOrders();
             }
-        } catch {
-            this.pos.notification.add(_t("No se pudo abrir la mesa de la reserva."), {
-                type: "danger",
+        } catch (error) {
+            lrNotifyError(this.pos, error, {
+                title: _t("No se pudo abrir la mesa de la reserva"),
+                hint: _t("Actualiza la agenda y vuelve a intentar."),
             });
         } finally {
             this.state.checkingId = null;
@@ -663,13 +999,61 @@ export class LrSalonAgenda extends Component {
  */
 const LR_PAY_ROLES = ["cashier", "manager", "restrictive"];
 
+function lrCanPayEmployee(employee) {
+    if (!employee) {
+        return false;
+    }
+    if (typeof employee.lr_can_pay === "boolean") {
+        return employee.lr_can_pay;
+    }
+    return LR_PAY_ROLES.includes(employee._role);
+}
+
 function lrCanPay(pos) {
     const emp = pos.getCashier?.() || pos.models?.["hr.employee"]?.get(pos.get_cashier_id?.());
     if (emp && typeof emp.lr_can_pay === "boolean") return emp.lr_can_pay;
     return pos.accessRight?.hasEmployeeRole(LR_PAY_ROLES) || false;
 }
 
+// El botón nativo de cobro no se oculta solo: se retira del DOM por CSS
+// cuando la sesión no puede cobrar, así el único cobro posible es el PIN.
+function lrApplyPayPermission(pos) {
+    document.body.classList.toggle("lr-no-pay", !lrCanPay(pos));
+}
+
 patch(PosStore.prototype, {
+    // La carta es la pantalla de entrada: al abrir una cuenta sin mesa no se
+    // pregunta el tipo con el popup nativo. El preset predeterminado se
+    // aplica en silencio y el gate de tipo (LrOrderHeader) bloquea la carta
+    // hasta elegir Salón, Barra o Para llevar.
+    shouldSelectPreset() {
+        return false;
+    },
+    // Quien cobra depende del PIN de la sesión: al entrar o salir un empleado
+    // se recalcula si el cobro está disponible en la pantalla de venta.
+    setCashier(...args) {
+        const result = super.setCashier(...args);
+        lrApplyPayPermission(this);
+        return result;
+    },
+    resetCashier(...args) {
+        const result = super.resetCashier(...args);
+        lrApplyPayPermission(this);
+        return result;
+    },
+    // Ni por teclado, escáner o URL se agrega un producto antes de elegir
+    // tipo: sin mesa ni nombre no hay movimiento en la carta.
+    async addLineToCurrentOrder(...args) {
+        const order = this.getOrder();
+        if (!order || lrNeedsTypeChoice(order)) {
+            this.notification.add(
+                _t("Elige el tipo de pedido antes de tomar la comanda."),
+                { type: "warning" }
+            );
+            return;
+        }
+        return super.addLineToCurrentOrder(...args);
+    },
     async pay(...args) {
         if (!lrCanPay(this)) {
             this.notification.add(
@@ -678,7 +1062,24 @@ patch(PosStore.prototype, {
             );
             return;
         }
+        // Sin mesa ni nombre no hay cobro: la pestaña quedaría huérfana y
+        // sin atribución clara (E3; los reembolsos quedan exentos).
+        const order = this.getOrder();
+        if (lrNeedsDestination(order) && !lrHasDestination(order)) {
+            this.notification.add(
+                _t("La cuenta no tiene mesa ni nombre. Asígnalos antes de cobrar."),
+                { type: "warning" }
+            );
+            return;
+        }
         return super.pay(...args);
+    },
+});
+
+// Badge "Enviada" en Cuentas (E4): la plantilla de la fila lo consulta.
+patch(TicketScreen.prototype, {
+    lrWasSent(order) {
+        return lrOrderWasSent(order);
     },
 });
 
@@ -694,6 +1095,16 @@ patch(PaymentScreen.prototype, {
             );
             const page = pos.defaultPage;
             pos.navigate(page.page, page.params);
+            return;
+        }
+        // Misma regla que en pay(): ni por URL se cobra una cuenta sin destino.
+        const order = pos.getOrder();
+        if (lrNeedsDestination(order) && !lrHasDestination(order)) {
+            pos.notification.add(
+                _t("La cuenta no tiene mesa ni nombre. Asígnalos antes de cobrar."),
+                { type: "warning" }
+            );
+            pos.navigate("ProductScreen", { orderUuid: order.uuid });
             return;
         }
         super.setup();

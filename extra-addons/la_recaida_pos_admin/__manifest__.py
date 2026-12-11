@@ -20,6 +20,9 @@
         "data/auditlog_rules.xml",
     ],
     "assets": {
+        "web.assets_tests": [
+            "la_recaida_pos_admin/static/tests/tours/*",
+        ],
         "point_of_sale._assets_pos": [
             "la_recaida_pos_admin/static/src/xml/admin_screen.xml",
             "la_recaida_pos_admin/static/src/xml/inventory_screen.xml",

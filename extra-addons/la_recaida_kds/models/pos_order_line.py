@@ -44,6 +44,11 @@ class PosOrderLine(models.Model):
     kds_ready_at = fields.Datetime(string="Listo a las", copy=False)
     kds_done_at = fields.Datetime(string="Entregado a las", copy=False)
 
+    def _load_pos_data_fields(self, config):
+        # El frontend bloquea el cambio de tipo de pedido cuando la cuenta
+        # ya se envió a estación (E3): necesita ver si la línea fue enviada.
+        return super()._load_pos_data_fields(config) + ["kds_sent_at"]
+
     @api.depends("product_id.pos_categ_ids.kds_station")
     def _compute_kds_station(self):
         for line in self:

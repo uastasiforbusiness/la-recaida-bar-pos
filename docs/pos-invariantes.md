@@ -79,7 +79,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
 ## I7 — Mesa ocupada ⇔ órdenes abiertas
 - **Enunciado:** ninguna mesa libre con órdenes sin pagar, ni ocupada sin ellas; la ocupación se deriva de órdenes (la mesa no tiene estado de ocupación almacenado en 20).
 - **Nota (2026-12-09):** `restaurant.table.lr_floor_state` es un estado operativo manual (`cuenta pedida`, `por limpiar`, `bloqueada`) y no sustituye la ocupación. `cuenta pedida` exige al menos una orden `draft` y caduca al cobrar la última; `por limpiar` y `bloqueada` exigen la mesa sin cuentas abiertas.
-- **Fuera de alcance (decisión 2026-12-09):** unir mesas y transferir cuentas entre mesas están prohibidos en este POS. Ambas acciones mueven la deuda fuera de la mesa física y rompen este invariante; el código las bloquea en los accesos propios y nativos (`floor_reservation.js`). Ver `docs/investigacion-gestion-mesas.md` §5.4.
+- **Permitido (decisión 2026-12-11, reabre la del 2026-12-09):** unir mesas y transferir cuentas entre mesas usan el flujo nativo de Odoo 20 (`startTransferOrder`/`transferOrder`/`mergeTableOrders` y arrastre en el plano). Sigue valiendo el invariante: la mesa origen solo queda libre cuando no le quedan órdenes abiertas, y mover o fusionar conserva líneas, notas e importes. Ver `docs/investigacion-gestion-mesas.md` §5.4.
 - **Riesgo:** mesas liberadas con deuda (pérdida directa) o mesas bloqueadas sin venta (menos rotación).
 - **Verificación (SQL + QA):**
   ```sql

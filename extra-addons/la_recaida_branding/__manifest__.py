@@ -20,10 +20,13 @@
         ],
         "point_of_sale._assets_pos": [
             "la_recaida_branding/static/src/css/tokens.css",
+            "la_recaida_branding/static/src/css/notify.css",
+            "la_recaida_branding/static/src/xml/notify.xml",
             "la_recaida_branding/static/src/xml/pos_shell.xml",
             "la_recaida_branding/static/src/xml/catalog_screen.xml",
             "la_recaida_branding/static/src/xml/tools_screen.xml",
             "la_recaida_branding/static/src/js/utils.js",
+            "la_recaida_branding/static/src/js/notify.js",
             "la_recaida_branding/static/src/js/pos_sidebar.js",
             "la_recaida_branding/static/src/js/catalog_screen.js",
             "la_recaida_branding/static/src/js/tools_screen.js",

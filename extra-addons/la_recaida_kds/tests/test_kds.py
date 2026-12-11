@@ -25,6 +25,14 @@ class TestKdsComandas(CommonPosTest):
         cls.pos_config_usd.open_ui()
         cls.pos_config_usd.current_session_id.set_opening_control(0, None)
 
+    def test_kds_sent_at_loaded_to_pos(self):
+        """El frontend bloquea el cambio de tipo tras enviar (E3): necesita
+        ver `kds_sent_at`, así que debe viajar en la carga de datos del POS."""
+        fields = self.env["pos.order.line"]._load_pos_data_fields(
+            self.pos_config_usd
+        )
+        self.assertIn("kds_sent_at", fields)
+
     def _create_order(self):
         order, _refund = self.create_backend_pos_order(
             {
