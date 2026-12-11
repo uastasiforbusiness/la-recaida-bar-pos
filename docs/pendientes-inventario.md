@@ -4,7 +4,7 @@
 |---|---|
 | **Documento** | Brechas y trabajo restante del inventario POS |
 | **Fecha** | 2026-12-10 |
-| **Estado del módulo** | `20.0.1.0.0`, instalado en producción (`odoo_pos`), inventario **desactivado** |
+| **Estado del módulo** | `20.0.1.0.0`, instalado en producción (`odoo_pos`), inventario **activo con piloto cargado** |
 | **Alcance cerrado** | Fases 1–5 del `BLUEPRINT_INVENTARIO_POS_LA_RECAIDA.md` |
 | **Referencias** | `BLUEPRINT_INVENTARIO_POS_LA_RECAIDA.md` §16, `docs/pos-invariantes.md`, `skill://odoo-pos-20` |
 
@@ -115,12 +115,22 @@
 
 ## 5. Activación del piloto (configuración, no código)
 
-1. En el POS **id 2**: activar `lr_inventory_enabled`.
-2. Mapear `lr_bar_location_id` y `lr_kitchen_location_id` a las ubicaciones internas reales.
-3. Crear y publicar las recetas piloto: cerveza litro/medio litro y tres platillos.
-4. Verificar `lr_shortage_policy = allow_warn` (permite negativo sin bloquear).
-5. Correr un turno de prueba: preparar, dividir cuenta, recall, cancelar y contar; revisar eventos, mermas y 86.
-6. Revisar con el dueño el umbral de variación antes de construir la fase 7.
+**Estado: cargado en producción el 2026-12-10** con `scripts/la_recaida_inventory_pilot.py`.
+
+- POS 2 (`La Recaída Bar`): `lr_inventory_enabled = True`, `lr_shortage_policy = allow_warn`.
+- Ubicaciones: `WH/Stock/Barra` y `WH/Stock/Cocina` (internas, creadas por el script).
+- Productos vendidos convertidos a no almacenables (D1): Chelada Litro, Chelada Medio, Hamburguesa, Quesadilla y Salmón.
+- Recetas publicadas (v1): Chelada Litro, Chelada Medio, Hamburguesa (merma 5% en carne), Quesadilla y Salmón.
+- Ingredientes creados con código `LR-PILOT-*` y costo estimado editable.
+
+Pendiente de operación:
+
+1. Cargar existencias iniciales de ingredientes en Barra/Cocina (conteo o recepción). Sin stock, el primer consumo deja negativo y `allow_warn` lo permite.
+2. Correr un turno de prueba: preparar, dividir cuenta, recall, cancelar y contar; revisar eventos, mermas y 86.
+3. Ajustar costos de ingredientes si cambian los proveedores.
+4. Revisar con el dueño el umbral de variación antes de construir la fase 7.
+
+Nota: el script es idempotente. Si una receta ya tiene versión publicada, no la reescribe; los cambios de receta se hacen creando una versión nueva desde la UI.
 
 ---
 

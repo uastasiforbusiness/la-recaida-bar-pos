@@ -21,5 +21,6 @@ ignore = ["B904", "E741"]
 "**/__init__.py" = ["F401"]
 # El manifiesto es un dict literal a nivel de modulo.
 "**/__manifest__.py" = ["B018"]
-# Se ejecuta dentro de `odoo shell`: `env` lo inyecta Odoo.
+# Se ejecutan dentro de `odoo shell`: `env` lo inyecta Odoo.
 "scripts/la_recaida_setup.py" = ["F821"]
+"scripts/la_recaida_inventory_pilot.py" = ["F821"]
