@@ -87,6 +87,19 @@ class PosOrder(models.Model):
             raise AccessError(
                 self.env._("El cobro se hace en Punto de venta con un cajero.")
             )
+        method_ids = [
+            command[2].get("payment_method_id")
+            for command in payments
+            if command[0] in (0, 1) and isinstance(command[2], dict)
+        ]
+        cash_methods = self.env["pos.payment.method"].browse(
+            [method_id for method_id in method_ids if method_id]
+        )
+        if cash_methods.filtered(lambda method: method.type == "cash"):
+            session = self.mapped("session_id")[:1]
+            drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)
+            if drawer and drawer.state == "open" and actor != drawer.employee_id:
+                drawer._lr_check_owner_or_manager("lr_can_pay")
 
     @api.model_create_multi
     def create(self, vals_list):

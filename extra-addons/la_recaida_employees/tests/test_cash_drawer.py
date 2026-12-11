@@ -1,0 +1,195 @@
+import hashlib
+
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import TransactionCase, tagged
+
+
+@tagged("post_install", "-at_install")
+class TestCashDrawer(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.env.company
+        journal = cls.env["account.journal"].create(
+            {
+                "name": "Caja Gaveta",
+                "code": "CGVTA",
+                "type": "cash",
+                "company_id": cls.company.id,
+            }
+        )
+        cls.cash_pm = cls.env["pos.payment.method"].create(
+            {
+                "name": "Efectivo Gaveta",
+                "type": "cash",
+                "journal_id": journal.id,
+                "company_id": cls.company.id,
+            }
+        )
+        cls.config = cls.env["pos.config"].create(
+            {
+                "name": "Drawer POS",
+                "closing_journal_id": journal.id,
+                "module_pos_hr": True,
+                "payment_method_ids": [(6, 0, [cls.cash_pm.id])],
+                "lr_cash_float_amount": 200.0,
+            }
+        )
+        cls.cashier = cls.env["hr.employee"].create({"name": "Cajero Gaveta"})
+        cls.other = cls.env["hr.employee"].create({"name": "Otro Cajero Gaveta"})
+        cls.supervised = cls.env["hr.employee"].create({"name": "Mesero Gaveta"})
+        cls.manager = cls.env["hr.employee"].create(
+            {"name": "Encargado Gaveta", "pin": "1234"}
+        )
+        for employee, role in (
+            (cls.cashier, "cashier"),
+            (cls.other, "cashier"),
+            (cls.supervised, "supervised"),
+            (cls.manager, "manager"),
+        ):
+            cls.env["hr.employee"].lr_pos_employee_save(
+                cls.config.id, employee.id, {"name": employee.name, "role": role}
+            )
+        cls.session = cls.env["pos.session"].create({"config_id": cls.config.id})
+        cls.session.write(
+            {
+                "state": "opened",
+                "employee_id": cls.cashier.id,
+                "logged_employee_ids": [
+                    (
+                        6,
+                        0,
+                        [
+                            cls.cashier.id,
+                            cls.other.id,
+                            cls.supervised.id,
+                            cls.manager.id,
+                        ],
+                    )
+                ],
+            }
+        )
+        cls.order = cls.env["pos.order"].create(
+            {
+                "session_id": cls.session.id,
+                "config_id": cls.config.id,
+                "amount_tax": 0,
+                "amount_total": 0,
+                "amount_paid": 0,
+                "amount_return": 0,
+                "state": "draft",
+            }
+        )
+
+    def _open(self, employee=None, **kwargs):
+        return self.env["lr.pos.cash.drawer"].lr_open_drawer(
+            self.session.id, (employee or self.cashier).id, **kwargs
+        )
+
+    def test_role_preset_close_session(self):
+        preset = self.env["hr.employee"]._lr_role_preset
+        self.assertTrue(preset("cashier")["lr_can_close_session"])
+        self.assertTrue(preset("manager")["lr_can_close_session"])
+        self.assertFalse(preset("supervised")["lr_can_close_session"])
+        self.assertFalse(preset("restrictive")["lr_can_close_session"])
+
+    def test_open_uses_float_and_blocks_second(self):
+        drawer = self._open()
+        self.assertEqual(drawer.opening_amount, 200.0)
+        self.assertEqual(
+            self.env["lr.pos.cash.drawer"]._lr_active_for_session(self.session),
+            drawer,
+        )
+        with self.assertRaises(UserError):
+            self._open(self.manager)
+
+    def test_supervised_cannot_open(self):
+        with self.assertRaises(AccessError):
+            self._open(self.supervised)
+
+    def test_expected_includes_cash_payment_and_move(self):
+        drawer = self._open(opening_amount=200.0)
+        self.env["pos.payment"].create(
+            {
+                "pos_order_id": self.order.id,
+                "payment_method_id": self.cash_pm.id,
+                "amount": 300.0,
+                "payment_date": drawer.started_at,
+            }
+        )
+        self.session.with_context(current_cashier_id=self.cashier.id).try_cash_in_out(
+            "in", 50.0, "cambio", 0
+        )
+        expected = drawer._lr_expected_at(drawer.started_at)
+        # Solo el pago (la ventana termina en la apertura): 200 + 300.
+        self.assertEqual(expected, 500.0)
+
+    def test_close_records_difference_and_locks(self):
+        drawer = self._open(opening_amount=200.0)
+        closed = drawer.with_context(
+            current_cashier_id=self.cashier.id
+        ).lr_close(180.0, note="faltante")
+        self.assertEqual(closed.state, "closed")
+        self.assertEqual(closed.counted_amount, 180.0)
+        self.assertEqual(closed.difference_amount, -20.0)
+        self.assertEqual(closed.counted_by_id, self.cashier)
+        with self.assertRaises(UserError):
+            closed.write({"opening_amount": 0.0})
+        with self.assertRaises(UserError):
+            closed.unlink()
+        # La siguiente gaveta abre con el conteo anterior como fondo.
+        following = self._open(self.manager)
+        self.assertEqual(following.opening_amount, 180.0)
+
+    def test_other_employee_blocked_from_cash_movement(self):
+        self._open()
+        with self.assertRaises(AccessError):
+            self.session.with_context(
+                current_cashier_id=self.other.id
+            ).try_cash_in_out("in", 10.0, "prueba", 0)
+
+    def test_manager_pin_override_allows_cash_movement(self):
+        self._open()
+        pin_hash = hashlib.sha1(b"1234").hexdigest()
+        self.session.with_context(
+            current_cashier_id=self.other.id,
+            lr_approver_pin_hash=pin_hash,
+            lr_approval_reason="cargo banco",
+        ).try_cash_in_out("in", 10.0, "prueba", 0)
+
+    def test_close_requires_note_on_difference(self):
+        drawer = self._open(opening_amount=200.0)
+        with self.assertRaises(UserError):
+            drawer.with_context(current_cashier_id=self.cashier.id).lr_close(180.0)
+        closed = drawer.with_context(
+            current_cashier_id=self.cashier.id
+        ).lr_close(180.0, note="faltante de cambio")
+        self.assertEqual(closed.difference_amount, -20.0)
+
+    def test_block_clocked_in_toggle(self):
+        attendance = self.env["hr.attendance"].create(
+            {"employee_id": self.cashier.id}
+        )
+        self.config.lr_drawer_block_clocked_in = True
+        with self.assertRaises(UserError):
+            self.session.close_session_from_ui()
+        self.config.lr_drawer_block_clocked_in = False
+        result = self.session.close_session_from_ui()
+        self.assertFalse(result["status"])
+        self.assertEqual(result["type"], "draft_orders")
+        attendance.write({"check_out": attendance.check_in})
+
+    def test_cash_payment_lockdown(self):
+        self._open()
+        payload = {
+            "payment_ids": [
+                (0, 0, {"payment_method_id": self.cash_pm.id, "amount": 50.0})
+            ]
+        }
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                current_cashier_id=self.other.id
+            )._lr_check_pay_capability(payload)
+        self.order.with_context(
+            current_cashier_id=self.cashier.id
+        )._lr_check_pay_capability(payload)

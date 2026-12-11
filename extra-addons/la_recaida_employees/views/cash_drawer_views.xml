@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_pos_cash_drawer_list" model="ir.ui.view">
+        <field name="name">lr.pos.cash.drawer.list</field>
+        <field name="model">lr.pos.cash.drawer</field>
+        <field name="arch" type="xml">
+            <list string="Gavetas">
+                <field name="started_at"/>
+                <field name="employee_id"/>
+                <field name="session_id"/>
+                <field name="state"/>
+                <field name="opening_amount"/>
+                <field name="expected_amount"/>
+                <field name="counted_amount"/>
+                <field name="difference_amount"/>
+                <field name="closed_at"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_pos_cash_drawer_form" model="ir.ui.view">
+        <field name="name">lr.pos.cash.drawer.form</field>
+        <field name="model">lr.pos.cash.drawer</field>
+        <field name="arch" type="xml">
+            <form string="Gaveta">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="open,paused,closed"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Gaveta">
+                            <field name="employee_id"/>
+                            <field name="session_id"/>
+                            <field name="config_id"/>
+                            <field name="state"/>
+                        </group>
+                        <group string="Conteo">
+                            <field name="opening_amount"/>
+                            <field name="expected_amount"/>
+                            <field name="counted_amount"/>
+                            <field name="difference_amount"/>
+                            <field name="counted_by_id"/>
+                        </group>
+                    </group>
+                    <group string="Tiempos">
+                        <field name="started_at"/>
+                        <field name="paused_at"/>
+                        <field name="closed_at"/>
+                    </group>
+                    <field name="note" placeholder="Motivo de diferencia, si aplica"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_lr_pos_cash_drawer" model="ir.actions.act_window">
+        <field name="name">Gavetas por empleado</field>
+        <field name="res_model">lr.pos.cash.drawer</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">gavetas</field>
+    </record>
+
+    <menuitem id="menu_lr_pos_cash_drawer"
+              name="Gavetas"
+              parent="point_of_sale.menu_point_root"
+              action="action_lr_pos_cash_drawer"
+              sequence="26"
+              groups="hr.group_hr_user"/>
+</odoo>

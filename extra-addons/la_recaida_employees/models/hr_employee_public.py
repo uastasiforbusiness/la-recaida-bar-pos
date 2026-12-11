@@ -38,6 +38,9 @@ class HrEmployeePublic(models.Model):
     lr_blind_cash_close = fields.Boolean(
         related="employee_id.lr_blind_cash_close", compute_sudo=True
     )
+    lr_can_close_session = fields.Boolean(
+        related="employee_id.lr_can_close_session", compute_sudo=True
+    )
     lr_can_take_orders = fields.Boolean(
         related="employee_id.lr_can_take_orders", compute_sudo=True
     )

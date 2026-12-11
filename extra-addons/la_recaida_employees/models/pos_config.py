@@ -1,4 +1,4 @@
-from odoo import api, models
+from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 ROLE_FIELDS = (
@@ -11,6 +11,28 @@ ROLE_FIELDS = (
 
 class PosConfig(models.Model):
     _inherit = "pos.config"
+
+    lr_cash_float_amount = fields.Monetary(
+        string="Fondo fijo de gaveta",
+        default=0.0,
+        currency_field="currency_id",
+        help="Efectivo inicial sugerido al abrir la gaveta de un empleado.",
+    )
+    lr_drawer_require_note = fields.Boolean(
+        string="Exigir nota si hay diferencia en gaveta",
+        default=True,
+        help="Al contar hay sobrante o faltante, la nota del conteo es obligatoria.",
+    )
+    lr_drawer_deposit_required = fields.Boolean(
+        string="Exigir deposito al banco al cerrar el dia",
+        default=True,
+        help="El checklist marca el deposito como pendiente hasta registrarlo.",
+    )
+    lr_drawer_block_clocked_in = fields.Boolean(
+        string="Bloquear cierre con empleados sin salida",
+        default=False,
+        help="Si esta apagado, el checklist solo avisa (comportamiento normal).",
+    )
 
     @api.constrains(*ROLE_FIELDS)
     def _lr_check_role_lists_disjoint(self):

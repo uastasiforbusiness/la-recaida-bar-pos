@@ -22,6 +22,7 @@
                             <field name="lr_can_refund"/>
                             <field name="lr_can_cash_in_out"/>
                             <field name="lr_blind_cash_close"/>
+                            <field name="lr_can_close_session"/>
                             <field name="lr_can_delete_unsent_line"/>
                             <field name="lr_can_delete_sent_line"/>
                             <field name="lr_can_delete_order"/>

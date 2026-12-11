@@ -27,6 +27,7 @@ CAPABILITY_FIELDS = (
     "lr_can_change_price",
     "lr_can_refund",
     "lr_can_cash_in_out",
+    "lr_can_close_session",
     "lr_blind_cash_close",
     "lr_can_delete_line",
     "lr_can_delete_unsent_line",
@@ -91,7 +92,11 @@ class HrEmployee(models.Model):
         groups="hr.group_hr_user,point_of_sale.group_pos_user"
     )
     lr_blind_cash_close = fields.Boolean(
-        string="Arqueo ciego (no ver el efectivo esperado)",
+        string="Puede ver el efectivo esperado al cerrar (sin arqueo ciego)",
+        groups="hr.group_hr_user,point_of_sale.group_pos_user",
+    )
+    lr_can_close_session = fields.Boolean(
+        string="Cerrar su gaveta de efectivo",
         groups="hr.group_hr_user,point_of_sale.group_pos_user",
     )
     lr_can_take_orders = fields.Boolean(
@@ -410,6 +415,7 @@ class HrEmployee(models.Model):
                 "lr_can_change_price": False,
                 "lr_can_refund": False,
                 "lr_can_cash_in_out": False,
+                "lr_can_close_session": False,
                 "lr_blind_cash_close": False,
                 "lr_can_delete_line": False,
                 "lr_can_delete_unsent_line": True,
@@ -424,6 +430,7 @@ class HrEmployee(models.Model):
                 "lr_can_change_price": False,
                 "lr_can_refund": False,
                 "lr_can_cash_in_out": False,
+                "lr_can_close_session": False,
                 "lr_blind_cash_close": False,
                 "lr_can_delete_line": False,
                 "lr_can_delete_unsent_line": True,
@@ -438,6 +445,7 @@ class HrEmployee(models.Model):
                 "lr_can_change_price": False,
                 "lr_can_refund": False,
                 "lr_can_cash_in_out": True,
+                "lr_can_close_session": True,
                 "lr_blind_cash_close": False,
                 "lr_can_delete_line": False,
                 "lr_can_delete_unsent_line": True,
@@ -452,6 +460,7 @@ class HrEmployee(models.Model):
                 "lr_can_change_price": True,
                 "lr_can_refund": True,
                 "lr_can_cash_in_out": True,
+                "lr_can_close_session": True,
                 "lr_blind_cash_close": True,
                 "lr_can_delete_line": True,
                 "lr_can_delete_unsent_line": True,
@@ -517,6 +526,7 @@ class HrEmployee(models.Model):
             "lr_can_change_price",
             "lr_can_refund",
             "lr_can_cash_in_out",
+            "lr_can_close_session",
             "lr_blind_cash_close",
             "lr_can_delete_unsent_line",
             "lr_can_delete_sent_line",
@@ -873,6 +883,7 @@ class HrEmployee(models.Model):
             "lr_can_change_price",
             "lr_can_refund",
             "lr_can_cash_in_out",
+            "lr_can_close_session",
             "lr_blind_cash_close",
             "lr_can_delete_unsent_line",
             "lr_can_delete_sent_line",
@@ -997,6 +1008,7 @@ class HrEmployee(models.Model):
             "lr_can_change_price",
             "lr_can_refund",
             "lr_can_cash_in_out",
+            "lr_can_close_session",
             "lr_blind_cash_close",
             "lr_can_delete_unsent_line",
             "lr_can_delete_sent_line",

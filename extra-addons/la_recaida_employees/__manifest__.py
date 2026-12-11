@@ -1,6 +1,6 @@
 {
     "name": "La Recaida Empleados",
-    "version": "20.0.3.5.0",
+    "version": "20.0.3.8.0",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
     "summary": "Alta, edicion y control de empleados desde el POS",
@@ -18,6 +18,7 @@
         "views/hr_employee_views.xml",
         "views/lr_employee_menus.xml",
         "views/lr_overtime_views.xml",
+        "views/cash_drawer_views.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [

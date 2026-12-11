@@ -2,3 +2,7 @@ id,name,model_id,group_id/id,operation,domain
 access_lr_overtime_threshold_read,leer jornadas,lr.overtime.threshold,base.group_user,r,
 access_lr_overtime_threshold_manager,gestionar jornadas,lr.overtime.threshold,la_recaida_employees.group_employee_manager,crud,
 access_lr_overtime_threshold_hr_manager,gestionar jornadas RRHH,lr.overtime.threshold,hr.group_hr_manager,crud,
+access_lr_pos_cash_drawer_pos_user,operar gaveta POS,lr.pos.cash.drawer,point_of_sale.group_pos_user,cru,
+access_lr_pos_cash_drawer_manager,gestionar gaveta POS,lr.pos.cash.drawer,point_of_sale.group_pos_manager,crud,
+access_lr_pos_cash_drawer_hr_manager,gestionar gaveta RRHH,lr.pos.cash.drawer,hr.group_hr_manager,crud,
+access_lr_pos_cash_drawer_company,restringir gaveta por compania,lr.pos.cash.drawer,,r,"[('company_id', 'in', company_ids)]"
