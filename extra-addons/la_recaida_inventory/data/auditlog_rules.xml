@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+      Idempotente por diseño: una regla por modelo (auditlog_rule_model_uniq).
+      La función enlaza la regla existente o crea la que falte y registra su
+      xmlid, igual que hace la consola del POS.
+    -->
+    <function model="auditlog.rule" name="lr_ensure_inventory_audit_rules" eval="[]"/>
+</odoo>

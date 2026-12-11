@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cron_lr_consume_retry" model="ir.cron">
+        <field name="name">La Recaída: reintentar consumo de inventario</field>
+        <field name="model_id" ref="la_recaida_inventory.model_lr_consume_event"/>
+        <field name="state">code</field>
+        <field name="code">model._lr_cron_retry(limit=50)</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <record id="cron_lr_consume_archive" model="ir.cron">
+        <field name="name">La Recaída: archivar eventos de consumo</field>
+        <field name="model_id" ref="la_recaida_inventory.model_lr_consume_event"/>
+        <field name="state">code</field>
+        <field name="code">model._lr_cron_archive(days=180)</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">months</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

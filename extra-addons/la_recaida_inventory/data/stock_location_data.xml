@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!--
+      Destino de los ingredientes consumidos. Es una ubicación virtual de
+      producción compartida por las compañías (company_id vacío): el stock
+      sale de la barra o cocina y queda registrado en el historial de
+      movimientos, nunca en un asiento de venta.
+    -->
+    <record id="stock_location_consumption" model="stock.location">
+        <field name="name">Consumo La Recaída</field>
+        <field name="usage">production</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

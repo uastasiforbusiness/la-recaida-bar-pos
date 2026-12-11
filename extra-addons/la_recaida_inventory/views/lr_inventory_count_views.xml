@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_inventory_count_list" model="ir.ui.view">
+        <field name="name">lr.inventory.count.list</field>
+        <field name="model">lr.inventory.count</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="location_id"/>
+                <field name="employee_id"/>
+                <field name="state"/>
+                <field name="applied_at"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_inventory_count_form" model="ir.ui.view">
+        <field name="name">lr.inventory.count.form</field>
+        <field name="model">lr.inventory.count</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_apply" type="object" string="Aplicar conteo"
+                            class="btn-primary" invisible="state == 'applied'"
+                            confirm="Se ajustará el stock con las líneas contadas. ¿Continuar?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="date"/>
+                            <field name="location_id"/>
+                        </group>
+                        <group>
+                            <field name="employee_id"/>
+                            <field name="applied_by_id"/>
+                            <field name="applied_at"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="product_id"/>
+                            <field name="expected_qty" readonly="1"/>
+                            <field name="counted_qty"/>
+                            <field name="difference" readonly="1"/>
+                            <field name="reason"/>
+                            <field name="is_counted" readonly="1"/>
+                            <field name="uom_id" groups="uom.group_uom"/>
+                        </list>
+                    </field>
+                    <field name="note" placeholder="Observaciones del conteo"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_inventory_count_search" model="ir.ui.view">
+        <field name="name">lr.inventory.count.search</field>
+        <field name="model">lr.inventory.count</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="location_id"/>
+                <filter name="draft" string="Borradores" domain="[('state', '=', 'draft')]"/>
+                <filter name="applied" string="Aplicados" domain="[('state', '=', 'applied')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_inventory_count" model="ir.actions.act_window">
+        <field name="name">Conteos</field>
+        <field name="res_model">lr.inventory.count</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

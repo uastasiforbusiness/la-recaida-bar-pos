@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_lr_inventory_root" name="Inventario La Recaída"
+              parent="point_of_sale.menu_point_root" sequence="25"
+              groups="point_of_sale.group_pos_manager,la_recaida_inventory.group_lr_recipe_manager"/>
+
+    <menuitem id="menu_lr_recipe" name="Recetas" parent="menu_lr_inventory_root"
+              action="action_lr_recipe" sequence="1"
+              groups="la_recaida_inventory.group_lr_recipe_manager"/>
+
+    <menuitem id="menu_lr_recipe_cost" name="Costeo de barra"
+              parent="menu_lr_inventory_root" action="action_lr_recipe_cost"
+              sequence="2"
+              groups="point_of_sale.group_pos_manager,la_recaida_inventory.group_lr_recipe_manager"/>
+
+    <menuitem id="menu_lr_consume_event" name="Eventos de consumo"
+              parent="menu_lr_inventory_root" action="action_lr_consume_event"
+              sequence="3"/>
+
+    <menuitem id="menu_lr_waste" name="Mermas" parent="menu_lr_inventory_root"
+              action="action_lr_waste" sequence="4"/>
+
+    <menuitem id="menu_lr_inventory_count" name="Conteos"
+              parent="menu_lr_inventory_root"               action="action_lr_inventory_count"
+              sequence="5"/>
+</odoo>

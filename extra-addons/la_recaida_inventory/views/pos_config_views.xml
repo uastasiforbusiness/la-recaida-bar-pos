@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_config_form_lr_inventory" model="ir.ui.view">
+        <field name="name">pos.config.form.lr.inventory</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook/page[@name='configuration']" position="after">
+                <page string="Inventario" name="lr_inventory">
+                    <div class="row mt16 o_settings_container">
+                        <setting id="lr_inventory_enabled"
+                                 string="Inventario por receta"
+                                 help="Descuenta ingredientes al pasar una línea a preparación.">
+                            <field name="lr_inventory_enabled"/>
+                        </setting>
+                        <setting id="lr_inventory_locations"
+                                 string="Ubicaciones de consumo"
+                                 help="Origen del stock por estación. Sin mapa se usa el origen del POS.">
+                            <div class="content-group">
+                                <div class="row mb-2">
+                                    <div class="col-lg-3 o_light_label">
+                                        <label for="lr_bar_location_id" string="Barra"/>
+                                    </div>
+                                    <div class="col-lg-9">
+                                        <field name="lr_bar_location_id"
+                                               options="{'no_create': True}"/>
+                                    </div>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-lg-3 o_light_label">
+                                        <label for="lr_kitchen_location_id" string="Cocina"/>
+                                    </div>
+                                    <div class="col-lg-9">
+                                        <field name="lr_kitchen_location_id"
+                                               options="{'no_create': True}"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting id="lr_shortage_policy"
+                                 string="Stock insuficiente"
+                                 help="El piloto permite negativo con aviso; nunca bloquea KDS ni cobro.">
+                            <field name="lr_shortage_policy"/>
+                        </setting>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_recipe_list" model="ir.ui.view">
+        <field name="name">lr.recipe.list</field>
+        <field name="model">lr.recipe</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="current_version_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_recipe_form" model="ir.ui.view">
+        <field name="name">lr.recipe.form</field>
+        <field name="model">lr.recipe</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archivada" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="product_id"/>
+                            <field name="current_version_id"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Versiones" name="versions">
+                            <field name="version_ids" context="{'default_recipe_id': id}">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="state"/>
+                                    <field name="published_at"/>
+                                    <field name="cost_estimated"/>
+                                </list>
+                            </field>
+                            <div class="text-muted mt-2">
+                                Solo una versión puede estar publicada. Las versiones
+                                publicadas son inmutables: crea una nueva para cambiar
+                                los ingredientes.
+                            </div>
+                        </page>
+                    </notebook>
+                    <field name="note" placeholder="Notas de la receta"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_recipe_search" model="ir.ui.view">
+        <field name="name">lr.recipe.search</field>
+        <field name="model">lr.recipe</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="product_id"/>
+                <filter name="archived" string="Archivadas" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_lr_recipe_version_form" model="ir.ui.view">
+        <field name="name">lr.recipe.version.form</field>
+        <field name="model">lr.recipe.version</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_publish" type="object" string="Publicar"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_archive" type="object" string="Archivar"
+                            invisible="state != 'published'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,published"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="recipe_id"/>
+                            <field name="name"/>
+                            <field name="published_at"/>
+                        </group>
+                        <group>
+                            <field name="cost_estimated"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Ingredientes" name="ingredients">
+                            <field name="line_ids" context="{'default_version_id': id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="ingredient_id"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id" groups="uom.group_uom"/>
+                                    <field name="waste_pc"/>
+                                    <field name="is_modifier"/>
+                                    <field name="cost_estimated" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <field name="note" placeholder="Notas de la versión"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_lr_recipe" model="ir.actions.act_window">
+        <field name="name">Recetas</field>
+        <field name="res_model">lr.recipe</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+    </record>
+
+    <record id="view_lr_recipe_cost_list" model="ir.ui.view">
+        <field name="name">lr.recipe.cost.list</field>
+        <field name="model">lr.recipe</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-danger="margin &lt; 0">
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="current_version_id"/>
+                <field name="cost_estimated" sum="1"/>
+                <field name="sale_price" sum="1"/>
+                <field name="margin" sum="1"/>
+                <field name="margin_pc" widget="percentage"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_recipe_cost_pivot" model="ir.ui.view">
+        <field name="name">lr.recipe.cost.pivot</field>
+        <field name="model">lr.recipe</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="product_id" type="row"/>
+                <field name="cost_estimated" type="measure" string="Costo estimado"/>
+                <field name="sale_price" type="measure" string="Precio de carta"/>
+                <field name="margin" type="measure" string="Margen"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_lr_recipe_cost" model="ir.actions.act_window">
+        <field name="name">Costeo de barra</field>
+        <field name="res_model">lr.recipe</field>
+        <field name="view_mode">list,pivot,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin recetas publicadas</p>
+            <p>El costo sale de la versión publicada y sus ingredientes. Este reporte no modifica el precio de carta.</p>
+        </field>
+    </record>
+</odoo>

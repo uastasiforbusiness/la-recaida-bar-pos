@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_consume_event_list" model="ir.ui.view">
+        <field name="name">lr.consume.event.list</field>
+        <field name="model">lr.consume.event</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false"
+                  decoration-danger="state == 'error'"
+                  decoration-warning="state == 'pending'"
+                  decoration-muted="state == 'reverted'">
+                <field name="name"/>
+                <field name="create_date"/>
+                <field name="kind"/>
+                <field name="state"/>
+                <field name="order_id"/>
+                <field name="station"/>
+                <field name="qty_signed"/>
+                <field name="consumed_after"/>
+                <field name="attempts"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_consume_event_form" model="ir.ui.view">
+        <field name="name">lr.consume.event.form</field>
+        <field name="model">lr.consume.event</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <header>
+                    <button name="action_retry" type="object" string="Reintentar"
+                            class="btn-primary" invisible="state not in ('pending', 'error')"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="kind"/>
+                            <field name="seq"/>
+                            <field name="order_id"/>
+                            <field name="line_uuid"/>
+                            <field name="station"/>
+                        </group>
+                        <group>
+                            <field name="location_id"/>
+                            <field name="location_dest_id"/>
+                            <field name="qty_signed"/>
+                            <field name="consumed_after"/>
+                            <field name="recipe_id"/>
+                            <field name="recipe_version_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="employee_id"/>
+                            <field name="user_id"/>
+                            <field name="session_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="attempts"/>
+                            <field name="last_error"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Movimientos" name="moves">
+                            <field name="move_ids">
+                                <list>
+                                    <field name="reference"/>
+                                    <field name="product_id"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="location_id"/>
+                                    <field name="location_dest_id"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Mermas" name="wastes">
+                            <field name="waste_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id" groups="uom.group_uom"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Snapshot" name="snapshot">
+                            <field name="recipe_snapshot" widget="json" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_consume_event_search" model="ir.ui.view">
+        <field name="name">lr.consume.event.search</field>
+        <field name="model">lr.consume.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="line_uuid"/>
+                <filter name="pending" string="Pendientes" domain="[('state', '=', 'pending')]"/>
+                <filter name="error" string="Con error" domain="[('state', '=', 'error')]"/>
+                <filter name="applied" string="Aplicados" domain="[('state', '=', 'applied')]"/>
+                <separator/>
+                <filter name="bar" string="Barra" domain="[('station', '=', 'bar')]"/>
+                <filter name="kitchen" string="Cocina" domain="[('station', '=', 'kitchen')]"/>
+                <group>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_kind" string="Tipo" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_consume_event" model="ir.actions.act_window">
+        <field name="name">Eventos de consumo</field>
+        <field name="res_model">lr.consume.event</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_error': 0}</field>
+    </record>
+</odoo>

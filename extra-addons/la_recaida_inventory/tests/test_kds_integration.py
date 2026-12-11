@@ -1,0 +1,128 @@
+from unittest import mock
+
+from odoo.tests import tagged
+
+from .common import LrInventoryCommon
+
+
+@tagged("post_install", "-at_install")
+class TestLrKdsIntegration(LrInventoryCommon):
+    def _beer_recipe(self):
+        return self._create_recipe(
+            self.beer, [(self.beer_keg, 0.5, self.litre_uom, 0.0)]
+        )
+
+    # T6 -----------------------------------------------------------------
+    def test_t06_cancel_before_preparing_does_not_consume(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        order = self._create_order(self.beer, 1)
+        line = order.lines
+        line.write({"lr_kds_event": "cancel"})
+        self.assertAlmostEqual(line.lr_consumed_qty, 0.0)
+        self.assertFalse(self._events(line))
+        self.assertFalse(self._wastes(line))
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 5000.0)
+
+    # T7 -----------------------------------------------------------------
+    def test_t07_cancel_after_preparing_records_waste(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        _order, line = self._prepare(self.beer, 2)
+        line.write({"lr_kds_event": "cancel"})
+        waste = self._wastes(line)
+        self.assertEqual(len(waste), 1)
+        self.assertEqual(waste.reason, "cancel_after_prep")
+        self.assertEqual(waste.source, "consume")
+        self.assertAlmostEqual(waste.qty, 1000.0)
+        cancel_event = self._events(line, "cancel_waste")
+        self.assertEqual(len(cancel_event), 1)
+        self.assertEqual(cancel_event.state, "applied")
+        self.assertFalse(cancel_event.move_ids)
+        # El stock ya había salido al preparar: no se descuenta dos veces.
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 4000.0)
+
+    def test_t07_cancel_after_preparing_is_idempotent(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        _order, line = self._prepare(self.beer, 2)
+        line.write({"lr_kds_event": "cancel"})
+        line.write({"lr_kds_event": "cancel"})
+        self.assertEqual(len(self._wastes(line)), 1)
+
+    # T8 -----------------------------------------------------------------
+    def test_t08_partial_cancel_records_proportional_waste(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        _order, line = self._prepare(self.beer, 4)
+        line.write({"lr_kds_event": "partial_cancel", "qty": 2})
+        waste = self._wastes(line)
+        self.assertEqual(len(waste), 1)
+        self.assertEqual(waste.reason, "prep")
+        self.assertAlmostEqual(waste.qty, 1000.0)
+        self.assertAlmostEqual(line.lr_consumed_qty, 2.0)
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 3000.0)
+
+    # T9 -----------------------------------------------------------------
+    def test_t09_recall_reverses_and_can_prepare_again(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        _order, line = self._prepare(self.beer, 2)
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 4000.0)
+
+        line.kds_set_state("new")
+        self.assertAlmostEqual(line.lr_consumed_qty, 0.0)
+        reversal = self._events(line, "reversal")
+        self.assertEqual(len(reversal), 1)
+        self.assertEqual(reversal.state, "applied")
+        self.assertEqual(self._events(line, "initial").state, "reverted")
+        for move in reversal.move_ids:
+            self.assertEqual(move.location_id, self.consumption_location)
+            self.assertEqual(move.location_dest_id, self.bar_location)
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 5000.0)
+
+        # Volver a preparar consume de nuevo con una secuencia nueva.
+        line.kds_set_state("preparing")
+        initials = self._events(line, "initial")
+        self.assertEqual(len(initials), 2)
+        self.assertEqual(sorted(initials.mapped("seq")), [0, 1])
+        self.assertAlmostEqual(line.lr_consumed_qty, 2.0)
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 4000.0)
+
+    # T11 ----------------------------------------------------------------
+    def test_t11_refund_does_not_restore_ingredients(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        order = self._create_order(self.beer, 1)
+        action = order.refund()
+        refund = self.env["pos.order"].browse(action["res_id"])
+        self.assertTrue(refund.is_refund)
+        refund.lines.kds_set_state("preparing")
+        self.assertAlmostEqual(refund.lines.lr_consumed_qty, 0.0)
+        self.assertFalse(self._events(refund.lines))
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 5000.0)
+
+    # T19 ----------------------------------------------------------------
+    def test_t19_movement_failure_does_not_block_kds(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        order = self._create_order(self.beer, 1)
+        line = order.lines
+        event_model = type(self.env["lr.consume.event"])
+        with mock.patch.object(
+            event_model, "_lr_build_stock_moves", side_effect=RuntimeError("QA boom")
+        ):
+            line.kds_set_state("preparing")
+
+        self.assertEqual(line.kds_state, "preparing")
+        event = self._events(line, "initial")
+        self.assertEqual(event.state, "error")
+        self.assertIn("QA boom", event.last_error)
+        self.assertAlmostEqual(line.lr_consumed_qty, 0.0)
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 5000.0)
+
+        # El cron o el botón reintentan sin duplicar el evento.
+        event.action_retry()
+        self.assertEqual(event.state, "applied")
+        self.assertAlmostEqual(line.lr_consumed_qty, 1.0)
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 4500.0)
