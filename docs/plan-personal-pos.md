@@ -406,6 +406,13 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       diálogo de motivo/PIN y el borrado post-KDS (sin navegador no se pudo).
       La pantalla Personal muestra desde esta versión la jornada semanal, las
       horas trabajadas y el desglose de extra (doble/triple).
+- [x] **Tercer despliegue 2026-12-11 06:20** (R15 en seis acciones y jornada en
+      Personal): backup `odoo_pos_20261211_062040.dump` (9.7 MB) + filestore
+      (36 MB), `-u` de ambos módulos con el servicio detenido, exit 0 y 0 errores.
+      Versiones: employees `20.0.3.5.0`, pos_ops `20.0.2.0.0`; health 200, 28 tipos
+      de operación, `lr_week_summary` operativo y sin errores en logs. Al verificar
+      ya había 1 sesión abierta (uso normal en caja). **Pendiente:** probar en caja
+      los casos 22–29 del checklist (aprobaciones y jornada en Personal).
 - [x] Rollback: el módulo es aditivo sobre `pos_hr`; revertir el commit del módulo
       y `-u` a la versión anterior no toca órdenes ni sesiones. Restaurar el backup
       cubre datos + filestore.
