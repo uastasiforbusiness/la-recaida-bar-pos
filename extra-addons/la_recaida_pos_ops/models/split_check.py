@@ -162,8 +162,12 @@ class PosConfig(models.Model):
         lines = source.lines
         if not lines:
             raise UserError(self.env._("La cuenta no tiene productos."))
-        lines.write({"order_id": target.id})
-        source.write({"state": "cancel"})
+        # Operación estructural ya autorizada por encargado: no debe chocar
+        # con los guards de capacidad de employees (B1).
+        lines.with_context(lr_skip_capacity_check=True).write(
+            {"order_id": target.id}
+        )
+        source.with_context(lr_skip_capacity_check=True).write({"state": "cancel"})
         self._lr_split_recompute(source, target)
         self.env["lr.pos.operation"].log(
             "combine_check",
@@ -201,9 +205,11 @@ class PosConfig(models.Model):
         for child in children:
             lines = child.lines
             if lines:
-                lines.write({"order_id": root.id})
+                lines.with_context(lr_skip_capacity_check=True).write(
+                    {"order_id": root.id}
+                )
                 moved += len(lines)
-            child.write({"state": "cancel"})
+            child.with_context(lr_skip_capacity_check=True).write({"state": "cancel"})
         self._lr_split_recompute(root, *children)
         self.env["lr.pos.operation"].log(
             "undo_split",
@@ -338,8 +344,9 @@ class PosConfig(models.Model):
             qty = min(qty, line.qty)
             if qty <= 0:
                 continue
+            skip = {"lr_skip_capacity_check": True}
             if qty >= line.qty:
-                line.write({"order_id": child.id})
+                line.with_context(**skip).write({"order_id": child.id})
             else:
                 remaining = line.qty - qty
                 kds_values = {
@@ -357,14 +364,18 @@ class PosConfig(models.Model):
                     # tarea. Queda inactiva sin fabricar una entrega que la
                     # estación todavía no ha confirmado en la línea original.
                     kds_values["kds_state"] = "done"
-                new_line = line.with_context(lr_skip_kds_print=True).copy(
-                    {"order_id": child.id, "qty": qty, **kds_values}
+                new_line = line.with_context(
+                    lr_skip_kds_print=True, **skip
+                ).copy({"order_id": child.id, "qty": qty, **kds_values})
+                new_line.with_context(**skip).write(
+                    new_line._compute_amount_line_all(qty)
                 )
-                new_line.write(new_line._compute_amount_line_all(qty))
-                line.write({"qty": remaining, **line._compute_amount_line_all(remaining)})
+                line.with_context(**skip).write(
+                    {"qty": remaining, **line._compute_amount_line_all(remaining)}
+                )
             moved += qty
         if not moved:
-            child.unlink()
+            child.with_context(lr_skip_capacity_check=True).unlink()
             raise UserError(self.env._("No se movió ningún producto."))
         self._lr_split_recompute(source, child)
         self.env["lr.pos.operation"].log(

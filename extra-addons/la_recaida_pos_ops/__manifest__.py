@@ -1,6 +1,6 @@
 {
     "name": "La Recaída POS Ops",
-    "version": "20.0.1.6.0",
+    "version": "20.0.1.8.0",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Reservas simples, estado de mesa y operaciones de cuentas",
@@ -10,6 +10,7 @@
         "la_recaida_branding",
         "la_recaida_kds",
         "la_recaida_pos_config",
+        "la_recaida_employees",
     ],
     "data": [
         "security/la_recaida_pos_ops_security.xml",

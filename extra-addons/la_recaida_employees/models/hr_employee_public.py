@@ -26,6 +26,12 @@ class HrEmployeePublic(models.Model):
     lr_can_delete_line = fields.Boolean(
         related="employee_id.lr_can_delete_line", compute_sudo=True
     )
+    lr_can_delete_unsent_line = fields.Boolean(
+        related="employee_id.lr_can_delete_unsent_line", compute_sudo=True
+    )
+    lr_can_delete_sent_line = fields.Boolean(
+        related="employee_id.lr_can_delete_sent_line", compute_sudo=True
+    )
     lr_can_delete_order = fields.Boolean(
         related="employee_id.lr_can_delete_order", compute_sudo=True
     )

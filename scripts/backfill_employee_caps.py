@@ -1,8 +1,9 @@
 """Aplica el preset de capacidades del rol a empleados ya asignados en POS.
 
 Idempotente y solo ORM (invariante I20). Pensado para correr dentro de
-`odoo shell`; el post_init_hook del modulo ya aplica esto al actualizar,
-este script es la via manual/auditable.
+`odoo shell`. Es obligatorio tras un `-u`: el post_init_hook del modulo solo
+se ejecuta al INSTALAR (Odoo 20 no lo llama en upgrades), asi que sin este
+script los empleados con rol quedan con los flags en su default.
 
 Uso:
     DRY_RUN=1 odoo shell -d odoo_pos_staging --no-http < scripts/backfill_employee_caps.py

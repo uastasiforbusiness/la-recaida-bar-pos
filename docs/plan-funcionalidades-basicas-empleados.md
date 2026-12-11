@@ -1,5 +1,12 @@
 # Plan — Funcionalidades básicas de empleados en POS (La Recaída)
 
+> **Actualización 2026-12-11:** la verificación de industria y la revisión de código
+> detectaron seis bypasses de enforcement (B1–B6: creación de líneas, caja, autoría,
+> revocación de rol, precio automático y cancelación desde órdenes). El detalle, el fix y las decisiones
+> pendientes viven en [`docs/plan-personal-pos.md`](plan-personal-pos.md) §4.1–§4.2
+> y §10. Este documento conserva el contexto de las 7 funcionalidades básicas; donde
+> haya conflicto, manda el plan maestro actualizado.
+
 > **Objetivo:** cerrar las 7 funcionalidades básicas de gestión de empleados en el POS
 > (login, roles, ocultar botones, capacidades, multi-cajero, alta desde POS y asistencia)
 > con servidor como frontera de seguridad, sin tocar el core de Odoo ni addons de terceros.

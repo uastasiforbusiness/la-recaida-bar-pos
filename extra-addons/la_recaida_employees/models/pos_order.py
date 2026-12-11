@@ -1,51 +1,161 @@
-from odoo import models
+from odoo import api, models
 from odoo.exceptions import AccessError
 
 
 class PosOrder(models.Model):
     _inherit = "pos.order"
 
-    def _lr_check_order_actor(self):
+    def _lr_check_order_actor(self, vals):
+        """`lr_can_take_orders` gobierna el cambio de lineas (B3).
+
+        El alta de orden se valida en `create` y el cobro (`payment_ids`) no
+        se bloquea aqui: el cobro es de `lr_can_pay` (branding) y la
+        cancelacion de `lr_can_delete_order`.
+        """
         if self.env.context.get("lr_skip_capacity_check"):
             return
-        if not self.config_id.module_pos_hr:
+        if "lines" not in vals:
             return
         actor = self.env["hr.employee"]._lr_actor_employee()
-        if not actor:
+        if not actor or not self:
             # Sin actor identificable gobierna el guard fail-closed de
             # branding (rol none) para pagos; aqui no se bloquea el draft.
             return
         for order in self:
+            if not order.config_id.module_pos_hr:
+                continue
             if order.employee_id and order.employee_id != actor:
                 # Orden de otro empleado (p.ej. sync tardia u offline):
                 # la autoridad es el autor, no quien sincroniza.
                 author = order.employee_id
-                if not author._lr_has_capability("lr_can_take_orders"):
+                if not author._lr_has_capability(
+                    "lr_can_take_orders", config=order.config_id
+                ):
                     raise AccessError(
                         self.env._("El autor de esta orden no puede tomar ordenes.")
                     )
                 continue
-            if not actor._lr_has_capability("lr_can_take_orders"):
+            if not actor._lr_has_capability(
+                "lr_can_take_orders", config=order.config_id
+            ):
                 raise AccessError(
                     self.env._("Este empleado no puede tomar ordenes en este POS.")
                 )
 
-    def write(self, vals):
-        self._lr_check_order_actor()
-        if vals.get("state") == "cancel" and not self.env.context.get(
-            "lr_skip_capacity_check"
+    def _lr_check_cancel_actor(self):
+        if self.env.context.get("lr_skip_capacity_check"):
+            return
+        actor = self.env["hr.employee"]._lr_actor_employee()
+        config = self.mapped("config_id")[:1]
+        if actor and not actor._lr_has_capability(
+            "lr_can_delete_order", config=config
         ):
+            raise AccessError(
+                self.env._("Solo un encargado puede cancelar la orden.")
+            )
+
+    def _lr_check_pay_capability(self, vals):
+        """B4: el cobro respeta la capacidad efectiva, no solo el rol.
+
+        Branding decide por rol (fail-closed sin actor); este guard impide
+        que un override manual `lr_can_pay=False` siga cobrando porque su
+        rol esta en la lista de pago.
+        """
+        if self.env.context.get("lr_skip_capacity_check"):
+            return
+        payments = vals.get("payment_ids")
+        if not payments:
+            return
+        if not any(command[0] in (0, 1, 4) for command in payments):
+            return
+        actor = self.env["hr.employee"]._lr_actor_employee()
+        if not actor:
+            return
+        config = self.mapped("config_id")[:1]
+        if (
+            config
+            and config.module_pos_hr
+            and not actor._lr_has_capability("lr_can_pay", config=config)
+        ):
+            raise AccessError(
+                self.env._("El cobro se hace en Punto de venta con un cajero.")
+            )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # B3: al alta de orden el actor debe poder tomar ordenes. El POS se
+        # toma del payload (no del primer config de la BD).
+        if not self.env.context.get("lr_skip_capacity_check"):
             actor = self.env["hr.employee"]._lr_actor_employee()
-            if actor and not actor._lr_has_capability("lr_can_delete_order"):
-                raise AccessError(
-                    self.env._("Solo un encargado puede cancelar la orden.")
-                )
+            if actor:
+                for vals in vals_list:
+                    config = (
+                        self.env["pos.config"]
+                        .browse(vals.get("config_id") or 0)
+                        .exists()
+                    )
+                    if (
+                        config
+                        and config.module_pos_hr
+                        and not actor._lr_has_capability(
+                            "lr_can_take_orders", config=config
+                        )
+                    ):
+                        raise AccessError(
+                            self.env._(
+                                "Este empleado no puede tomar ordenes en este POS."
+                            )
+                        )
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._lr_check_order_actor(vals)
+        self._lr_check_pay_capability(vals)
+        if vals.get("state") == "cancel":
+            self._lr_check_cancel_actor()
         return super().write(vals)
+
+    def cancel_order_from_pos(self):
+        """B6: la vista de ordenes del core no manda `current_cashier_id`.
+
+        Se resuelve el actor del contexto o, si la sesion tiene un solo
+        empleado logueado, de `logged_employee_ids`; despues se reinyecta en
+        el contexto para que el write interno de `state='cancel'` vea al
+        mismo actor. Sin actor y con llamada del POS se deniega.
+        """
+        if self.env.context.get("lr_skip_capacity_check"):
+            return super().cancel_order_from_pos()
+        config = self.mapped("config_id")[:1]
+        if not config or not config.module_pos_hr:
+            return super().cancel_order_from_pos()
+        actor = self.env["hr.employee"]._lr_actor_employee()
+        if not actor:
+            logged = self.mapped("session_id.logged_employee_ids")
+            if len(logged) == 1:
+                actor = logged
+        if not actor:
+            if self.env.context.get("device_identifier"):
+                raise AccessError(
+                    self.env._(
+                        "Sin empleado valido en la sesion. Inicia sesion con tu PIN."
+                    )
+                )
+            return super().cancel_order_from_pos()
+        if not actor._lr_has_capability("lr_can_delete_order", config=config):
+            raise AccessError(
+                self.env._("Solo un encargado puede cancelar la orden.")
+            )
+        return super(
+            PosOrder, self.with_context(current_cashier_id=actor.id)
+        ).cancel_order_from_pos()
 
     def unlink(self):
         if not self.env.context.get("lr_skip_capacity_check"):
             actor = self.env["hr.employee"]._lr_actor_employee()
-            if actor and not actor._lr_has_capability("lr_can_delete_order"):
+            config = self.mapped("config_id")[:1]
+            if actor and not actor._lr_has_capability(
+                "lr_can_delete_order", config=config
+            ):
                 raise AccessError(
                     self.env._("Solo un encargado puede borrar la orden.")
                 )

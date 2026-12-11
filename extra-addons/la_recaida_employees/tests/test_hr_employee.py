@@ -308,6 +308,22 @@ class TestEmployeeAttendanceAndTips(TransactionCase):
         row3 = next(d for d in detail3 if d["employee_id"] == self.employee.id)
         self.assertEqual(row3["changed"], [])
 
+    def test_r12_delete_line_presets(self):
+        model = self.env["hr.employee"]
+        for role, sent in (
+            ("cashier", False),
+            ("supervised", False),
+            ("restrictive", False),
+            ("manager", True),
+        ):
+            model.lr_pos_employee_save(
+                self.config.id,
+                self.employee.id,
+                {"name": self.employee.name, "role": role},
+            )
+            self.assertTrue(self.employee.lr_can_delete_unsent_line, role)
+            self.assertEqual(self.employee.lr_can_delete_sent_line, sent, role)
+
     def test_actor_discount_limit_guard(self):
         model = self.env["hr.employee"]
         model.lr_pos_employee_save(
@@ -318,4 +334,4 @@ class TestEmployeeAttendanceAndTips(TransactionCase):
             current_cashier_id=self.employee.id
         ).new({"discount": 0})
         with self.assertRaises(AccessError):
-            line._lr_check_write({"discount": 10.0})
+            line._lr_check_line_vals({"discount": 10.0})

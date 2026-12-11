@@ -22,6 +22,7 @@ class LrPosOperation(models.Model):
             ("transfer_server", "Transferir mesero"),
             ("fire_course", "Disparar curso"),
             ("void", "Anular"),
+            ("delete_sent_line", "Borrar línea enviada"),
             ("table_check_requested", "Pedir cuenta"),
             ("table_cleaning", "Marcar por limpiar"),
             ("table_blocked", "Bloquear mesa"),

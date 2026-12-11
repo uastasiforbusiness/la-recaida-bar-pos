@@ -1,0 +1,107 @@
+from odoo import fields
+from odoo.addons.point_of_sale.tests.common import CommonPosTest
+from odoo.exceptions import AccessError
+from odoo.tests import tagged
+
+
+@tagged("post_install", "-at_install")
+class TestDeleteLineR12(CommonPosTest):
+    """R12: borrar línea antes de KDS es libre; después exige encargado."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.config = cls.pos_config_usd
+        cls.config.open_ui()
+        cls.session = cls.config.current_session_id
+        cls.session.set_opening_control(0, None)
+        cls.product = cls.ten_dollars_with_15_excl.product_variant_id
+        # CommonPosTest corre como POS manager sin grupo de RRHH: crear un
+        # empleado crea un resource.resource y exige ese grupo.
+        Employee = cls.env["hr.employee"].sudo()
+        cls.cashier = Employee.create({"name": "Cajero R12"})
+        cls.supervisor = Employee.create({"name": "Supervisado R12"})
+        cls.manager = Employee.create({"name": "Encargado R12"})
+        for employee, role in (
+            (cls.cashier, "cashier"),
+            (cls.supervisor, "supervised"),
+            (cls.manager, "manager"),
+        ):
+            cls.env["hr.employee"].lr_pos_employee_save(
+                cls.config.id, employee.id, {"name": employee.name, "role": role}
+            )
+
+    def _order(self, qty=1):
+        order, _refund = self.create_backend_pos_order(
+            {
+                "pos_config": self.config,
+                "line_data": [{"product_id": self.product.id, "qty": qty}],
+            }
+        )
+        return order
+
+    def _mark_sent(self, line):
+        line.write({"kds_sent_at": fields.Datetime.now()})
+
+    def _mark_unsent(self, line):
+        # KDS marca `kds_sent_at` al crear la línea: para el caso "antes de
+        # enviar" hay que devolverla a new/sin envío.
+        line.write({"kds_sent_at": False, "kds_state": "new"})
+
+    def test_cashier_deletes_unsent_line(self):
+        order = self._order()
+        line = order.lines
+        self._mark_unsent(line)
+        line.with_context(current_cashier_id=self.cashier.id).unlink()
+        self.assertFalse(line.exists())
+
+    def test_supervised_deletes_unsent_line(self):
+        order = self._order()
+        line = order.lines
+        self._mark_unsent(line)
+        line.with_context(current_cashier_id=self.supervisor.id).unlink()
+        self.assertFalse(line.exists())
+
+    def test_cashier_cannot_delete_sent_line(self):
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        with self.assertRaises(AccessError):
+            line.with_context(current_cashier_id=self.cashier.id).unlink()
+        self.assertTrue(line.exists())
+
+    def test_manager_deletes_sent_line_and_logs_operation(self):
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        line.with_context(
+            current_cashier_id=self.manager.id,
+            lr_delete_reason="Producto equivocado",
+        ).unlink()
+        self.assertFalse(line.exists())
+        operation = self.env["lr.pos.operation"].search(
+            [("operation_type", "=", "delete_sent_line")]
+        )
+        self.assertEqual(len(operation), 1)
+        self.assertEqual(operation.source_order_id, order)
+        self.assertEqual(operation.reason, "Producto equivocado")
+        self.assertEqual(operation.qty, 1.0)
+        self.assertIn("product=", operation.payload)
+        self.assertEqual(operation.user_id, self.env.user)
+
+    def test_internal_caller_without_actor_deletes_sent_line(self):
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        line.unlink()
+        self.assertFalse(line.exists())
+
+    def test_skip_context_allows_structural_delete(self):
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        line.with_context(
+            current_cashier_id=self.cashier.id,
+            lr_skip_capacity_check=True,
+        ).unlink()
+        self.assertFalse(line.exists())

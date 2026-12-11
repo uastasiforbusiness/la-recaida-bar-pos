@@ -18,6 +18,19 @@ ROLE_FIELDS = {
     "cashier": "cashier_employee_ids",
     "manager": "manager_employee_ids",
 }
+# Capacidades booleanas: el preset de "sin rol" las apaga todas (B4).
+CAPABILITY_FIELDS = (
+    "lr_can_pay",
+    "lr_can_discount",
+    "lr_can_change_price",
+    "lr_can_refund",
+    "lr_can_cash_in_out",
+    "lr_can_delete_line",
+    "lr_can_delete_unsent_line",
+    "lr_can_delete_sent_line",
+    "lr_can_delete_order",
+    "lr_can_take_orders",
+)
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 
 
@@ -57,8 +70,19 @@ class HrEmployee(models.Model):
     lr_can_cash_in_out = fields.Boolean(
         groups="hr.group_hr_user,point_of_sale.group_pos_user"
     )
+    # Obsoleto desde R12: se conserva una version (oculto en la vista) para
+    # no romper datos; el borrado se gobierna con los dos permisos siguientes.
     lr_can_delete_line = fields.Boolean(
-        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+        string="Borrar linea (obsoleto)",
+        groups="hr.group_hr_user,point_of_sale.group_pos_user",
+    )
+    lr_can_delete_unsent_line = fields.Boolean(
+        string="Borrar linea antes de enviar",
+        groups="hr.group_hr_user,point_of_sale.group_pos_user",
+    )
+    lr_can_delete_sent_line = fields.Boolean(
+        string="Borrar linea enviada a estacion",
+        groups="hr.group_hr_user,point_of_sale.group_pos_user",
     )
     lr_can_delete_order = fields.Boolean(
         groups="hr.group_hr_user,point_of_sale.group_pos_user"
@@ -345,8 +369,9 @@ class HrEmployee(models.Model):
             else:
                 values[field_name] = [Command.set((current - employee).ids)]
         sudo_config.write(values)
-        if role in ROLE_FIELDS:
-            self._lr_apply_role_preset(employee, role)
+        # B4: "sin rol" tambien aplica preset (vacio) para no dejar
+        # capacidades residuales activas en servidor.
+        self._lr_apply_role_preset(employee, role)
 
     @api.model
     def _lr_role_preset(self, role):
@@ -361,6 +386,8 @@ class HrEmployee(models.Model):
                 "lr_can_refund": False,
                 "lr_can_cash_in_out": False,
                 "lr_can_delete_line": False,
+                "lr_can_delete_unsent_line": True,
+                "lr_can_delete_sent_line": False,
                 "lr_can_delete_order": False,
             },
             "restrictive": {
@@ -372,6 +399,8 @@ class HrEmployee(models.Model):
                 "lr_can_refund": False,
                 "lr_can_cash_in_out": False,
                 "lr_can_delete_line": False,
+                "lr_can_delete_unsent_line": True,
+                "lr_can_delete_sent_line": False,
                 "lr_can_delete_order": False,
             },
             "cashier": {
@@ -383,6 +412,8 @@ class HrEmployee(models.Model):
                 "lr_can_refund": False,
                 "lr_can_cash_in_out": True,
                 "lr_can_delete_line": False,
+                "lr_can_delete_unsent_line": True,
+                "lr_can_delete_sent_line": False,
                 "lr_can_delete_order": False,
             },
             "manager": {
@@ -394,10 +425,18 @@ class HrEmployee(models.Model):
                 "lr_can_refund": True,
                 "lr_can_cash_in_out": True,
                 "lr_can_delete_line": True,
+                "lr_can_delete_unsent_line": True,
+                "lr_can_delete_sent_line": True,
                 "lr_can_delete_order": True,
             },
         }
-        return presets.get(role, {})
+        if role in presets:
+            return presets[role]
+        # Sin rol (o rol desconocido): sin capacidades residuales (B4).
+        return {
+            **{field: False for field in CAPABILITY_FIELDS},
+            "lr_discount_limit_pct": 0.0,
+        }
 
     @api.model
     def _lr_apply_role_preset(self, employee, role):
@@ -449,7 +488,8 @@ class HrEmployee(models.Model):
             "lr_can_change_price",
             "lr_can_refund",
             "lr_can_cash_in_out",
-            "lr_can_delete_line",
+            "lr_can_delete_unsent_line",
+            "lr_can_delete_sent_line",
             "lr_can_delete_order",
             "lr_can_take_orders",
         ]
@@ -463,24 +503,62 @@ class HrEmployee(models.Model):
         return self.env["hr.employee"].sudo().browse(cashier_id).exists()
 
     @api.model
+    def _lr_actor_open_session(self, actor, config=None):
+        """Sesion abierta donde el actor esta logueado (B2/B6).
+
+        Se consulta en sudo: es una verificacion de autoridad, no una
+        lectura de datos para el usuario.
+        """
+        if not actor:
+            return self.env["pos.session"]
+        domain = [("state", "=", "opened"), ("logged_employee_ids", "in", actor.id)]
+        if config:
+            domain.append(("config_id", "=", config.id))
+        return self.env["pos.session"].sudo().search(domain, limit=1)
+
+    @api.model
     def _lr_effective_role(self, config, employee):
         if not employee:
             return "none"
         return self._lr_role_map(config, employee).get(employee.id, "none")
 
-    def _lr_has_capability(self, capability):
+    def _lr_has_capability(self, capability, config=None):
+        """Capacidad efectiva: activo + rol distinto de "none" + flag.
+
+        B4: quitar el rol o archivar al empleado revoca TODA capacidad en
+        servidor, aunque el flag booleano siguiera en True. `config` permite
+        evaluar el rol en el POS de la orden; sin el se usa el primer POS con
+        empleados activo (comportamiento anterior).
+        """
         self.ensure_one()
-        if not self:
+        if not self or not self.active:
             return False
-        value = self[capability]
-        if value:
-            return True
-        if capability == "lr_can_take_orders":
+        if config is None:
+            # Sin POS explicito se busca uno donde el empleado tenga rol por
+            # lista; el primer config a secas puede ser de otra sucursal y
+            # devolver "none" por error.
             config = self.env["pos.config"].search(
-                [("module_pos_hr", "=", True)], limit=1
+                [
+                    ("module_pos_hr", "=", True),
+                    "|",
+                    "|",
+                    "|",
+                    ("supervised_employee_ids", "in", self.id),
+                    ("restrictive_employee_ids", "in", self.id),
+                    ("cashier_employee_ids", "in", self.id),
+                    ("manager_employee_ids", "in", self.id),
+                ],
+                limit=1,
             )
-            return bool(config and self._lr_effective_role(config, self) != "none")
-        return False
+            if not config:
+                config = self.env["pos.config"].search(
+                    [("module_pos_hr", "=", True)], limit=1
+                )
+        if not config:
+            return False
+        if self._lr_effective_role(config, self) == "none":
+            return False
+        return bool(self[capability])
 
     @api.model
     def _lr_sensitive_check(self, capability, employee=None):
@@ -504,6 +582,34 @@ class HrEmployee(models.Model):
         for field_name in ROLE_FIELDS.values():
             values[field_name] = [Command.set((sudo_config[field_name] - employee).ids)]
         sudo_config.write(values)
+
+    def _lr_revoke_pos_access(self):
+        """B4: archivar por cualquier via (RPC o RRHH) revoca acceso POS."""
+        domain = [
+            ("module_pos_hr", "=", True),
+            "|",
+            "|",
+            "|",
+            ("supervised_employee_ids", "in", self.ids),
+            ("restrictive_employee_ids", "in", self.ids),
+            ("cashier_employee_ids", "in", self.ids),
+            ("manager_employee_ids", "in", self.ids),
+        ]
+        configs = self.env["pos.config"].sudo().search(domain)
+        empty_caps = {
+            **{field: False for field in CAPABILITY_FIELDS},
+            "lr_discount_limit_pct": 0.0,
+        }
+        for employee in self:
+            for config in configs:
+                self._lr_remove_pos_roles(config, employee)
+            employee.sudo().write(empty_caps)
+
+    def write(self, vals):
+        res = super().write(vals)
+        if vals.get("active") is False:
+            self._lr_revoke_pos_access()
+        return res
 
     @api.model
     def lr_pos_employee_directory(self, config_id, archived=False):
@@ -537,7 +643,8 @@ class HrEmployee(models.Model):
             "lr_can_change_price",
             "lr_can_refund",
             "lr_can_cash_in_out",
-            "lr_can_delete_line",
+            "lr_can_delete_unsent_line",
+            "lr_can_delete_sent_line",
             "lr_can_delete_order",
             "lr_can_take_orders",
         ]
@@ -649,7 +756,8 @@ class HrEmployee(models.Model):
             "lr_can_change_price",
             "lr_can_refund",
             "lr_can_cash_in_out",
-            "lr_can_delete_line",
+            "lr_can_delete_unsent_line",
+            "lr_can_delete_sent_line",
             "lr_can_delete_order",
             "lr_can_take_orders",
         }
@@ -749,6 +857,8 @@ class HrEmployee(models.Model):
                     )
                 )
             self._lr_remove_pos_roles(config, employee)
+            # B4: el hook de write(active=False) revoca roles y capacidades
+            # en todo POS, sin importar desde donde se archive.
             employee.sudo().write({"active": False})
         else:
             employee.sudo().write({"active": True})

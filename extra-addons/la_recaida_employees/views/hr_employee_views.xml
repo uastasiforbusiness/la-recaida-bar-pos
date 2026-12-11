@@ -16,7 +16,8 @@
                             <field name="lr_can_change_price"/>
                             <field name="lr_can_refund"/>
                             <field name="lr_can_cash_in_out"/>
-                            <field name="lr_can_delete_line"/>
+                            <field name="lr_can_delete_unsent_line"/>
+                            <field name="lr_can_delete_sent_line"/>
                             <field name="lr_can_delete_order"/>
                         </group>
                         <group string="Contacto de emergencia">

@@ -1,0 +1,321 @@
+from unittest.mock import patch as mock_patch
+
+from odoo.exceptions import AccessError
+from odoo.tests import TransactionCase, new_test_user, tagged
+
+
+@tagged("post_install", "-at_install")
+class TestPosCapabilityGuards(TransactionCase):
+    """Pruebas P0 de B1-B6 (plan §4.1) sobre servidor, no UI."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.company = cls.env.company
+        journal = cls.env["account.journal"].search(
+            [("company_id", "=", cls.company.id), ("type", "=", "sale")],
+            limit=1,
+        )
+        cls.config = cls.env["pos.config"].create(
+            {
+                "name": "Guard POS",
+                "closing_journal_id": journal.id,
+                "module_pos_hr": True,
+            }
+        )
+        cls.cashier = cls.env["hr.employee"].create({"name": "Cajero Guard"})
+        cls.supervisor = cls.env["hr.employee"].create({"name": "Supervisado Guard"})
+        cls.manager = cls.env["hr.employee"].create({"name": "Encargado Guard"})
+        cls.spare = cls.env["hr.employee"].create({"name": "Archivable Guard"})
+        cls._save_role(cls.cashier, "cashier")
+        cls._save_role(cls.supervisor, "supervised")
+        cls._save_role(cls.manager, "manager")
+        cls._save_role(cls.spare, "cashier")
+        cls.session = cls.env["pos.session"].create({"config_id": cls.config.id})
+        cls.session.write({"state": "opened", "employee_id": cls.cashier.id})
+        cls.product = cls.env["product.product"].create(
+            {
+                "name": "Cerveza Guard",
+                "list_price": 50.0,
+                "available_in_pos": True,
+                "taxes_id": [(6, 0, [])],
+            }
+        )
+        cls.order = cls.env["pos.order"].create(
+            {
+                "session_id": cls.session.id,
+                "config_id": cls.config.id,
+                "amount_tax": 0,
+                "amount_total": 0,
+                "amount_paid": 0,
+                "amount_return": 0,
+                "state": "draft",
+            }
+        )
+
+    @classmethod
+    def _save_role(cls, employee, role):
+        cls.env["hr.employee"].lr_pos_employee_save(
+            cls.config.id, employee.id, {"name": employee.name, "role": role}
+        )
+
+    def _line_vals(self, **extra):
+        vals = {
+            "order_id": self.order.id,
+            "product_id": self.product.id,
+            "name": "Cerveza Guard",
+            "qty": 1.0,
+            "price_unit": 50.0,
+            "price_subtotal": 50.0,
+            "price_subtotal_incl": 50.0,
+            "tax_ids": [(6, 0, [])],
+        }
+        vals.update(extra)
+        return vals
+
+    def _create_line(self, employee, **extra):
+        return (
+            self.env["pos.order.line"]
+            .with_context(current_cashier_id=employee.id)
+            .create(self._line_vals(**extra))
+        )
+
+    # B1: el sync crea líneas, no solo las escribe.
+
+    def test_b1_cashier_discount_over_limit_on_create_is_blocked(self):
+        with self.assertRaises(AccessError):
+            self._create_line(self.cashier, discount=10.0)
+
+    def test_b1_supervised_cannot_create_refund_line(self):
+        with self.assertRaises(AccessError):
+            self._create_line(self.supervisor, qty=-1.0)
+
+    def test_b1_supervised_cannot_create_manual_price(self):
+        with self.assertRaises(AccessError):
+            self._create_line(
+                self.supervisor, price_type="manual", price_unit=10.0
+            )
+
+    def test_b1_manager_can_create_manual_price(self):
+        line = self._create_line(
+            self.manager, price_type="manual", price_unit=10.0
+        )
+        self.assertEqual(line.price_unit, 10.0)
+
+    def test_b1_skip_context_allows_structural_ops(self):
+        line = (
+            self.env["pos.order.line"]
+            .with_context(
+                current_cashier_id=self.supervisor.id,
+                lr_skip_capacity_check=True,
+            )
+            .create(self._line_vals(qty=-1.0))
+        )
+        self.assertEqual(line.qty, -1.0)
+
+    # B5: price_type distingue promo/lista de precio manual.
+
+    def test_b5_automatic_price_on_create_is_not_blocked(self):
+        line = self._create_line(
+            self.supervisor, price_type="automatic", price_unit=40.0
+        )
+        self.assertEqual(line.price_type, "automatic")
+
+    def test_b5_automatic_price_on_write_is_not_blocked(self):
+        line = self._create_line(self.supervisor)
+        line.with_context(current_cashier_id=self.supervisor.id).write(
+            {"price_unit": 45.0, "price_type": "automatic"}
+        )
+        self.assertEqual(line.price_unit, 45.0)
+
+    def test_b5_manual_price_write_is_blocked(self):
+        line = self._create_line(self.supervisor)
+        with self.assertRaises(AccessError):
+            line.with_context(current_cashier_id=self.supervisor.id).write(
+                {"price_unit": 45.0, "price_type": "manual"}
+            )
+
+    # B3: take_orders no bloquea el cobro.
+
+    def test_b3_payment_write_does_not_require_take_orders(self):
+        self.cashier.sudo().write({"lr_can_take_orders": False})
+        # Un write sin líneas (cobro, importes) no pasa por take_orders.
+        self.order.with_context(current_cashier_id=self.cashier.id).write(
+            {"amount_paid": 0}
+        )
+        self.assertFalse(
+            self.cashier._lr_has_capability(
+                "lr_can_take_orders", config=self.config
+            )
+        )
+
+    def test_b3_line_write_still_requires_take_orders(self):
+        self.cashier.sudo().write({"lr_can_take_orders": False})
+        line = self._create_line(self.supervisor)
+        with self.assertRaises(AccessError):
+            self.order.with_context(current_cashier_id=self.cashier.id).write(
+                {"lines": [(4, line.id)]}
+            )
+
+    def test_b3_order_create_requires_take_orders(self):
+        self.cashier.sudo().write({"lr_can_take_orders": False})
+        with self.assertRaises(AccessError):
+            self.env["pos.order"].with_context(
+                current_cashier_id=self.cashier.id
+            ).create(
+                {
+                    "session_id": self.session.id,
+                    "config_id": self.config.id,
+                    "amount_tax": 0,
+                    "amount_total": 0,
+                    "amount_paid": 0,
+                    "amount_return": 0,
+                    "state": "draft",
+                }
+            )
+
+    # B4: rol retirado o archivado revoca capacidades.
+
+    def test_b4_archive_from_backend_revokes_roles(self):
+        self.assertIn(self.spare, self.config.cashier_employee_ids)
+        self.spare.sudo().write({"active": False})
+        self.assertNotIn(self.spare, self.config.cashier_employee_ids)
+        self.assertFalse(
+            self.spare._lr_has_capability("lr_can_pay", config=self.config)
+        )
+
+    def test_b4_removing_role_revokes_capabilities(self):
+        self.assertTrue(
+            self.cashier._lr_has_capability("lr_can_discount", config=self.config)
+        )
+        self._save_role(self.cashier, "none")
+        self.assertFalse(
+            self.cashier._lr_has_capability("lr_can_discount", config=self.config)
+        )
+        with self.assertRaises(AccessError):
+            self._create_line(self.cashier, discount=1.0)
+
+    def test_b4_pay_capability_override_blocks_payment(self):
+        self.cashier.sudo().write({"lr_can_pay": False})
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                current_cashier_id=self.cashier.id
+            )._lr_check_pay_capability({"payment_ids": [(4, 1)]})
+        self.cashier.sudo().write({"lr_can_pay": True})
+        self.order.with_context(
+            current_cashier_id=self.cashier.id
+        )._lr_check_pay_capability({"payment_ids": [(4, 1)]})
+
+    def test_b4_archive_revokes_capabilities(self):
+        self.env["hr.employee"].lr_pos_employee_archive(
+            self.config.id, self.spare.id, archive=True
+        )
+        self.assertFalse(self.spare.active)
+        self.assertFalse(
+            self.spare._lr_has_capability("lr_can_pay", config=self.config)
+        )
+        with self.assertRaises(AccessError):
+            self._create_line(self.spare, discount=1.0)
+
+    # B6: cancelar desde la vista de órdenes lleva actor.
+
+    def test_b6_cashier_cannot_cancel_from_orders(self):
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                current_cashier_id=self.cashier.id,
+                device_identifier="guard-device",
+            ).cancel_order_from_pos()
+
+    def test_b6_manager_can_cancel_from_orders(self):
+        self.order.with_context(
+            current_cashier_id=self.manager.id,
+            device_identifier="guard-device",
+        ).cancel_order_from_pos()
+        self.assertEqual(self.order.state, "cancel")
+
+    def test_b6_single_logged_employee_is_resolved(self):
+        # Sin actor en contexto, la sesión con un solo empleado resuelve el
+        # actor: el cajero no tiene lr_can_delete_order y se bloquea.
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                device_identifier="guard-device"
+            ).cancel_order_from_pos()
+
+    # B2: caja para cajero con capacidad (decisión §4.2.1).
+
+    def test_b2_cash_move_permission_uses_actor_capability(self):
+        pos_user = new_test_user(
+            self.env,
+            login="qa_lr_guard_cash_move",
+            groups="base.group_user,point_of_sale.group_pos_user",
+        )
+        user = self.env["res.users"].with_user(pos_user)
+        user = user.browse(pos_user.id)
+        self.assertFalse(user._has_cash_move_permission())
+        self.assertTrue(
+            user.with_context(
+                current_cashier_id=self.cashier.id
+            )._has_cash_move_permission()
+        )
+        # El supervisado no tiene la capacidad de caja.
+        self.assertFalse(
+            user.with_context(
+                current_cashier_id=self.supervisor.id
+            )._has_cash_move_permission()
+        )
+
+    def test_b2_cash_move_requires_logged_session(self):
+        # Un encargado con capacidad pero sin sesión abierta no habilita el
+        # permiso extendido; el core lo cubriría por grupo, aquí se prueba
+        # la rama del actor.
+        self.manager.sudo().write({"lr_can_cash_in_out": True})
+        self.assertTrue(
+            self.manager._lr_has_capability(
+                "lr_can_cash_in_out", config=self.config
+            )
+        )
+        self.assertFalse(self.env["hr.employee"]._lr_actor_open_session(self.manager))
+
+    def test_b2_try_cash_in_out_rejects_unlogged_actor(self):
+        with self.assertRaises(AccessError):
+            self.session.with_context(
+                current_cashier_id=self.supervisor.id
+            ).try_cash_in_out("in", 100.0, "Cambio", False)
+
+    def test_b2_try_cash_in_out_rejects_revoked_capability(self):
+        self.session.write(
+            {"logged_employee_ids": [(4, self.supervisor.id)]}
+        )
+        with self.assertRaises(AccessError):
+            self.session.with_context(
+                current_cashier_id=self.supervisor.id
+            ).try_cash_in_out("in", 100.0, "Cambio", False)
+
+    def test_b2_try_cash_in_out_passes_gate_with_capability(self):
+        cash_journal = self.env["account.journal"].create(
+            {
+                "name": "Caja Guard",
+                "code": "CGUA",
+                "type": "cash",
+                "company_id": self.company.id,
+            }
+        )
+        cash_pm = self.env["pos.payment.method"].create(
+            {
+                "name": "Efectivo Guard",
+                "type": "cash",
+                "journal_id": cash_journal.id,
+                "company_id": self.company.id,
+            }
+        )
+        self.config.write({"payment_method_ids": [(4, cash_pm.id)]})
+        PaymentMethod = type(self.env["pos.payment.method"])
+        with mock_patch.object(
+            PaymentMethod,
+            "_create_cash_payment_line",
+            return_value=self.env["account.move.line"],
+        ):
+            # Sin AccessError: el actor con capacidad pasa el permiso.
+            self.session.with_context(
+                current_cashier_id=self.cashier.id
+            ).try_cash_in_out("in", 100.0, "Cambio", False)
