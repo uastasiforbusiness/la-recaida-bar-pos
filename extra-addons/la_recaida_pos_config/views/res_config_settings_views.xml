@@ -101,6 +101,12 @@
                                 <field name="pos_set_tip_after_payment"/>
                                 <field name="pos_auto_validate_electronic_payment"/>
                             </setting>
+                            <setting string="Gaveta por empleado y deposito">
+                                <field name="lr_cash_float_amount"/>
+                                <field name="lr_drawer_require_note"/>
+                                <field name="lr_drawer_deposit_required"/>
+                                <field name="lr_drawer_block_clocked_in"/>
+                            </setting>
                         </block>
 
                         <block title="6. Usuarios y turnos" id="lr_users_block">

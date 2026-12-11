@@ -60,6 +60,26 @@ class ResConfigSettings(models.TransientModel):
     lr_menu_filter = fields.Boolean(
         related="pos_config_id.lr_menu_filter", readonly=False
     )
+    company_currency_id = fields.Many2one(
+        "res.currency",
+        related="company_id.currency_id",
+        string="Moneda de la compania",
+        readonly=True,
+    )
+    lr_cash_float_amount = fields.Monetary(
+        related="pos_config_id.lr_cash_float_amount",
+        currency_field="company_currency_id",
+        readonly=False,
+    )
+    lr_drawer_require_note = fields.Boolean(
+        related="pos_config_id.lr_drawer_require_note", readonly=False
+    )
+    lr_drawer_deposit_required = fields.Boolean(
+        related="pos_config_id.lr_drawer_deposit_required", readonly=False
+    )
+    lr_drawer_block_clocked_in = fields.Boolean(
+        related="pos_config_id.lr_drawer_block_clocked_in", readonly=False
+    )
 
     lr_check_printers = fields.Boolean(
         string="Impresoras probadas",

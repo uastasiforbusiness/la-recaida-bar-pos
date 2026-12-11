@@ -1,6 +1,6 @@
 {
     "name": "La Recaida POS Config",
-    "version": "20.0.1.2.0",
+    "version": "20.0.1.3.0",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
     "summary": "Centro de control de la configuracion del POS La Recaida",
