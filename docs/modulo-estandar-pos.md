@@ -321,8 +321,46 @@ al crear o editar líneas del POS). Reporte de mesas: `pos.order.lr_closed_at`,
 `lr_service_minutes` y los menús «Tiempos de mesa» (pivot por mesero) y «Cuentas abandonadas».
 Respaldo previo a la actualización: `odoo_pos_20261210_172659`.
 
-Pendiente operativo: la sesión POS abierta y las tablets deben recargar el POS (y el KDS
-recargar `/kds`) para cargar campos y assets nuevos.
+Fase 6: menús como entidad (`lr.pos.menu`) con categorías y vigencia por fecha, días y
+horas (incluye rangos que cruzan medianoche). El POS los carga y, con `lr_menu_filter`
+activo, limita la carta a las categorías vigentes; sin menú vigente no bloquea la venta.
+En el POS 2 quedaron dos menús reales, ambos todos los días y sin fecha límite: «Comida»
+(id 1, 13:00–18:00) y «Cena» (id 2, 18:00–02:00), con las categorías Cervezas, Medios
+Litros, Litros y Alimentos (ids 5–8). La carta de Salón muestra «Menú vigente: Cena» y
+filtra por el menú activo; se registró `lr.pos.menu` como modelo disponible del POS
+(`menu_model.js`), porque sin ese registro los datos llegaban pero `pos.models` no los
+exponía. La pantalla de recogida quedó en el menú de Odoo «Pantalla de recogida (TV)»,
+que genera la URL con el token del POS elegido.
+
+El costeo de barra vive en `la_recaida_inventory` sobre la versión publicada de la receta
+(`cost_estimated`, `sale_price`, `margin`, `margin_pc`, reporte lista/pivot «Costeo de barra»)
+y no modifica precios de carta. Revisión al 2026-12-11: hay 5 recetas publicadas (Chelada
+Litro 36.76/95, Chelada Medio 18.46/55, Hamburguesa 42.15/165, Quesadilla 15.50/85 y
+Salmón 84.45/260); sus ingredientes son productos piloto (`LR-PILOT-*`) con costos de
+referencia, no precios reales de proveedor. De los 22 productos del menú, 17 no tienen
+receta: 16 bebidas (cubetas, caguama, cerveza media, micheladas, palomas, mojitos,
+cantaritos, gin, clericot) y T-Bone. El reporte abría con el margen multiplicado
+por 100 (61.31% se veía como 6131%); se quitó el widget `percentage` de la vista lista.
+
+Venta de prueba con propina y reversión en `odoo_pos_staging` (no en producción), sesión 10
+del POS 2: Chelada Litro $95 + propina $20 = $115 pagados en efectivo (orden 297), y
+reembolso total de -$115 con la misma forma de pago (orden 298). El neto de venta y
+propina quedó en $0.00; no se movió stock porque el producto es consumible sin
+existencias. Los pedidos 297/298 quedaron como evidencia en staging.
+
+Verificación visual en POS con el usuario de prueba `qa_verif` (PIN 1234): semáforo rojo y
+«Demorada» en mesa con 4 h, diálogo de «Se fue sin pagar» sin confirmar y modal de propina
+en Caja. Se corrigieron dos defectos: `hr.employee` no era legible por operadores POS
+(faltaban los espejos en `hr.employee.public`), y las cuentas anteriores a `lr_opened_at`
+no encendían el semáforo (backfill + respaldo a `date_order`). También se quitó el tiempo
+duplicado de la tarjeta y se evitó que «Demorada» se recortara.
+
+El proceso principal de Odoo se reinició y el POS 2 abrió sin errores en `:8443`. Pendiente
+operativo: la sesión POS abierta y las tablets deben recargar el POS (y el KDS recargar
+`/kds`) para tomar los assets nuevos; un navegador con certificado no confiado debe aceptar
+el certificado o el service worker del POS no se registra. Respaldo previo:
+`odoo_pos_20261210_181002`. `la_recaida_inventory` quedó instalado con el consumo por receta
+apagado (`lr_inventory_enabled = False`), por lo que el costeo está disponible sin mover stock.
 
 | Fase | Contenido | Módulos tocados | Criterio de cierre |
 |---|---|---|---|

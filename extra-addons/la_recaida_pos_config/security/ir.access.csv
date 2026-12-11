@@ -10,3 +10,7 @@ access_lr_config_export_system,lr.config.export administradores,lr.config.export
 access_lr_config_import_system,lr.config.import administradores,lr.config.import,base.group_system,crud,
 access_lr_config_export_pos_manager,lr.config.export encargados POS,lr.config.export,point_of_sale.group_pos_manager,crud,
 access_lr_config_import_pos_manager,lr.config.import encargados POS,lr.config.import,point_of_sale.group_pos_manager,crud,
+access_lr_pos_menu_pos_user,lr.pos.menu lectura POS,lr.pos.menu,point_of_sale.group_pos_user,r,
+access_lr_pos_menu_viewer,lr.pos.menu lectura configuracion,lr.pos.menu,la_recaida_pos_config.group_lr_config_viewer,r,
+access_lr_pos_menu_manager,lr.pos.menu edicion configuracion,lr.pos.menu,la_recaida_pos_config.group_lr_config_manager,crud,
+access_lr_pos_menu_system,lr.pos.menu administradores,lr.pos.menu,base.group_system,crud,

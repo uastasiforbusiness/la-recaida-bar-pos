@@ -1,11 +1,5 @@
 /* La Recaída — tiempo de mesa, semáforo de demora y tipo de pedido. */
 
-.pos .lr-table-time {
-    color: var(--lr-muted);
-    font-size: 0.72rem;
-    font-variant-numeric: tabular-nums;
-}
-
 .pos .lr-table-delayed {
     background: #d94a3d;
     border-radius: 999px;
@@ -15,6 +9,7 @@
     letter-spacing: 0.02em;
     padding: 0.1rem 0.45rem;
     text-transform: uppercase;
+    white-space: nowrap;
 }
 
 .pos .lr-dot-delayed {

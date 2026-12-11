@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="point_of_sale.CategorySelector" t-inherit-mode="extension">
+        <xpath expr="//div[contains(@t-attf-class, 'category-list')]" position="inside">
+            <div t-if="this.pos.config.lr_menu_filter and this.lrActiveMenuNames()"
+                 class="w-100 small text-muted px-2 pb-1 lr-menu-banner"
+                 t-att-style="'grid-column: 1 / -1'">
+                Menú vigente: <t t-out="this.lrActiveMenuNames()"/>
+            </div>
+        </xpath>
+    </t>
+
+    <t t-inherit="la_recaida_branding.LrSalonMenu" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('lr-salon-menu-head')]" position="inside">
+            <span class="lr-menu-banner text-muted small"
+                  t-if="this.pos.config.lr_menu_filter and this.lrActiveMenuNames()">
+                Menú vigente: <t t-out="this.lrActiveMenuNames()"/>
+            </span>
+        </xpath>
+    </t>
+</templates>

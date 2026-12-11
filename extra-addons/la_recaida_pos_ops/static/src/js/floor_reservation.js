@@ -118,7 +118,9 @@ patch(FloorPlan.prototype, {
         // Manda la cuenta mas antigua abierta en la mesa; sin cuentas, el
         // estado de sala (por ejemplo "por limpiar") tambien corre su reloj.
         const stamps = this.lrTableOrders(table)
-            .map((order) => order.lr_opened_at)
+            // Las cuentas anteriores al campo no traen lr_opened_at: la fecha
+            // de la orden evita que la mesa parezca recien abierta.
+            .map((order) => order.lr_opened_at || order.date_order)
             .filter(Boolean)
             .map((value) => new Date(value).getTime())
             .filter((value) => Number.isFinite(value));
@@ -138,19 +140,6 @@ patch(FloorPlan.prototype, {
         }
         const now = this.lrClock?.now ?? Date.now();
         return Math.max(0, Math.floor((now - opened) / 60000));
-    },
-
-    lrTableTimeLabel(table) {
-        if (!this.lrTableOrders(table).length) {
-            return "";
-        }
-        const minutes = this.lrTableElapsedMin(table);
-        if (minutes < 60) {
-            return `${minutes} min`;
-        }
-        const hours = Math.floor(minutes / 60);
-        const rest = minutes % 60;
-        return rest ? `${hours} h ${String(rest).padStart(2, "0")} min` : `${hours} h`;
     },
 
     lrTableDelayed(table) {

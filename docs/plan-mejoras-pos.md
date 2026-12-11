@@ -1,4 +1,4 @@
-# Plan de acción POS La Recaída — correcciones y mejoras
+# Plan de mejoras del POS La Recaída
 
 Base: `docs/auditoria-pos-2026-12-09.md` (código línea por línea + BD config 2 + UI).
 Reglas duras: `AGENTS.md` § Dominio POS restaurante, invariantes `docs/pos-invariantes.md` (I1–I20),

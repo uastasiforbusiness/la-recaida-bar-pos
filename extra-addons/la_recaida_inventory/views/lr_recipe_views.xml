@@ -130,7 +130,7 @@
                 <field name="cost_estimated" sum="1"/>
                 <field name="sale_price" sum="1"/>
                 <field name="margin" sum="1"/>
-                <field name="margin_pc" widget="percentage"/>
+                <field name="margin_pc"/>
             </list>
         </field>
     </record>

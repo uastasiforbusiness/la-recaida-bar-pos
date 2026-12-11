@@ -31,6 +31,7 @@ EXPORT_CONFIG_FIELDS = [
     "use_presets",
     "lr_theme",
     "lr_floor_view",
+    "lr_menu_filter",
 ]
 
 PRINTER_FIELDS = ["name", "station", "ip", "port", "auto_print", "active"]
@@ -53,6 +54,9 @@ class ResConfigSettings(models.TransientModel):
 
     lr_theme = fields.Selection(related="pos_config_id.lr_theme", readonly=False)
     lr_floor_view = fields.Selection(related="pos_config_id.lr_floor_view", readonly=False)
+    lr_menu_filter = fields.Boolean(
+        related="pos_config_id.lr_menu_filter", readonly=False
+    )
 
     lr_check_printers = fields.Boolean(
         string="Impresoras probadas",

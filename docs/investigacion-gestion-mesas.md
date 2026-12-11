@@ -254,7 +254,7 @@ Brechas:
 - **Creación solo en consola de encargado:** el host stand no puede tomar una reserva desde Salón; la agenda solo hace check-in.
 - **Polling de 120 s:** otras tablets no ven la reserva nueva hasta el siguiente ciclo; no hay bus.
 - **Cancelar la orden cancela la reserva sentada.** Un error de captura obliga a recrear la reserva y pierde la trazabilidad de no-show.
-- **Carrera de concurrencia:** `_lr_assert_slot_free` y `create` no bloquean fila; dos altas simultáneas del mismo slot pueden pasar. Ya está documentado en `docs/plan-de-accion-pos.md` (3.3).
+- **Carrera de concurrencia:** `_lr_assert_slot_free` y `create` no bloquean fila; dos altas simultáneas del mismo slot pueden pasar. Ya está documentado en `docs/plan-mejoras-pos.md` (3.3).
 
 ### 5.7 Servicio, cursos y KDS
 
@@ -385,4 +385,4 @@ El estado se comunica con punto de color **y texto** (“Disponible/Reservada/Oc
 - `extra-addons/la_recaida_branding/static/src/xml/pos_shell.xml`
 - `extra-addons/la_recaida_pos_admin/static/src/js/admin_screen.js`
 - `extra-addons/la_recaida_pos_config/models/pos_config.py`
-- `docs/plan-de-accion-pos.md` (3.3 reservas atómicas), `docs/pos-invariantes.md` (I7 mesa ocupada ⇔ órdenes abiertas)
+- `docs/plan-mejoras-pos.md` (3.3 reservas atómicas), `docs/pos-invariantes.md` (I7 mesa ocupada ⇔ órdenes abiertas)

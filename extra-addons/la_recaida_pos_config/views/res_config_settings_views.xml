@@ -58,6 +58,10 @@
                                 <field name="pos_available_preset_ids" widget="many2many_tags" invisible="not pos_use_presets"/>
                                 <button name="%(point_of_sale.product_pos_category_action)d" type="action" string="Editar categorias y estaciones KDS" icon="east" class="btn-link"/>
                             </setting>
+                            <setting string="Menús por vigencia">
+                                <field name="lr_menu_filter"/>
+                                <button name="%(la_recaida_pos_config.action_lr_pos_menu)d" type="action" string="Editar menús" icon="east" class="btn-link"/>
+                            </setting>
                             <setting string="Precios e impuestos">
                                 <field name="pos_use_pricelist"/>
                                 <field name="pos_pricelist_id" invisible="not pos_use_pricelist"/>

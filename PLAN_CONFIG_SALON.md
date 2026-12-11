@@ -1,7 +1,7 @@
 # Plan actualizado: `la_recaida_pos_config` y Salón
 
 **Fecha:** 2026-12-10  
-**Estado:** revisión 2 — citas re-verificadas contra `reference/odoo-20.0/` y el core del contenedor `uastasi-odoo20`; correcciones F1–F4 aplicadas  
+**Estado:** revisión 3 — decisiones cerradas 2026-12-10: **opción A** (panel solo para `base.group_system`) e **I2 solo en el POS 2**; citas verificadas contra `reference/odoo-20.0/` y el core del contenedor `uastasi-odoo20`  
 **Alcance:** `la_recaida_pos_config`, `la_recaida_pos_ops`, `la_recaida_branding`, `la_recaida_pos_admin` (más el impacto sobre `la_recaida_pos_standard`, ver 1.2)  
 **Regla de alcance:** no crear un modelo nuevo de configuración, no SQL directo, no tocar addons de terceros y no hacer `-u` en producción sin aprobación. Todo se prueba primero en `odoo_pos_test`.
 
@@ -18,16 +18,18 @@ El botón Guardar del panel de ajustes no funciona para un manager que no sea ad
 - **A (más simple y recomendada si se acepta):** limitar el panel a `base.group_system`; el manager opera desde la consola in-POS. Requiere actualizar la documentación y tocar, como mínimo: `views/menu.xml` (los `groups` del menuitem; la acción `lr_pos_config_action` no tiene groups propios), las tres líneas de ACL sobre `res.config.settings` en `security/ir.access.csv` (viewer `cr`, manager `u`, pos_manager `cr`), los atributos `groups=` de `views/res_config_settings_views.xml`, y decidir el destino de `group_lr_config_viewer` porque `pos_sidebar.js` lo consulta para mostrar el rail de configuración in-POS. No toca `execute()`.
 - **B (si el negocio exige manager en backend):** sobrescribir `execute()` en un módulo propio para permitir `group_lr_config_manager`, pero bloquear instalación/desinstalación de módulos (`module_*`) salvo admin. El docstring del core advierte explícitamente que `execute()` **SHOULD NOT** ser sobrescrito y que el install/uninstall de módulos debe ir siempre al final de la transacción (riesgo de desincronización registry↔BD); la vía viable es filtrar los `module_*` para no-admin y delegar en `super()`, no reimplementar la lógica. Es un cambio de comportamiento del core y requiere tests del flujo Guardar. Es más costoso y más riesgoso.
 
+**Decisión (2026-12-10): opción A.** Motivos: el encargado ya opera desde la consola in-POS (`la_recaida_pos_admin`) con control propio de permisos; B no arregla la persistencia parcial (los related se commitean en el RPC de `web_save`, antes de `execute()`) y sobrescribe un método que el core desaconseja. B queda solo como registro.
+
 ---
 
 ## P0 — Preparación
 
 1. Clonar `odoo_pos` a `odoo_pos_test` y restaurar un backup reciente.
 2. Guardar valores actuales de `lr_theme`, `lr_floor_view`, checklist y grupos de usuarios.
-3. Decidir explícitamente entre A y B del hallazgo crítico.
-4. Escribir un test manual del flujo Guardar: un usuario manager sin `base.group_erp_manager` intenta guardar el panel y se documenta el comportamiento real antes de corregirlo.
+3. Decisión A/B: **cerrada — opción A** (panel solo para `base.group_system`; el manager opera desde la consola in-POS).
+4. Escribir un test manual del flujo Guardar: un usuario manager sin `base.group_erp_manager` intenta guardar el panel y se documenta el comportamiento real antes de corregirlo (evidencia del fallo original en staging).
 
-**Aceptación:** decisión escrita sobre A/B y reproducción del comportamiento de Guardar en staging.
+**Aceptación:** reproducción del comportamiento de Guardar en staging antes de aplicar los cambios de A.
 
 ---
 
@@ -45,7 +47,8 @@ En `la_recaida_pos_config/models/pos_config.py`:
 
 - Validar en `write()` y en `create()` (`@api.model_create_multi`) los cambios de `iface_tax_included`, `iface_tipproduct`, `tip_product_id`, `lr_theme` y `lr_floor_view`.
 - Exigir encargado para los campos de apariencia y salón, **permitiendo siempre `self.env.su`** para que instalaciones, data files y migraciones no rompan.
-- Rechazar `iface_tax_included != 'total'` (I2). Decidir explícitamente el alcance: ¿todas las configs o solo la del bar (por xmlid/id)? Una validación global impide crear en el futuro otra config con subtotal (tests, segundo punto de venta).
+- Rechazar `iface_tax_included != 'total'` (I2) **solo en la config del bar (POS 2)** — decidido 2026-12-10. No hay xmlid (el setup la crea dinámicamente): identificarla por constante explícita de id con comentario. Una regla global impediría crear otras configs con `subtotal` (tests, segundo punto de venta). Mensaje claro: "El precio de carta incluye IVA; no se permite subtotal en este POS".
+- La consola in-POS también escribe `iface_tax_included` (`la_recaida_pos_admin`: está en `CONFIG_FIELDS` y expone la selección `("subtotal","total")`): la guarda ORM la cubre, pero conviene quitar u ocultar el toggle en la consola para no ofrecer una opción que siempre fallará.
 - Rechazar `tip_product_id` con impuestos cuando `iface_tipproduct` esté activo (I5). Usar `taxes_id`, no `tax_ids`: el campo real está en `account/models/product.py:78`.
 - No duplicar la validación de compañía de `pos.config`: el core ya tiene `rule_pos_config_multi_company` (`point_of_sale/security/ir.access.csv:27`).
 - **Impacto no obvio:** `la_recaida_pos_standard._lr_apply_standard()` (`models/pos_config.py:34-63`) escribe `lr_theme`, `iface_tipproduct` y `tip_product_id` desde hooks de `create()`/`write()` de `pos.config`. La validación nueva la atraviesa: debe tolerar `su` y el flujo debe probarse con `--test-tags /la_recaida_pos_standard`.
@@ -56,7 +59,7 @@ En `la_recaida_pos_config/models/pos_config.py`:
 
 - En la vista, ocultar los controles de apariencia y salón al grupo viewer.
 - Documentar que ocultar el setting no es la protección real; la protección real es la validación ORM del punto 1.2.
-- Si se elige la opción B del hallazgo crítico, adaptar `execute()` y los `module_*` fields en el mismo commit.
+- Con la opción A (decidida): quitar el acceso al panel a viewer/manager en el mismo commit — `views/menu.xml` (groups del menuitem; la acción no tiene groups propios), las tres líneas de ACL sobre `res.config.settings` en `security/ir.access.csv` y los `groups=` de `views/res_config_settings_views.xml`. `group_lr_config_viewer` se conserva solo para el rail in-POS que consulta `pos_sidebar.js`. No se toca `execute()`.
 
 ### 1.4 Auditoría
 
@@ -70,7 +73,8 @@ En `la_recaida_pos_config/models/pos_config.py`:
 - `@api.private`: llamada RPC al payload falla; `action_lr_export` sigue funcionando.
 - `create()` y `write()` rechazan IVA/propina inválidos desde las tres superficies (panel, importador, consola).
 - Guardar el panel con un usuario sin `base.group_erp_manager` produce el comportamiento documentado.
-- Con la opción B: el guardado del manager completa sin error, y un no-admin que intente cambiar `module_*` recibe `AccessError` en `execute()`. **No** se puede testear que "los related no se escriben antes del fallo de `execute()`": el `web_save` es un RPC previo que ya commiteó; la persistencia parcial es inherente al flujo del webclient y debe documentarse, no eliminarse.
+- Con la opción A (decidida): un manager sin `base.group_system` no ve el menú del panel y no puede escribir en `res.config.settings` (AccessError por ACL); su ruta de configuración es la consola in-POS, que sigue funcionando.
+- I2: intentar `iface_tax_included='subtotal'` en el POS 2 (desde consola, importador o RPC directo) se rechaza; en otra config se permite. La ruta `su` (instalación/data files) no se bloquea.
 - Aplicar un estándar vía `lr_standard_id` sigue funcionando con la validación nueva, incluida la ruta `su` durante `-u la_recaida_pos_standard`.
 
 ---
@@ -125,7 +129,7 @@ Cambiar vista de mesas en backend, recargar POS y comprobar que `grid`/`kanban` 
 
 ## Orden final recomendado
 
-1. P0, incluida la decisión sobre `execute()`.
+1. P0 (la decisión `execute()` ya está tomada: opción A; queda reproducir el fallo en staging como evidencia).
 2. P1.1–P1.5, con la validación en `create()` y `write()`.
 3. P2.1–P2.2, luego QA real.
 4. P2.3 solo si se pide cambio en caliente.

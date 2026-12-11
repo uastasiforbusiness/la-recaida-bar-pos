@@ -37,15 +37,35 @@ class HrEmployee(models.Model):
     # _lr_apply_pos_role; override manual solo encargado. None = sin preset
     # aplicado todavia (empleado nuevo o sin rol): los guards lo tratan
     # como denegado salvo take_orders, que se deriva del rol.
-    lr_can_pay = fields.Boolean(groups="hr.group_hr_user")
-    lr_can_discount = fields.Boolean(groups="hr.group_hr_user")
-    lr_discount_limit_pct = fields.Float(groups="hr.group_hr_user")
-    lr_can_change_price = fields.Boolean(groups="hr.group_hr_user")
-    lr_can_refund = fields.Boolean(groups="hr.group_hr_user")
-    lr_can_cash_in_out = fields.Boolean(groups="hr.group_hr_user")
-    lr_can_delete_line = fields.Boolean(groups="hr.group_hr_user")
-    lr_can_delete_order = fields.Boolean(groups="hr.group_hr_user")
-    lr_can_take_orders = fields.Boolean(groups="hr.group_hr_user")
+    # El POS carga estos campos para todos los operadores: el grupo POS es
+    # necesario además de RRHH para que la carga no se omita con AccessError.
+    lr_can_pay = fields.Boolean(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
+    lr_can_discount = fields.Boolean(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
+    lr_discount_limit_pct = fields.Float(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
+    lr_can_change_price = fields.Boolean(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
+    lr_can_refund = fields.Boolean(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
+    lr_can_cash_in_out = fields.Boolean(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
+    lr_can_delete_line = fields.Boolean(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
+    lr_can_delete_order = fields.Boolean(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
+    lr_can_take_orders = fields.Boolean(
+        groups="hr.group_hr_user,point_of_sale.group_pos_user"
+    )
 
     def _lr_is_manager(self):
         # Autoridad unica en la_recaida_branding (res.users.lr_is_pos_manager).
