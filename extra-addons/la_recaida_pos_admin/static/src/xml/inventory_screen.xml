@@ -26,6 +26,8 @@
                 <div class="lr-inv-segment" role="group" aria-label="Filtro de inventario">
                     <button type="button" t-att-class="{'lr-active': this.state.filter === 'all'}"
                             t-on-click="() => this.setFilter('all')">Todos</button>
+                    <button type="button" t-att-class="{'lr-active': this.state.filter === 'ingredients'}"
+                            t-on-click="() => this.setFilter('ingredients')">Ingredientes</button>
                     <button type="button" t-att-class="{'lr-active': this.state.filter === 'low'}"
                             t-on-click="() => this.setFilter('low')">Bajo stock</button>
                     <button type="button" t-att-class="{'lr-active': this.state.filter === 'out'}"

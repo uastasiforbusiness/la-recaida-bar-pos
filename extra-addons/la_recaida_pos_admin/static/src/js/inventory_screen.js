@@ -89,6 +89,9 @@ export class LrInventoryScreen extends Component {
         return rows.filter((product) => {
             const low =
                 product.min_stock > 0 && product.quantity <= product.min_stock;
+            if (this.state.filter === "ingredients" && !product.is_ingredient) {
+                return false;
+            }
             if (this.state.filter === "low" && !low) {
                 return false;
             }
