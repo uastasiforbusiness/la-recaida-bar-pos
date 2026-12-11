@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Reforma LFT: 48 h hasta 2026; baja 2 h por año hasta 40 h en 2030. -->
+        <record id="lr_overtime_threshold_2026" model="lr.overtime.threshold">
+            <field name="year">2026</field>
+            <field name="weekly_hours">48</field>
+        </record>
+        <record id="lr_overtime_threshold_2027" model="lr.overtime.threshold">
+            <field name="year">2027</field>
+            <field name="weekly_hours">46</field>
+        </record>
+        <record id="lr_overtime_threshold_2028" model="lr.overtime.threshold">
+            <field name="year">2028</field>
+            <field name="weekly_hours">44</field>
+        </record>
+        <record id="lr_overtime_threshold_2029" model="lr.overtime.threshold">
+            <field name="year">2029</field>
+            <field name="weekly_hours">42</field>
+        </record>
+        <record id="lr_overtime_threshold_2030" model="lr.overtime.threshold">
+            <field name="year">2030</field>
+            <field name="weekly_hours">40</field>
+        </record>
+    </data>
+</odoo>

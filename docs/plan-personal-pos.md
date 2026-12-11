@@ -61,9 +61,10 @@
 `docs/blueprint-empleados-capacidades.md`): B1 creación de líneas sin guard,
 B2 caja sin actor, B3 `take_orders` bloqueando cobro, B4 capacidades residuales
 al quitar rol/archivar, B5 confusión precio automático vs manual, B6 cancelación
-sin actor. Siguen abiertos por diseño: aprobación por acción (R15, piloto con
-token), borrado de línea enviada con doble permiso (R12, Fase 5b) y la UI de
-presets que todavía se infiere del directorio.
+sin actor. Cerrados después el 2026-12-11: R12 v2 (motivo obligatorio) y R15
+(PIN de encargado en la misma pantalla para borrar línea enviada), más R13/R14
+(jornada y horas extra por año). Sigue abierta la UI de presets que todavía se
+infiere del directorio y R15 en las demás acciones sensibles.
 
 ## 3. Arquitectura objetivo
 
@@ -169,7 +170,7 @@ pruebas está en `tests/test_pos_guards.py`.
 | 3 — Login y cambio de cajero | Implementada | Grid de avatares; QA visual pendiente |
 | 4 — Pantalla Personal | Implementada (núcleo) | Falta Escape/confirmación de cambios sin guardar |
 | 5 — Propinas | Parcial | Día actual; pooling no decidido |
-| 5b — Refinamientos de industria | Parcial | R12 y R16 hechos; R11 y R13/R14 pendientes; R15 piloto posterior |
+| 5b — Refinamientos de industria | Parcial | R12 v2, R13/R14 y R16 hechos; R11 pendiente; R15 cubre el borrado post-KDS, faltan las otras acciones |
 | 6 — QA y despliegue | Pendiente | Requiere ventana y backup |
 
 ### Fase 0 — Línea base y congelar contrato (½ día)
@@ -324,15 +325,24 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       borrado antes de `kds_sent_at` desde `la_recaida_employees`;
       `lr_can_delete_sent_line` (preset `False` salvo manager) se valida en
       `la_recaida_pos_ops`, que ahora depende de `la_recaida_employees` y conoce
-      `kds_sent_at`. La aprobación v1 es el cambio de cajero nativo (R15 sigue
-      pospuesto): el encargado borra con su PIN y la operación queda registrada en
-      `lr.pos.operation` (`delete_sent_line`) con producto, cantidad y estado de KDS.
+      `kds_sent_at`. **R12 v2 (2026-12-11):** el motivo es obligatorio en toda vía
+      (guard y RPC) y el cajero puede borrar sin cambiar de sesión: escribe el
+      motivo y un encargado teclea su PIN en la misma pantalla. El RPC
+      `pos.order.line.lr_delete_sent_line` resuelve al aprobador por el SHA-1 del
+      PIN, valida capacidad y sesión abierta, y registra en `lr.pos.operation`
+      (`delete_sent_line`) producto, cantidad, estado de KDS, solicitante,
+      aprobador y motivo antes de borrar.
       `lr_can_delete_line` queda obsoleto y oculto una versión, sin migración de
       valor: el backfill por rol es la fuente de verdad y los overrides manuales se
       revisan en la ficha tras el despliegue.
-- [ ] **R15 (opción B, piloto posterior) — Aprobación por acción, no por sesión.**
-      La v1 usa cambio de cajero nativo (decisión §4.2.4). Si la fricción medida lo
-      justifica, se implementa PIN sin cambiar sesión: el PIN del encargado se pide
+- [x] **R15 v1 — Aprobación por PIN sin cambiar de sesión (borrado post-KDS).**
+      Implementado el 2026-12-11 para borrar una línea enviada: `hr.employee`
+      expone `_lr_approver_from_pin` (SHA-1 del PIN contra encargados activos con
+      la capacidad efectiva en ese POS) y el frontend pide el PIN solo cuando el
+      cajero no tiene `lr_can_delete_sent_line`. No viaja el PIN en claro ni se
+      abre la sesión del manager. **Pendiente:** reutilizar el mismo mecanismo en
+      descuento sobre tope, reembolso, precio, cancelación y cash in/out.
+      Diseño original (aplica a lo pendiente): el PIN del encargado se pide
       en el momento de la acción sensible (descuento sobre tope, reembolso, precio,
       borrar línea enviada, cancelación, cash in/out). No se abre la sesión del
       manager ni se deja el dispositivo desbloqueado. Se registra solicitante,
@@ -343,12 +353,14 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       hash SHA-1 del PIN y compararlo contra `employee.pin` en servidor (nunca PIN en claro).
       El registro de la aprobación usa el modelo de operaciones ya existente
       (`lr.pos.operation`) o el chatter de la orden; no se crea un modelo nuevo.
-- [ ] **R13/R14 — Jornada y horas extra parametrizadas.** La jornada semanal se lee
-      de `resource_calendar_id` del empleado; el umbral de horas extra es la jornada
-      ordinaria vigente (48 h: extra desde la hora 49; 46 h en 2027: desde la 47;
-      44 h en 2028: desde la 45; 42 h en 2029: desde la 43; 40 h en 2030: desde
-      la 41). Ninguna constante hardcodeada. Tolerancias y límites (12 al doble,
-      4 al triple) configurables por compañía, con default alineado a la reforma LFT.
+- [x] **R13/R14 — Jornada y horas extra parametrizadas.** Implementado el
+      2026-12-11. La tabla `lr.overtime.threshold` guarda año → jornada semanal
+      (48/46/44/42/40 para 2026–2030, editable en *Jornadas por año*); la jornada
+      ordinaria es la del `resource_calendar_id` del empleado topada por la vigente
+      del año, y `hr.employee.lr_overtime_breakdown(fecha, horas)` devuelve extra,
+      doble, triple y excedente. Límites (12/4) y tolerancia son campos de
+      `res.company`. Ninguna constante de jornada en el código: un año nuevo es una
+      fila nueva y un test de 2027 ya calcula extra desde la hora 47.
 - [x] **R16 — Arqueo ciego opcional.** Implementado el 2026-12-11.
       `lr_blind_cash_close` (preset `True` en manager, `False` en los demás roles).
       `pos.session.get_closing_control_data` **omite en servidor** `amount`,
@@ -383,6 +395,11 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       con motivo las 3 cuentas en curso (mesas 6 y 5, barra) y quedó `closed`.
       **Pendiente:** hard reload y smoke test de los 21 casos en caja 2 (sin navegador
       en el servidor no se pudieron verificar las pantallas).
+      **Código posterior sin desplegar:** R12 v2, R13/R14 y R15 v1 están commiteados
+      pero requieren `-u la_recaida_employees,la_recaida_pos_ops` con el servicio
+      detenido. Mientras no se aplique, **no reiniciar** Odoo: el proceso actual
+      corre con el registro viejo y un arranque nuevo cargaría campos/tablas que
+      aún no existen en la base.
 - [x] Rollback: el módulo es aditivo sobre `pos_hr`; revertir el commit del módulo
       y `-u` a la versión anterior no toca órdenes ni sesiones. Restaurar el backup
       cubre datos + filestore.

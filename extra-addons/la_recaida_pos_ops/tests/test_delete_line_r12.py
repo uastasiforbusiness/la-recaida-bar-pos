@@ -1,6 +1,8 @@
+import hashlib
+
 from odoo import fields
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
 
@@ -88,6 +90,75 @@ class TestDeleteLineR12(CommonPosTest):
         self.assertEqual(operation.qty, 1.0)
         self.assertIn("product=", operation.payload)
         self.assertEqual(operation.user_id, self.env.user)
+
+    def test_manager_needs_reason_for_sent_line(self):
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        with self.assertRaises(AccessError):
+            line.with_context(current_cashier_id=self.manager.id).unlink()
+        self.assertTrue(line.exists())
+
+    def _pin_hash(self, pin):
+        return hashlib.sha1(pin.encode()).hexdigest()
+
+    def test_cashier_deletes_sent_line_with_manager_pin(self):
+        self.manager.sudo().write({"pin": "1234"})
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        self.env["pos.order.line"].with_context(
+            current_cashier_id=self.cashier.id
+        ).lr_delete_sent_line(
+            [line.id], "Producto equivocado", self._pin_hash("1234")
+        )
+        self.assertFalse(line.exists())
+        operation = self.env["lr.pos.operation"].search(
+            [
+                ("operation_type", "=", "delete_sent_line"),
+                ("reason", "=", "Producto equivocado"),
+            ]
+        )
+        self.assertEqual(len(operation), 1)
+        self.assertIn(f"solicitante={self.cashier.id}", operation.payload)
+        self.assertIn(f"aprobador={self.manager.id}", operation.payload)
+
+    def test_wrong_manager_pin_keeps_line(self):
+        self.manager.sudo().write({"pin": "1234"})
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        with self.assertRaises(AccessError):
+            self.env["pos.order.line"].with_context(
+                current_cashier_id=self.cashier.id
+            ).lr_delete_sent_line(
+                [line.id], "Producto equivocado", self._pin_hash("0000")
+            )
+        self.assertTrue(line.exists())
+
+    def test_rpc_reason_is_mandatory(self):
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        with self.assertRaises(ValidationError):
+            self.env["pos.order.line"].with_context(
+                current_cashier_id=self.cashier.id
+            ).lr_delete_sent_line([line.id], "   ", False)
+        self.assertTrue(line.exists())
+
+    def test_manager_self_approves_with_reason(self):
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        self.env["pos.order.line"].with_context(
+            current_cashier_id=self.manager.id
+        ).lr_delete_sent_line([line.id], "Producto equivocado")
+        self.assertFalse(line.exists())
+        operation = self.env["lr.pos.operation"].search(
+            [("operation_type", "=", "delete_sent_line")]
+        )
+        self.assertEqual(len(operation), 1)
+        self.assertIn(f"aprobador={self.manager.id}", operation.payload)
 
     def test_internal_caller_without_actor_deletes_sent_line(self):
         order = self._order()

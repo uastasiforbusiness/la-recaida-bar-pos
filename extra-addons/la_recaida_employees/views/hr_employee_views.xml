@@ -8,6 +8,11 @@
             <xpath expr="//page[@name='hr_settings']" position="after">
                 <page name="lr_pos" string="POS La Recaida" groups="hr.group_hr_user">
                     <group>
+                        <group string="Jornada">
+                            <field name="lr_weekly_ordinary_hours"/>
+                            <field name="lr_overtime_double_limit"/>
+                            <field name="lr_overtime_triple_limit"/>
+                        </group>
                         <group string="Permisos POS">
                             <field name="lr_can_take_orders"/>
                             <field name="lr_can_pay"/>

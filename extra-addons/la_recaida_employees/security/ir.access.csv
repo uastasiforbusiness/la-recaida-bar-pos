@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_lr_overtime_threshold_read,leer jornadas,lr.overtime.threshold,base.group_user,r,
+access_lr_overtime_threshold_manager,gestionar jornadas,lr.overtime.threshold,la_recaida_employees.group_employee_manager,crud,
+access_lr_overtime_threshold_hr_manager,gestionar jornadas RRHH,lr.overtime.threshold,hr.group_hr_manager,crud,

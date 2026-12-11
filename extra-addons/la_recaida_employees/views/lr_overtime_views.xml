@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_overtime_threshold_list" model="ir.ui.view">
+        <field name="name">lr.overtime.threshold.list</field>
+        <field name="model">lr.overtime.threshold</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="year"/>
+                <field name="weekly_hours"/>
+                <field name="company_id"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_overtime_threshold_form" model="ir.ui.view">
+        <field name="name">lr.overtime.threshold.form</field>
+        <field name="model">lr.overtime.threshold</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="year"/>
+                            <field name="weekly_hours"/>
+                        </group>
+                        <group>
+                            <field name="company_id"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_lr_overtime_threshold" model="ir.actions.act_window">
+        <field name="name">Jornadas por año</field>
+        <field name="res_model">lr.overtime.threshold</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_lr_overtime_threshold"
+              name="Jornadas por año"
+              parent="menu_lr_employee"
+              action="action_lr_overtime_threshold"
+              sequence="30"
+              groups="hr.group_hr_user"/>
+</odoo>
