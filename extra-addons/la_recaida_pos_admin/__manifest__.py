@@ -1,6 +1,6 @@
 {
     "name": "La Recaída POS Admin",
-    "version": "20.0.1.6.0",
+    "version": "20.0.1.7.0",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Consola de encargado dentro del POS",

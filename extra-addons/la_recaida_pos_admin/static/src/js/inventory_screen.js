@@ -7,6 +7,7 @@
  */
 
 import { Component, onMounted, onWillUnmount, proxy } from "@odoo/owl";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { registry } from "@web/core/registry";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 
@@ -226,6 +227,11 @@ export class LrInventoryScreen extends Component {
             this.state.modalOpen = false;
             await this.load();
             this.showToast("Inventario actualizado.");
+            if (draft.is86) {
+                await this.offerCascade86(draft.templateId, draft.name);
+            } else {
+                await this.offerRelease86(draft.templateId, draft.name);
+            }
         } catch (error) {
             this.showToast(this.errorMessage(error));
         } finally {
@@ -247,9 +253,99 @@ export class LrInventoryScreen extends Component {
             this.showToast(
                 product.available_in_pos ? "Producto marcado como 86." : "Producto reactivado."
             );
+            if (product.available_in_pos) {
+                await this.offerCascade86(product.id, product.name);
+            } else {
+                await this.offerRelease86(product.id, product.name);
+            }
         } catch (error) {
             this.showToast(this.errorMessage(error));
         }
+    }
+
+    /**
+     * Si el producto marcado 86 es ingrediente de recetas publicadas, ofrece
+     * marcar también los platillos que dependen de él. Cancelar deja solo el
+     * ingrediente marcado: la cascada nunca es automática.
+     */
+    async offerCascade86(templateId, name) {
+        let impact;
+        try {
+            impact = await this.orm.call("pos.config", "lr_inventory_86_impact", [
+                this.pos.config.id,
+                templateId,
+            ]);
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
+            return;
+        }
+        if (!impact || !impact.pending) {
+            return;
+        }
+        const names = impact.products
+            .filter((row) => row.available_in_pos)
+            .map((row) => row.name)
+            .join(", ");
+        this.pos.dialog.add(ConfirmationDialog, {
+            title: "Marcar platillos relacionados",
+            body: `${name} se usa en: ${names}. ¿Marcarlos también como 86?`,
+            confirmLabel: "Marcar 86",
+            confirm: async () => {
+                try {
+                    const result = await this.orm.call(
+                        "pos.config",
+                        "lr_inventory_86_cascade",
+                        [this.pos.config.id, templateId]
+                    );
+                    await this.load();
+                    this.showToast(`${result.updated} platillo(s) marcados como 86.`);
+                } catch (error) {
+                    this.showToast(this.errorMessage(error));
+                }
+            },
+        });
+    }
+
+    /**
+     * Giro inverso del 86: al reactivar un insumo, ofrece reactivar los
+     * platillos que quedaron en 86 y que sólo dependen de él. El backend
+     * excluye los que aún tienen otro insumo agotado, así que la lista nunca
+     * propone revender algo que la cocina no puede servir.
+     */
+    async offerRelease86(templateId, name) {
+        let impact;
+        try {
+            impact = await this.orm.call(
+                "pos.config",
+                "lr_inventory_86_release_impact",
+                [this.pos.config.id, templateId]
+            );
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
+            return;
+        }
+        if (!impact || !impact.count) {
+            return;
+        }
+        const names = impact.products.map((row) => row.name).join(", ");
+        this.pos.dialog.add(ConfirmationDialog, {
+            title: "Reactivar platillos relacionados",
+            body: `${name} vuelve a estar disponible y estos platillos siguen 86: ${names}. ¿Reactivarlos también?`,
+            confirmLabel: "Reactivar",
+            confirm: async () => {
+                try {
+                    const result = await this.orm.call(
+                        "pos.config",
+                        "lr_inventory_86_release",
+                        [this.pos.config.id, templateId]
+                    );
+                    await this.load();
+                    this.showToast(`${result.updated} platillo(s) reactivados.`);
+                } catch (error) {
+                    this.showToast(this.errorMessage(error));
+                }
+            },
+        });
     }
 
     async toggleAuto86() {
