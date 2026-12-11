@@ -135,6 +135,45 @@ class TestApprovalsR15(CommonPosTest):
         self.assertEqual(len(order.lines), 2)
         self.assertEqual(len(self._operations("refund_override")), 1)
 
+    def test_cash_move_needs_manager_pin(self):
+        # Un mesero (rol supervised) no mueve efectivo: el encargado lo
+        # autoriza con su PIN desde la misma pantalla (R15 + opcion B).
+        waiter = self.env["hr.employee"].sudo().create({"name": "Mesero R15"})
+        self.env["hr.employee"].lr_pos_employee_save(
+            self.config.id,
+            waiter.id,
+            {"name": waiter.name, "role": "supervised"},
+        )
+        # `logged_employee_ids` es un computado almacenado sin inversa:
+        # se registra el login por `employee_id`, como en la caja real.
+        self.session.write({"employee_id": waiter.id})
+        self.assertIn(waiter, self.session.logged_employee_ids)
+        context = {"current_cashier_id": waiter.id}
+        with self.assertRaises(AccessError):
+            self.session.with_context(**context).try_cash_in_out(
+                "in", 10.0, "Cambio", False
+            )
+        self.assertIn(waiter, self.session.logged_employee_ids)
+        # El contexto de aprobación no debe pisar al solicitante.
+        approved = {**self._approval("Fondo autorizado"), **context}
+        self.session.with_context(**approved).try_cash_in_out(
+            "in", 10.0, "Cambio", False
+        )
+        operation = self._operations("cash_override")
+        self.assertEqual(len(operation), 1)
+        self.assertEqual(operation.reason, "Fondo autorizado")
+        self.assertIn(f"solicitante={waiter.id}", operation.payload)
+        self.assertIn(f"aprobador={self.manager.id}", operation.payload)
+        self.assertIn("in amount=10", operation.payload)
+
+    def test_cashier_moves_cash_without_pin(self):
+        self.session.write({"employee_id": self.cashier.id})
+        context = {"current_cashier_id": self.cashier.id}
+        self.session.with_context(**context).try_cash_in_out(
+            "out", 5.0, "Retiro", False
+        )
+        self.assertFalse(self._operations("cash_override"))
+
     def test_cancel_with_manager_pin(self):
         order = self._order()
         with self.assertRaises(AccessError):
