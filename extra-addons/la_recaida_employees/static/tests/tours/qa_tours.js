@@ -58,6 +58,73 @@ registry.category("web_tour.tours").add("LrQaCashMoveTour", {
         ].flat(),
 });
 
+function fillModalInput(value) {
+    return {
+        content: `Fill the dialog input with ${value}`,
+        trigger: ".modal:not(.o_inactive_modal) input",
+        run: function () {
+            const input = document.querySelector(
+                ".modal:not(.o_inactive_modal) input"
+            );
+            input.value = value;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+        },
+    };
+}
+
+registry.category("web_tour.tours").add("LrQaDiscountApprovalTour", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            ...openRegisterAs("Cajero QA", "1234"),
+            ...ProductScreen.addOrderline("Lr QA Beer", "1"),
+            ...ProductScreen.clickLine("Lr QA Beer"),
+            {
+                content: "Open the discount numpad mode",
+                trigger: ".numpad-discount",
+                run: "click",
+            },
+            {
+                content: "Type 1",
+                trigger: 'button.numpad-button[value="1"]',
+                run: "click",
+            },
+            {
+                content: "Type 0: 10% exceeds the cashier limit",
+                trigger: 'button.numpad-button[value="0"]',
+                run: "click",
+            },
+            {
+                content: "Reason dialog is shown",
+                trigger: ".modal:not(.o_inactive_modal) input",
+            },
+            fillModalInput("Cortesia QA"),
+            Dialog.confirm("Apply"),
+            {
+                content: "Manager PIN dialog is shown",
+                trigger: ".modal:not(.o_inactive_modal) .numpad-button[value=\"9\"]",
+                run: "click",
+            },
+            {
+                content: "Type the manager PIN 9876",
+                trigger: '.modal:not(.o_inactive_modal) .numpad-button[value="8"]',
+                run: "click",
+            },
+            {
+                content: "Continue the PIN",
+                trigger: '.modal:not(.o_inactive_modal) .numpad-button[value="7"]',
+                run: "click",
+            },
+            {
+                content: "Finish the PIN",
+                trigger: '.modal:not(.o_inactive_modal) .numpad-button[value="6"]',
+                run: "click",
+            },
+            Dialog.confirm(),
+            Chrome.endTour(),
+        ].flat(),
+});
+
 registry.category("web_tour.tours").add("LrQaDeleteLineR12Tour", {
     steps: () =>
         [

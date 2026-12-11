@@ -242,16 +242,16 @@ no lo carga, la caja “funciona” pero sin atribución y B2/B6 no aplican.
 | 1 | Login con PIN del cajero | Entra; nombre y rol correctos en la barra |
 | 2 | Alta de orden y 2 líneas | Guarda sin bloqueo; comanda sale al KDS solo con lo nuevo |
 | 3 | Cajero aplica descuento 5% | Permitido (tope de cajero) |
-| 4 | Cajero intenta descuento 10% | Denegado con mensaje de tope |
-| 5 | Cajero intenta cambiar precio a mano | Denegado |
-| 6 | Encargado cambia precio a mano | Permitido |
-| 7 | Cajero intenta reembolso (qty negativa) | Denegado |
+| 4 | Cajero intenta descuento 10% (R15) | Pide motivo + PIN de encargado; con PIN aplica |
+| 5 | Cajero intenta cambiar precio a mano (R15) | Pide motivo + PIN; con PIN aplica |
+| 6 | Encargado cambia precio a mano | Permitido, sin PIN extra |
+| 7 | Cajero intenta reembolso (R15) | Pide motivo + PIN; con PIN aplica |
 | 8 | Cajero cobra (efectivo/tarjeta) y propina | Cobro OK; propina atribuida a quien cobra |
 | 9 | Cajero abre caja: entrada de efectivo con motivo | Permitido (B2); queda en el chatter/auditoría |
 | 10 | Encargado abre caja | Permitido |
 | 11 | Dividir cuenta con una línea de precio manual | La división **no** se bloquea (bypass de `pos_ops`) |
 | 12 | Mover/copiar líneas entre cuentas | Sin error de capacidad |
-| 13 | Cajero cancela una orden desde Órdenes | Denegado |
+| 13 | Cajero cancela una orden desde Órdenes (R15) | Pide motivo + PIN; sin PIN no cancela |
 | 14 | Encargado cancela una orden | Permitido, con motivo |
 | 15 | Cierre de sesión con diferencia | Se registra el faltante/sobrante; no se “cuadra” |
 | 16 | Reabrir POS en otra tablet | Carga el JS nuevo y respeta las capacidades |
@@ -261,7 +261,20 @@ no lo carga, la caja “funciona” pero sin atribución y B2/B6 no aplican.
 | 20 | Cierre de caja como **cajero** (R16) | No ve el efectivo esperado ni la diferencia; el conteo empieza vacío |
 | 21 | Cierre de caja como **encargado** | Ve esperado, desglose y diferencia como siempre |
 
-- [ ] 21/21. Cualquier fallo en 8, 9, 11 o 13 es **criterio de rollback** (paso 6).
+### 3.6.1 R15 — aprobación por PIN (desde 2026-12-11)
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| 22 | Cajero: descuento 10% → motivo + PIN del encargado | Aplica; `discount_override` con solicitante, aprobador y motivo |
+| 23 | Cajero: cambio de precio → motivo + PIN | Aplica; `price_override` |
+| 24 | Cajero: reembolso → motivo + PIN | Aplica; `refund_override` |
+| 25 | Cajero: cancela orden → motivo + PIN | Cancela; `cancel_override`; la orden no se pierde antes de autorizar |
+| 26 | Cajero: entrada/salida de caja → motivo + PIN | Registra el movimiento; `cash_override`; el actor sigue siendo el cajero |
+| 27 | PIN incorrecto o motivo de menos de 3 caracteres | No ejecuta; línea/orden/caja quedan igual |
+| 28 | El encargado hace la acción él mismo | Sin PIN extra; sin registro `*_override` (el borrado post-KDS sí exige motivo) |
+| 29 | Personal → ficha de un empleado | Muestra jornada semanal, horas trabajadas y desglose extra/doble/triple |
+
+- [ ] 21/21 y 22–29. Cualquier fallo en 8, 9, 11, 13 o en un caso 22–26 es **criterio de rollback** (paso 6).
 
 ### 3.7 Cierre de la ventana
 

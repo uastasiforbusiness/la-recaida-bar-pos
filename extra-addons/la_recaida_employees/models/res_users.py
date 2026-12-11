@@ -19,6 +19,11 @@ class ResUsers(models.Model):
         session = self.env["hr.employee"]._lr_actor_open_session(actor)
         if not session:
             return False
-        return actor._lr_has_capability(
-            "lr_can_cash_in_out", config=session.config_id
-        )
+        if actor._lr_has_capability("lr_can_cash_in_out", config=session.config_id):
+            return True
+        # R15: un encargado puede autorizar el movimiento con su PIN desde la
+        # misma pantalla del cajero, sin abrir su sesión.
+        approver, _reason = self.env[
+            "hr.employee"
+        ]._lr_approver_from_context("lr_can_cash_in_out", session.config_id)
+        return bool(approver)

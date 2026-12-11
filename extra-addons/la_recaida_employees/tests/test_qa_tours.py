@@ -24,6 +24,12 @@ class TestQaTours(TestPointOfSaleHttpCommon):
         cls.env["hr.employee"].lr_pos_employee_save(
             cls.config.id, cashier.id, {"name": cashier.name, "role": "cashier"}
         )
+        manager = cls.env["hr.employee"].sudo().create(
+            {"name": "Encargado QA", "pin": "9876"}
+        )
+        cls.env["hr.employee"].lr_pos_employee_save(
+            cls.config.id, manager.id, {"name": manager.name, "role": "manager"}
+        )
         category = cls.env["pos.category"].create({"name": "Lr QA Category"})
         cls.env["product.template"].create(
             {
@@ -44,3 +50,6 @@ class TestQaTours(TestPointOfSaleHttpCommon):
 
     def test_delete_line_r12_tour(self):
         self.start_pos_tour("LrQaDeleteLineR12Tour")
+
+    def test_discount_approval_tour(self):
+        self.start_pos_tour("LrQaDiscountApprovalTour")

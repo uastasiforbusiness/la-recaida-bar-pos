@@ -79,6 +79,12 @@
                             <span t-out="this.formatHours(employee.hours_today)"/>
                             <span t-out="this.formatMoney(employee.sales_today)"/>
                         </div>
+                        <div class="lr-emp-card-week">
+                            <span t-out="'Jornada ' + this.formatHours(employee.weekly_ordinary_hours)"/>
+                            <span t-out="'Semana ' + this.formatHours(employee.week_worked_hours)"/>
+                            <span t-if="employee.week_overtime_hours" class="lr-emp-ot"
+                                  t-out="'Extra ' + this.formatHours(employee.week_overtime_hours)"/>
+                        </div>
                         <div class="lr-emp-card-foot">
                             <span t-out="employee.department || 'Sin departamento'"/>
                             <span>Propina <t t-out="this.formatMoney(employee.tips_today)"/></span>
@@ -185,6 +191,19 @@
                                 <input type="text" t-att-value="this.state.draft.barcode"
                                        t-on-input="(ev) => this.setField('barcode', ev.target.value)"/>
                             </label>
+                            <div class="lr-emp-week" t-if="this.state.employeeId">
+                                <h3>Jornada de la semana</h3>
+                                <p>
+                                    <span>Ordinaria <t t-out="this.formatHours(this.state.draft.week.ordinary)"/></span>
+                                    <span>Trabajadas <t t-out="this.formatHours(this.state.draft.week.worked)"/></span>
+                                </p>
+                                <p t-if="this.state.draft.week.overtime">
+                                    <span>Extra <t t-out="this.formatHours(this.state.draft.week.overtime)"/></span>
+                                    <span>Doble <t t-out="this.formatHours(this.state.draft.week.double)"/></span>
+                                    <span t-if="this.state.draft.week.triple">Triple <t t-out="this.formatHours(this.state.draft.week.triple)"/></span>
+                                </p>
+                                <p t-else="" class="lr-emp-week-ok">Sin horas extra esta semana.</p>
+                            </div>
                             <div class="lr-emp-perms">
                                 <div class="lr-emp-perms-head">
                                     <span>Permisos</span>

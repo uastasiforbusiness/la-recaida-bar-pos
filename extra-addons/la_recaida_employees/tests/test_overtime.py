@@ -1,5 +1,6 @@
-from datetime import date
+from datetime import date, timedelta
 
+from odoo import fields
 from odoo.tests import TransactionCase, tagged
 
 
@@ -87,6 +88,24 @@ class TestOvertime(TransactionCase):
         data = self._breakdown(date(2032, 1, 5), 42)
         self.assertEqual(data["threshold_hours"], 40)
         self.assertEqual(data["overtime_hours"], 2)
+
+    def test_week_summary_reads_attendance(self):
+        now = fields.Datetime.now()
+        self.env["hr.attendance"].create(
+            {
+                "employee_id": self.employee.id,
+                "check_in": now - timedelta(hours=2),
+                "check_out": now,
+            }
+        )
+        data = self.employee.lr_week_summary()
+        today = fields.Date.context_today(self.employee)
+        self.assertEqual(
+            data["week_start"],
+            (today - timedelta(days=today.weekday())).isoformat(),
+        )
+        self.assertEqual(data["worked_hours"], 2.0)
+        self.assertEqual(data["ordinary_hours"], 48.0)
 
     def test_company_rule_wins_over_global(self):
         self.env["lr.overtime.threshold"].create(

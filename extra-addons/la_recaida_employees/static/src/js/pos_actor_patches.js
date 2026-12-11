@@ -14,6 +14,7 @@
 import { patch } from "@web/core/utils/patch";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { CashMovePopup } from "@point_of_sale/app/components/popups/cash_move_popup/cash_move_popup";
+import { lrAskApproval } from "./pos_approval";
 
 function lrCashierId(pos) {
     const cashier = pos.accessRight?.loggedCashier;
@@ -43,6 +44,14 @@ patch(PosStore.prototype, {
         if (!cashierId) {
             return super.deleteOrders(orders, serverIds, ignoreChange);
         }
+        const cashier = this.accessRight?.loggedCashier;
+        if (cashier && !cashier.lr_can_delete_order && orders?.length) {
+            const approval = await lrAskApproval(this, this.env.services.dialog);
+            if (!approval) {
+                return false;
+            }
+            this.lrApproval = approval;
+        }
         // El núcleo arma el contexto dentro de deleteOrders; se intercepta
         // solo la llamada de cancelación para inyectar al actor y se
         // restaura el servicio al terminar.
@@ -56,6 +65,12 @@ patch(PosStore.prototype, {
                     context: {
                         ...kwargs.context,
                         current_cashier_id: cashierId,
+                        ...(this.lrApproval
+                            ? {
+                                  lr_approver_pin_hash: this.lrApproval.pin_hash,
+                                  lr_approval_reason: this.lrApproval.reason,
+                              }
+                            : {}),
                     },
                 };
             }
@@ -69,6 +84,7 @@ patch(PosStore.prototype, {
             } else {
                 delete data.call;
             }
+            this.lrApproval = null;
         }
     },
 

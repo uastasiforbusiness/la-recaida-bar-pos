@@ -716,6 +716,81 @@ class HrEmployee(models.Model):
         return self.browse()
 
     @api.model
+    def _lr_approver_from_context(self, capability, config=None):
+        """R15: aprobación por PIN enviada en el contexto de la petición.
+
+        Devuelve `(approver, reason)` solo si hay un encargado activo con la
+        capacidad efectiva y un motivo de al menos 3 caracteres. Si no, el
+        recordset vacío: el guard de cada acción decide el error.
+        """
+        reason = (self.env.context.get("lr_approval_reason") or "").strip()
+        approver = self._lr_approver_from_pin(
+            self.env.context.get("lr_approver_pin_hash"), capability, config
+        )
+        if approver and len(reason) >= 3:
+            return approver, reason
+        return self.browse(), reason
+
+    @api.model
+    def _lr_log_approval(
+        self, operation_type, requester, approver, reason, order=None, session=None, payload=""
+    ):
+        """R15: deja rastro de una acción autorizada por un encargado.
+
+        Usa `lr.pos.operation` cuando está instalado (lo normal en el POS) y,
+        si no, el chatter del documento. El PIN nunca se registra.
+        """
+        if not requester or not approver or requester == approver:
+            return
+        detail = (
+            f"solicitante={requester.id}:{requester.name}; "
+            f"aprobador={approver.id}:{approver.name}; {payload}"
+        ).strip()
+        if "lr.pos.operation" in self.env:
+            self.env["lr.pos.operation"].log(
+                operation_type,
+                source_order_id=order.id if order else False,
+                reason=(reason or "")[:255],
+                payload=detail,
+            )
+            return
+        target = order or session
+        if target and hasattr(target, "message_post"):
+            target.message_post(
+                body=self.env._(
+                    "Acción autorizada por %(approver)s para %(requester)s: %(reason)s",
+                    approver=approver.name,
+                    requester=requester.name,
+                    reason=reason,
+                )
+            )
+
+    def lr_week_summary(self, day=None):
+        """Resumen semanal para la pantalla Personal (R13/R14)."""
+        self.ensure_one()
+        today = fields.Date.to_date(day) if day else fields.Date.context_today(self)
+        week_start = today - timedelta(days=today.weekday())
+        start = fields.Datetime.to_datetime(week_start)
+        end = start + timedelta(days=7)
+        attendances = (
+            self.env["hr.attendance"]
+            .sudo()
+            .search(
+                [
+                    ("employee_id", "=", self.id),
+                    ("check_in", ">=", start),
+                    ("check_in", "<", end),
+                ]
+            )
+        )
+        data = self.lr_overtime_breakdown(
+            week_start, sum(attendances.mapped("worked_hours"))
+        )
+        data["week_start"] = week_start.isoformat()
+        data["employee_id"] = self.id
+        return data
+
+    @api.model
     def _lr_sensitive_check(self, capability, employee=None):
         """Guard fail-closed: sin actor valido o sin capacidad, deniega."""
         actor = employee or self._lr_actor_employee()
@@ -810,6 +885,7 @@ class HrEmployee(models.Model):
         }
         attendance = self._lr_attendance_data(employees)
         sales = self._lr_sales_data(config, employees)
+        week_summaries = {employee.id: employee.lr_week_summary() for employee in employees}
         manager = self._lr_is_manager()
         rows = []
         for employee in employees:
@@ -853,6 +929,15 @@ class HrEmployee(models.Model):
                     "hours_today": attendance_values["hours_today"],
                     "sales_today": sales.get(employee.id, {}).get("sales", 0.0),
                     "tips_today": sales.get(employee.id, {}).get("tips", 0.0),
+                    "weekly_ordinary_hours": week_summaries[employee.id][
+                        "ordinary_hours"
+                    ],
+                    "week_worked_hours": week_summaries[employee.id]["worked_hours"],
+                    "week_overtime_hours": week_summaries[employee.id][
+                        "overtime_hours"
+                    ],
+                    "week_double_hours": week_summaries[employee.id]["double_hours"],
+                    "week_triple_hours": week_summaries[employee.id]["triple_hours"],
                     "emergency_contact_name": (
                         employee.lr_emergency_contact_name or "" if manager else ""
                     ),

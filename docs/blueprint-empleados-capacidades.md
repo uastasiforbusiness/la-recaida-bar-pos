@@ -476,7 +476,7 @@ es la caja (B), que ya está reflejada en E3 y en la matriz de pruebas.
 | R16 | `models/hr_employee.py`, `models/pos_session.py`, `models/hr_employee_public.py`, `static/src/js/pos_blind_close.js`, `static/src/xml/pos_blind_close.xml` | `lr_blind_cash_close` (manager `True`, resto `False`); el servidor omite el efectivo esperado y su desglose al actor sin permiso, el conteo no se prellena y la diferencia aparece al teclear. Tours QA opt-in |
 | R12 | `models/hr_employee.py`, `models/pos_order_line.py`, `models/hr_employee_public.py`, `la_recaida_pos_ops/models/pos_order_line.py`, `models/operation.py`, `la_recaida_pos_ops/static/src/js/delete_sent_line.js` | `lr_can_delete_unsent_line` (True en los cuatro roles) y `lr_can_delete_sent_line` (False salvo manager). El guard post-KDS vive en `pos_ops` (depende de employees); desde R12 v2 el motivo es obligatorio y `lr_delete_sent_line` permite aprobar con PIN de encargado sin cambiar de cajero. Registra `delete_sent_line` con producto, cantidad, estado, solicitante, aprobador y motivo. `lr_can_delete_line` queda obsoleto y oculto |
 | R13/R14 | `models/lr_overtime.py`, `models/res_company.py`, `models/hr_employee.py`, `data/lr_overtime_thresholds.xml`, `views/lr_overtime_views.xml`, `security/ir.access.csv` | Tabla año → jornada (48/46/44/42/40 en 2026–2030) como datos `noupdate`, `lr_overtime_breakdown` lee el calendario del empleado y topa con la jornada vigente; doble/triple (12/4) y tolerancia por compañía |
-| R15 | `models/hr_employee.py` (`_lr_approver_from_pin`), `la_recaida_pos_ops/models/pos_order_line.py`, `la_recaida_pos_ops/static/src/js/delete_sent_line.js` | Aprobación por acción con SHA-1 del PIN del encargado, sin abrir su sesión; registra solicitante, aprobador y motivo. v1 cubre el borrado post-KDS; las otras acciones siguen con cambio de cajero |
+| R15 | `models/hr_employee.py` (`_lr_approver_from_pin`, `_lr_approver_from_context`), `models/pos_order_line.py`, `models/pos_order.py`, `models/pos_session.py`, `models/res_users.py`, `static/src/js/pos_approval.js`, `la_recaida_pos_ops/models/pos_order_line.py`, `la_recaida_pos_ops/static/src/js/delete_sent_line.js` | Aprobación por acción con SHA-1 del PIN del encargado, sin abrir su sesión; registra solicitante, aprobador y motivo en `lr.pos.operation`. Cubre borrado post-KDS, descuento sobre tope, reembolso, precio, cancelación y caja. En descuento también se valida el tope del aprobador |
 | Pruebas | `tests/test_pos_guards.py` | 23 pruebas P0 (B1–B6, caja, archivo, skip context) |
 
 **Desviaciones respecto al blueprint:**
@@ -494,12 +494,13 @@ es la caja (B), que ya está reflejada en E3 y en la matriz de pruebas.
   backfill por rol sobrescribe presets y los overrides manuales se revisan en la
   ficha tras el despliegue. R16 también llegó: oculta el esperado en servidor, no
   solo en la UI, y queda opt-in en los tours de QA.
-- R15 no llegó como piloto de tokens sino como aprobación por PIN para la acción
-  que más fricción causaba (borrar línea enviada); el resto de acciones sigue con
-  cambio de cajero. R13/R14 sí se adelantaron: la tabla por año es dato editable,
-  no constantes.
+- R15 no llegó como piloto de tokens sino como aprobación por PIN del encargado
+  en la misma pantalla. El contexto de aprobación viaja en el sync (descuento,
+  precio, reembolso), en la cancelación y en la caja; el servidor resuelve al
+  aprobador por el SHA-1 del PIN y exige motivo de 3+ caracteres. R13/R14 sí se
+  adelantaron: la tabla por año es dato editable, no constantes.
 
-**Evidencia:** `ruff`, `ty` y `oxlint` limpios; 132 tests post-install de employees
-y pos_ops en verde (incluye overtime y R12 v2/R15); regresión de branding, pos_ops, kds, inventario, pos_config, pos_standard
+**Evidencia:** `ruff`, `ty` y `oxlint` limpios; 141 tests post-install de employees
+y pos_ops en verde (incluye overtime, R12 v2 y R15 en seis acciones); regresión de branding, pos_ops, kds, inventario, pos_config, pos_standard
 y pos_admin en verde salvo 5 fallos preexistentes de `TestCustomerDisplay` por datos
 residuales en `odoo_pos_test` (se reproducen con los cambios revertidos).

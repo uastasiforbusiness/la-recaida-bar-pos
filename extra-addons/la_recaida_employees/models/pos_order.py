@@ -50,8 +50,15 @@ class PosOrder(models.Model):
         if actor and not actor._lr_has_capability(
             "lr_can_delete_order", config=config
         ):
-            raise AccessError(
-                self.env._("Solo un encargado puede cancelar la orden.")
+            approver, reason = self.env[
+                "hr.employee"
+            ]._lr_approver_from_context("lr_can_delete_order", config)
+            if not approver:
+                raise AccessError(
+                    self.env._("Solo un encargado puede cancelar la orden.")
+                )
+            self.env["hr.employee"]._lr_log_approval(
+                "cancel_override", actor, approver, reason, order=self
             )
 
     def _lr_check_pay_capability(self, vals):
@@ -141,10 +148,8 @@ class PosOrder(models.Model):
                     )
                 )
             return super().cancel_order_from_pos()
-        if not actor._lr_has_capability("lr_can_delete_order", config=config):
-            raise AccessError(
-                self.env._("Solo un encargado puede cancelar la orden.")
-            )
+        # La capacidad (o el PIN de encargado) se valida en el write de
+        # `state='cancel'`, que pasa por `_lr_check_cancel_actor`.
         return super(
             PosOrder, self.with_context(current_cashier_id=actor.id)
         ).cancel_order_from_pos()

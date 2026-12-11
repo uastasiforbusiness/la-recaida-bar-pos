@@ -61,10 +61,11 @@
 `docs/blueprint-empleados-capacidades.md`): B1 creación de líneas sin guard,
 B2 caja sin actor, B3 `take_orders` bloqueando cobro, B4 capacidades residuales
 al quitar rol/archivar, B5 confusión precio automático vs manual, B6 cancelación
-sin actor. Cerrados después el 2026-12-11: R12 v2 (motivo obligatorio) y R15
-(PIN de encargado en la misma pantalla para borrar línea enviada), más R13/R14
-(jornada y horas extra por año). Sigue abierta la UI de presets que todavía se
-infiere del directorio y R15 en las demás acciones sensibles.
+sin actor. Cerrados después el 2026-12-11: R12 v2 (motivo obligatorio), R15
+(PIN de encargado en la misma pantalla para borrar línea enviada, descuento
+sobre tope, reembolso, precio, cancelación y caja) y R13/R14 (jornada y horas
+extra por año). Sigue abierta la UI de presets que todavía se infiere del
+directorio.
 
 ## 3. Arquitectura objetivo
 
@@ -170,7 +171,7 @@ pruebas está en `tests/test_pos_guards.py`.
 | 3 — Login y cambio de cajero | Implementada | Grid de avatares; QA visual pendiente |
 | 4 — Pantalla Personal | Implementada (núcleo) | Falta Escape/confirmación de cambios sin guardar |
 | 5 — Propinas | Parcial | Día actual; pooling no decidido |
-| 5b — Refinamientos de industria | Parcial | R12 v2, R13/R14 y R16 hechos; R11 pendiente; R15 cubre el borrado post-KDS, faltan las otras acciones |
+| 5b — Refinamientos de industria | Parcial | R12 v2, R13/R14, R15 (seis acciones) y R16 hechos; R11 pendiente |
 | 6 — QA y despliegue | Pendiente | Requiere ventana y backup |
 
 ### Fase 0 — Línea base y congelar contrato (½ día)
@@ -335,14 +336,15 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       `lr_can_delete_line` queda obsoleto y oculto una versión, sin migración de
       valor: el backfill por rol es la fuente de verdad y los overrides manuales se
       revisan en la ficha tras el despliegue.
-- [x] **R15 v1 — Aprobación por PIN sin cambiar de sesión (borrado post-KDS).**
-      Implementado el 2026-12-11 para borrar una línea enviada: `hr.employee`
-      expone `_lr_approver_from_pin` (SHA-1 del PIN contra encargados activos con
-      la capacidad efectiva en ese POS) y el frontend pide el PIN solo cuando el
-      cajero no tiene `lr_can_delete_sent_line`. No viaja el PIN en claro ni se
-      abre la sesión del manager. **Pendiente:** reutilizar el mismo mecanismo en
-      descuento sobre tope, reembolso, precio, cancelación y cash in/out.
-      Diseño original (aplica a lo pendiente): el PIN del encargado se pide
+- [x] **R15 — Aprobación por PIN sin cambiar de sesión (seis acciones).**
+      Implementado el 2026-12-11. `hr.employee` expone `_lr_approver_from_pin` y
+      `_lr_approver_from_context` (SHA-1 del PIN contra encargados activos con la
+      capacidad efectiva en ese POS, motivo de 3+ caracteres) y el frontend pide
+      el PIN solo cuando el cajero no puede realizar la acción. Cubre borrado
+      post-KDS, descuento sobre tope, reembolso, cambio de precio, cancelación y
+      caja; cada acción registra `*_override` en `lr.pos.operation` con
+      solicitante, aprobador y motivo. No viaja el PIN en claro ni se abre la
+      sesión del manager. El PIN del encargado se pide
       en el momento de la acción sensible (descuento sobre tope, reembolso, precio,
       borrar línea enviada, cancelación, cash in/out). No se abre la sesión del
       manager ni se deja el dispositivo desbloqueado. Se registra solicitante,
@@ -402,6 +404,8 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       Verificado en producción: 5 umbrales (2026–2030), 3 ACL nuevas, límites
       12/4 y `lr_overtime_breakdown` operativo. **Pendiente:** probar en caja 2 el
       diálogo de motivo/PIN y el borrado post-KDS (sin navegador no se pudo).
+      La pantalla Personal muestra desde esta versión la jornada semanal, las
+      horas trabajadas y el desglose de extra (doble/triple).
 - [x] Rollback: el módulo es aditivo sobre `pos_hr`; revertir el commit del módulo
       y `-u` a la versión anterior no toca órdenes ni sesiones. Restaurar el backup
       cubre datos + filestore.

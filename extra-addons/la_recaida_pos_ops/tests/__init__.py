@@ -1,4 +1,5 @@
 from . import test_abandoned  # noqa: F401
+from . import test_approvals_r15
 from . import test_delete_line_r12  # noqa: F401
 from . import test_notice_log  # noqa: F401
 from . import test_operation_log  # noqa: F401

@@ -35,25 +35,68 @@ class PosOrderLine(models.Model):
                 and float(qty) < 0
                 and not actor._lr_has_capability("lr_can_refund", config=config)
             ):
-                raise AccessError(
-                    self.env._("Solo un encargado puede registrar reembolsos.")
+                approver, reason = self.env[
+                    "hr.employee"
+                ]._lr_approver_from_context("lr_can_refund", config)
+                if not approver:
+                    raise AccessError(
+                        self.env._("Solo un encargado puede registrar reembolsos.")
+                    )
+                self.env["hr.employee"]._lr_log_approval(
+                    "refund_override",
+                    actor,
+                    approver,
+                    reason,
+                    order=order,
+                    payload=f"qty={qty}",
                 )
             # R11: solo el descuento aplicado (> 0) es manual y cuenta
             # contra el tope; quitar un descuento no lo es.
             discount = vals.get("discount")
             if discount is not None and float(discount or 0.0) > 0.0:
-                if not actor._lr_has_capability("lr_can_discount", config=config):
+                discount_value = float(discount)
+                limit = actor.lr_discount_limit_pct or 0.0
+                self_ok = actor._lr_has_capability(
+                    "lr_can_discount", config=config
+                ) and not (limit and discount_value > limit)
+                approver = actor if self_ok else self.env["hr.employee"].browse()
+                reason = ""
+                if not approver:
+                    approver, reason = self.env[
+                        "hr.employee"
+                    ]._lr_approver_from_context("lr_can_discount", config)
+                if not approver:
+                    if actor._lr_has_capability("lr_can_discount", config=config):
+                        raise AccessError(
+                            self.env._(
+                                "El descuento supera tu tope del %(pct)s%%. "
+                                "Pide apoyo a un encargado.",
+                                pct=int(limit),
+                            )
+                        )
                     raise AccessError(
                         self.env._("Solo un encargado puede aplicar descuento.")
                     )
-                limit = actor.lr_discount_limit_pct or 0.0
-                if limit and float(discount) > limit:
+                approver_limit = approver.lr_discount_limit_pct or 0.0
+                if approver_limit and discount_value > approver_limit:
                     raise AccessError(
                         self.env._(
-                            "El descuento supera tu tope del %(pct)s%%. "
-                            "Pide apoyo a un encargado.",
-                            pct=int(limit),
+                            "El descuento supera el tope del encargado "
+                            "(%(pct)s%%).",
+                            pct=int(approver_limit),
                         )
+                    )
+                if approver != actor:
+                    self.env["hr.employee"]._lr_log_approval(
+                        "discount_override",
+                        actor,
+                        approver,
+                        reason,
+                        order=order,
+                        payload=(
+                            f"line={line.id if line else 0} "
+                            f"discount={discount_value}"
+                        ),
                     )
             # B5: Odoo 20 distingue price_type. Solo 'manual' es override de
             # precio; 'automatic' es lista de precios/promo y no se bloquea.
@@ -77,8 +120,25 @@ class PosOrderLine(models.Model):
                         "lr_can_change_price", config=config
                     )
                 ):
-                    raise AccessError(
-                        self.env._("Solo un encargado puede cambiar el precio.")
+                    approver, reason = self.env[
+                        "hr.employee"
+                    ]._lr_approver_from_context("lr_can_change_price", config)
+                    if not approver:
+                        raise AccessError(
+                            self.env._(
+                                "Solo un encargado puede cambiar el precio."
+                            )
+                        )
+                    self.env["hr.employee"]._lr_log_approval(
+                        "price_override",
+                        actor,
+                        approver,
+                        reason,
+                        order=order,
+                        payload=(
+                            f"line={line.id if line else 0} "
+                            f"price={vals.get('price_unit')}"
+                        ),
                     )
             # Autor de la orden: debe poder tomar ordenes en este POS.
             if config and config.module_pos_hr and order:

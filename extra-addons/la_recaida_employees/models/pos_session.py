@@ -45,7 +45,19 @@ class PosSession(models.Model):
             if not actor._lr_has_capability(
                 "lr_can_cash_in_out", config=self.config_id
             ):
-                raise AccessError(
-                    self.env._("Solo cajero o encargado puede mover efectivo.")
+                approver, approval_reason = self.env[
+                    "hr.employee"
+                ]._lr_approver_from_context("lr_can_cash_in_out", self.config_id)
+                if not approver:
+                    raise AccessError(
+                        self.env._("Solo cajero o encargado puede mover efectivo.")
+                    )
+                self.env["hr.employee"]._lr_log_approval(
+                    "cash_override",
+                    actor,
+                    approver,
+                    approval_reason,
+                    session=self,
+                    payload=f"{_type} amount={amount}",
                 )
         return super().try_cash_in_out(_type, amount, reason, partner_id)

@@ -93,6 +93,7 @@ export class LrEmployeeScreen extends Component {
             newImage: false,
             capabilities: {},
             role_preset: {},
+            week: { ordinary: 0, worked: 0, overtime: 0, double: 0, triple: 0 },
         };
     }
 
@@ -353,6 +354,13 @@ export class LrEmployeeScreen extends Component {
             newImage: false,
             capabilities: { ...employee.capabilities },
             role_preset: employee.role_preset || {},
+            week: {
+                ordinary: employee.weekly_ordinary_hours || 0,
+                worked: employee.week_worked_hours || 0,
+                overtime: employee.week_overtime_hours || 0,
+                double: employee.week_double_hours || 0,
+                triple: employee.week_triple_hours || 0,
+            },
         };
         this.state.drawerOpen = true;
     }
