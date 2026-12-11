@@ -17,20 +17,20 @@
         </xpath>
         <!-- Tampoco su desglose (fondo inicial y cobros en efectivo). -->
         <xpath
-            expr="//div[contains(@class,'border-start')][contains(., 'Opening')]"
+            expr="//div[hasclass('border-start')][contains(., 'Opening')]"
             position="attributes"
         >
             <attribute name="t-if">!this.isBlindCashClose()</attribute>
         </xpath>
         <xpath
-            expr="//div[contains(@class,'border-start')][contains(., 'Payments in')]"
+            expr="//div[hasclass('border-start')][contains(., 'Payments in')]"
             position="attributes"
         >
             <attribute name="t-if">!this.isBlindCashClose()</attribute>
         </xpath>
         <!-- La diferencia aparece recién cuando hay un conteo tecleado. -->
         <xpath
-            expr="//div[contains(@class,'border-start')][contains(., 'Difference')][1]"
+            expr="//div[.//span[hasclass('cash-difference')]]"
             position="attributes"
         >
             <attribute name="t-if">this.showDifference()</attribute>

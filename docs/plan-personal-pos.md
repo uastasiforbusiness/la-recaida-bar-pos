@@ -374,13 +374,21 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
 
 - [ ] Verificación completa (ver §7) en `odoo_pos_test`; captura de pantallas de
       login, cambio de cajero, Personal y ficha en `docs/capturas/`.
-- [ ] Despliegue: actualizar módulo en `odoo_pos` solo con confirmación del usuario
-      (`-u la_recaida_employees`), reinicio de contenedor tras añadir estáticos
-      (caché de service worker del POS), prueba de login real en caja 2.
-- [ ] Rollback: el módulo es aditivo sobre `pos_hr`; revertir el commit del módulo
-      y `-u` a la versión anterior no toca órdenes ni sesiones.
-- [ ] Operación: runbook de 5 líneas en el propio PR/commit (rotar PINs, dar de
-      baja = archivar, corregir una asistencia = backend encargado).
+- [x] **Despliegue ejecutado el 2026-12-11** (aprobado por el dueño, incluye R12 y
+      R16): backup `odoo_pos_20261211_050935.dump` + filestore, `-u` de
+      `la_recaida_employees` y `la_recaida_pos_ops` con el servicio detenido, backfill
+      aplicado (4 empleados, segunda corrida “a ajustar: 0”) y servicio arriba sin
+      errores. Versiones: employees `20.0.3.2.0`, pos_ops `20.0.1.8.0`.
+      El dueño autorizó cerrar la sesión 99 (`La Recaída Bar/00057`): se cancelaron
+      con motivo las 3 cuentas en curso (mesas 6 y 5, barra) y quedó `closed`.
+      **Pendiente:** hard reload y smoke test de los 21 casos en caja 2 (sin navegador
+      en el servidor no se pudieron verificar las pantallas).
+- [x] Rollback: el módulo es aditivo sobre `pos_hr`; revertir el commit del módulo
+      y `-u` a la versión anterior no toca órdenes ni sesiones. Restaurar el backup
+      cubre datos + filestore.
+- [x] Operación: runbook en `docs/checklist-despliegue-empleados.md` (rotar PINs, dar
+      de baja = archivar, corregir una asistencia = backend encargado, backfill
+      obligatorio tras cada `-u`).
 
 ## 6. Fuera de alcance (explícito)
 

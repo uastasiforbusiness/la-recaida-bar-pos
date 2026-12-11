@@ -344,7 +344,23 @@ la caja para ocultar el efecto del rollback.
 
 ---
 
-## 7. Desviaciones conocidas respecto al blueprint
+## 7. Registro de la ejecución (2026-12-11)
+
+| Paso | Resultado |
+|---|---|
+| Backup | `odoo_pos_20261211_050935.dump` (9.7 MB) + filestore (44 MB); restore verificado antes ese mismo día con conteos idénticos |
+| Cierre de sesión | Sesión 99 `La Recaída Bar/00057` cerrada por autorización del dueño; 3 cuentas en curso canceladas con motivo (mesas 6 y 5, barra) |
+| `-u` | `la_recaida_employees` + `la_recaida_pos_ops`, exit 0, 0 errores (dos corridas: la segunda por el xpath del cierre ciego) |
+| Backfill | 4 empleados ajustados; segunda corrida `a ajustar: 0` |
+| Versiones | employees `20.0.3.2.0`, pos_ops `20.0.1.8.0`, ambos `installed` |
+| Estado | 0 sesiones abiertas; servicio sano; sin errores en logs |
+| **Pendiente** | Hard reload en caja 2 y smoke test 21/21 (el servidor no tiene navegador: las pantallas no se pudieron verificar) |
+
+**Nota de orden:** el código nuevo en disco deja el esquema viejo hasta el `-u`; por eso el
+cierre de sesión con `odoo shell` falla antes de actualizar. Secuencia correcta: backup →
+`-u` (con servicio detenido) → arrancar → cerrar sesión → backfill.
+
+## 8. Desviaciones conocidas respecto al blueprint
 
 | Punto | Estado real |
 |---|---|
