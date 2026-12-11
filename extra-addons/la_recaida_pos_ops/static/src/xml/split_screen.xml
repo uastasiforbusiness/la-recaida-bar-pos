@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
     <t t-name="la_recaida_pos_ops.LrSplitScreen">
-        <div class="lr-split-screen">
+        <div class="lr-split-screen" data-lr-screen="split">
             <header class="lr-split-head">
-                <button type="button" class="lr-split-back" t-on-click="() => this.back()">← Volver</button>
+                <button type="button" class="lr-split-back" t-on-click="() => this.back()">
+                    <t t-set="name" t-value="'back'"/>
+                    <t t-call="la_recaida_branding.LrGlyph"/>
+                    Volver
+                </button>
                 <div>
                     <h2>Dividir cuenta</h2>
                     <p t-if="this.state.data" t-out="this.state.data.table + ' · Total ' + this.formatMoney(this.state.data.total)"/>

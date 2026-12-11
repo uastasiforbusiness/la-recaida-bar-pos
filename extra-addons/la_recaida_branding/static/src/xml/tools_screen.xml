@@ -4,7 +4,7 @@
     <!-- Datos de Impresión, Inventario y Personal: el rail no abandona el POS,
          consulta la información en la misma pantalla. -->
     <t t-name="la_recaida_branding.LrToolsScreen" t-translation="off">
-        <div class="lr-tools-screen">
+        <div class="lr-tools-screen" data-lr-screen="tools">
             <header class="lr-tools-head">
                 <div class="lr-tools-titles">
                     <h1 t-out="this.currentSource().title"/>
@@ -13,7 +13,11 @@
                 <div class="lr-tools-actions">
                     <button type="button" class="lr-btn lr-btn-secondary lr-tools-refresh"
                             t-on-click="() => this.back()"
-                            title="Volver al POS" aria-label="Volver al POS">← Volver</button>
+                            title="Volver al POS" aria-label="Volver al POS">
+                        <t t-set="name" t-value="'back'"/>
+                        <t t-call="la_recaida_branding.LrGlyph"/>
+                        Volver
+                    </button>
                     <label class="lr-tools-search">
                         <svg class="lr-tools-icon" viewBox="0 0 24 24" fill="none"
                              stroke="currentColor" stroke-width="1.7" stroke-linecap="round"

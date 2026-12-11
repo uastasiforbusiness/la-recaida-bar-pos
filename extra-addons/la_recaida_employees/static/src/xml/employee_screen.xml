@@ -2,10 +2,13 @@
 <templates id="template" xml:space="preserve">
 
     <t t-name="la_recaida_employees.LrEmployeeScreen" t-translation="off">
-        <div class="lr-emp-screen">
+        <div class="lr-emp-screen" data-lr-screen="employees">
             <header class="lr-emp-head">
                 <button type="button" class="lr-emp-back" t-on-click="() => this.back()"
-                        title="Volver al POS" aria-label="Volver al POS">←</button>
+                        title="Volver al POS" aria-label="Volver al POS">
+                    <t t-set="name" t-value="'back'"/>
+                    <t t-call="la_recaida_branding.LrGlyph"/>
+                </button>
                 <div class="lr-emp-title">
                     <h1>Personal</h1>
                     <p t-if="this.state.data" t-out="this.state.data.company"/>

@@ -6,7 +6,7 @@
 
 /* Los tokens --lr-* viven en tokens.css (cargado antes de esta hoja). */
 body.pos.lr-theme-light .pos .pos-topheader {
-    background: rgba(255, 255, 255, 0.97) !important;
+    background: var(--lr-surface) !important;
 }
 
 /* El body y el contenedor del POS comparten la clase .pos: el relleno del
@@ -130,7 +130,7 @@ body.lr-sidebar-expanded .lr-sidebar {
     flex: 0 0 auto;
     border-radius: 999px;
     overflow: hidden;
-    border: 1px solid rgba(223, 196, 152, 0.3);
+    border: 1px solid var(--lr-line-2);
     background: var(--lr-bg);
 }
 .pos .lr-brand-logo img {
@@ -146,7 +146,7 @@ body.lr-sidebar-expanded .lr-sidebar {
     width: 10px;
     height: 10px;
     border-radius: 999px;
-    background: #22c55e;
+    background: var(--lr-ok);
     box-shadow: 0 0 0 2px var(--lr-surface);
 }
 
@@ -156,7 +156,7 @@ body.lr-sidebar-expanded .lr-sidebar {
     min-width: 0;
 }
 .pos .lr-brand-text strong {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--lr-font-display);
     font-size: 14px;
     font-weight: 600;
     color: var(--lr-sand);
@@ -177,6 +177,25 @@ body.lr-sidebar-expanded .lr-brand-text {
     gap: 6px;
 }
 
+/* Rótulo de grupo del rail: solo con el rail expandido. */
+.pos .lr-nav-group {
+    display: none;
+    margin: 10px 0 2px;
+    padding: 0 8px;
+    color: var(--lr-muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+body.lr-sidebar-expanded .lr-nav-group {
+    display: block;
+}
+.pos .lr-nav-item[aria-current="page"] {
+    background: var(--lr-warn-soft);
+    color: var(--lr-accent);
+}
+
 .pos .lr-nav-item,
 .pos .lr-lock {
     position: relative;
@@ -191,7 +210,7 @@ body.lr-sidebar-expanded .lr-brand-text {
     border-radius: 8px;
     background: transparent;
     color: var(--lr-muted);
-    font-family: "Geist", system-ui, sans-serif;
+    font-family: var(--lr-font-ui);
     font-size: 14px;
     font-weight: 500;
     text-align: left;
@@ -204,7 +223,7 @@ body.lr-sidebar-expanded .lr-brand-text {
     color: var(--lr-text);
 }
 .pos .lr-nav-item.lr-active {
-    background: rgba(229, 154, 36, 0.15);
+    background: var(--lr-warn-soft);
     color: var(--lr-accent);
 }
 .pos .lr-nav-item.lr-active::before {
@@ -222,12 +241,12 @@ body.lr-sidebar-expanded .lr-lock {
     justify-content: flex-start;
 }
 
-.pos .lr-icon {
+.pos .lr-nav-item .lr-glyph,
+.pos .lr-lock .lr-glyph {
     width: 22px;
     height: 22px;
-    flex: 0 0 auto;
-    display: block;
 }
+
 .pos .lr-nav-label {
     display: none;
     white-space: nowrap;
@@ -250,7 +269,7 @@ body.lr-sidebar-expanded .lr-nav-label {
     padding: 8px;
     border-radius: 8px;
     border: 1px solid var(--lr-line);
-    background: rgba(24, 24, 24, 0.85);
+    background: var(--lr-elevated);
     min-width: 0;
 }
 .pos .lr-operator-avatar {
@@ -261,7 +280,7 @@ body.lr-sidebar-expanded .lr-nav-label {
     align-items: center;
     justify-content: center;
     border-radius: 999px;
-    background: rgba(223, 196, 152, 0.15);
+    background: var(--lr-warn-soft);
     color: var(--lr-sand);
     font-size: 12px;
     font-weight: 600;
@@ -295,7 +314,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     height: 52px !important;
     min-height: 52px !important;
     padding: 0 16px !important;
-    background: rgba(10, 10, 10, 0.95) !important;
+    background: var(--lr-surface) !important;
     border-bottom: 1px solid var(--lr-line) !important;
     gap: 12px !important;
 }
@@ -317,8 +336,8 @@ body.lr-sidebar-expanded .lr-operator-text {
     font-size: 12px !important;
 }
 .pos .pos-topheader .navbar-menu .orders-button.active {
-    background: rgba(229, 154, 36, 0.15) !important;
-    border-color: rgba(229, 154, 36, 0.45) !important;
+    background: var(--lr-warn-soft) !important;
+    border-color: var(--lr-accent) !important;
     color: var(--lr-accent) !important;
 }
 .pos .pos-topheader .pos-leftheader,
@@ -359,7 +378,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     white-space: nowrap;
 }
 .pos .lr-topbar-screen {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--lr-font-display);
     font-size: 15px;
     font-weight: 600;
     color: var(--lr-text);
@@ -381,8 +400,8 @@ body.lr-sidebar-expanded .lr-operator-text {
     border-color: var(--lr-accent);
 }
 .pos .lr-station-cajero {
-    color: #35c08c;
-    border-color: #35c08c;
+    color: var(--lr-ok);
+    border-color: var(--lr-ok);
 }
 .pos .lr-topbar-pill {
     display: inline-flex;
@@ -407,21 +426,13 @@ body.lr-sidebar-expanded .lr-operator-text {
 
 /* Carrito de la mesa en Salón: panel lateral que se abre al abrir mesa.
    El mesero toma la orden aquí, sin entrar al cajero. */
+/* Geometría compartida con la agenda más abajo; aquí solo lo propio. */
 .pos .lr-salon-cart {
     position: absolute;
-    top: 64px;
-    right: 12px;
-    bottom: 12px;
-    width: 384px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 14px;
-    border-radius: 14px;
-    background: var(--lr-elevated);
-    border: 1px solid var(--lr-line);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
-    z-index: 20;
+    z-index: 21;
     overflow: hidden;
 }
 .pos .lr-salon-cart-head {
@@ -430,7 +441,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     justify-content: space-between;
 }
 .pos .lr-salon-cart-head h3 {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--lr-font-display);
     font-size: 17px;
     font-weight: 700;
     color: var(--lr-text);
@@ -440,9 +451,16 @@ body.lr-sidebar-expanded .lr-operator-text {
     padding: 2px 9px;
     border-radius: 999px;
     border: 1px solid var(--lr-line);
+    background: transparent;
     color: var(--lr-muted);
+    font: inherit;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.pos .lr-salon-cart-pill:hover {
+    border-color: var(--lr-accent);
+    color: var(--lr-accent);
 }
 .pos .lr-salon-cart-close {
     margin-left: auto;
@@ -505,7 +523,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 .pos .lr-salon-cart-cat.lr-active {
     background: var(--lr-accent);
     border-color: var(--lr-accent);
-    color: #fff;
+    color: var(--lr-on-accent);
 }
 /* Carta de la mesa: panel aparte a la izquierda. El carrito de la derecha
    queda solo con lo que el cliente ha pedido. */
@@ -521,10 +539,10 @@ body.lr-sidebar-expanded .lr-operator-text {
     gap: 10px;
     padding: 16px;
     border-radius: 18px;
-    background: var(--lr-floor-surface);
-    border: 1px solid var(--lr-floor-border);
-    box-shadow: 0 8px 28px rgba(54, 43, 29, 0.08);
-    color: var(--lr-floor-text);
+    background: var(--lr-surface);
+    border: 1px solid var(--lr-line);
+    box-shadow: var(--lr-shadow-1);
+    color: var(--lr-text);
     overflow: hidden;
 }
 .pos .lr-salon-menu-head {
@@ -534,8 +552,8 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-salon-menu-head h2 {
     margin: 0;
-    color: var(--lr-floor-text);
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    color: var(--lr-text);
+    font-family: var(--lr-font-display);
     font-size: 18px;
     font-weight: 700;
 }
@@ -635,29 +653,52 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-salon-cart-foot {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     border-top: 1px solid var(--lr-line);
     padding-top: 10px;
 }
 .pos .lr-salon-cart-total {
+    font-size: 15px;
     font-weight: 700;
     color: var(--lr-text);
     font-variant-numeric: tabular-nums;
 }
+/* Enviar comanda es la acción de la mesa: ancho completo, alto de dedo y
+   con el conteo de líneas cuando la comanda aún no ha salido. */
 .pos .lr-salon-cart-send {
-    padding: 9px 16px;
-    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 50px;
+    padding: 10px 16px;
+    border-radius: 12px;
     border: 0;
     background: var(--lr-accent);
-    color: #fff;
+    color: var(--lr-on-accent);
     font-weight: 700;
-    font-size: 13px;
+    font-size: 15px;
+    box-shadow: var(--lr-shadow-1);
+}
+.pos .lr-salon-cart-send.lr-unsent {
+    box-shadow: 0 0 0 3px var(--lr-warn-soft), var(--lr-shadow-1);
+}
+.pos .lr-salon-cart-count {
+    min-width: 22px;
+    padding: 1px 7px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
 }
 .pos .lr-salon-cart-send:disabled {
-    opacity: 0.5;
+    background: var(--lr-interactive);
+    color: var(--lr-muted);
     cursor: not-allowed;
+    box-shadow: none;
 }
 .pos .floor-screen:has(.lr-salon-agenda) > .overflow-hidden.flex-grow-1.flex-shrink-1 {
     margin-right: 378px;
@@ -689,11 +730,11 @@ body.lr-sidebar-expanded .lr-operator-text {
     bottom: 12px;
     width: 354px;
     padding: 18px;
-    border: 1px solid var(--lr-floor-border);
+    border: 1px solid var(--lr-line);
     border-radius: 18px;
-    background: var(--lr-floor-surface);
-    box-shadow: 0 8px 28px rgba(54, 43, 29, 0.08);
-    color: var(--lr-floor-text);
+    background: var(--lr-surface);
+    box-shadow: var(--lr-shadow-1);
+    color: var(--lr-text);
 }
 .pos .lr-salon-agenda {
     position: absolute;
@@ -720,31 +761,31 @@ body.lr-sidebar-expanded .lr-operator-text {
     justify-content: space-between;
 }
 .pos .lr-salon-eyebrow {
-    color: var(--lr-floor-accent);
+    color: var(--lr-accent);
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.2px;
 }
 .pos .lr-salon-agenda-head h2 {
     margin: 2px 0 0;
-    color: var(--lr-floor-text);
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    color: var(--lr-text);
+    font-family: var(--lr-font-display);
     font-size: 21px;
     font-weight: 700;
 }
 .pos .lr-salon-refresh {
     width: 36px;
     height: 36px;
-    border: 1px solid var(--lr-floor-border);
+    border: 1px solid var(--lr-line);
     border-radius: 10px;
-    background: var(--lr-floor-bg);
-    color: var(--lr-floor-muted);
+    background: var(--lr-bg);
+    color: var(--lr-muted);
     font-size: 21px;
 }
 .pos .lr-salon-agenda-date {
     display: grid;
     gap: 5px;
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
     font-size: 11px;
     font-weight: 600;
 }
@@ -754,15 +795,15 @@ body.lr-sidebar-expanded .lr-operator-text {
     border: 0;
     outline: 0;
     background: transparent;
-    color: var(--lr-floor-text);
+    color: var(--lr-text);
     font: inherit;
 }
 .pos .lr-salon-agenda-date input {
     width: 100%;
     padding: 9px 11px;
-    border: 1px solid var(--lr-floor-border);
+    border: 1px solid var(--lr-line);
     border-radius: 10px;
-    background: var(--lr-floor-bg);
+    background: var(--lr-bg);
     font-size: 13px;
 }
 .pos .lr-salon-agenda-search {
@@ -770,10 +811,10 @@ body.lr-sidebar-expanded .lr-operator-text {
     align-items: center;
     gap: 8px;
     padding: 9px 11px;
-    border: 1px solid var(--lr-floor-border);
+    border: 1px solid var(--lr-line);
     border-radius: 10px;
-    background: var(--lr-floor-bg);
-    color: var(--lr-floor-muted);
+    background: var(--lr-bg);
+    color: var(--lr-muted);
 }
 .pos .lr-salon-agenda-search input {
     width: 100%;
@@ -785,17 +826,17 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-salon-agenda-filters button {
     padding: 7px 10px;
-    border: 1px solid var(--lr-floor-border);
+    border: 1px solid var(--lr-line);
     border-radius: 999px;
     background: transparent;
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
     font-size: 11px;
     font-weight: 600;
 }
 .pos .lr-salon-agenda-filters button.lr-active {
-    border-color: var(--lr-floor-accent);
-    background: var(--lr-floor-accent);
-    color: #fff;
+    border-color: var(--lr-accent);
+    background: var(--lr-accent);
+    color: var(--lr-on-accent);
 }
 .pos .lr-salon-agenda-list {
     flex: 1 1 auto;
@@ -809,10 +850,10 @@ body.lr-sidebar-expanded .lr-operator-text {
     align-items: center;
     gap: 9px;
     padding: 13px 0;
-    border-bottom: 1px solid var(--lr-floor-border);
+    border-bottom: 1px solid var(--lr-line);
 }
 .pos .lr-salon-reservation-time {
-    color: var(--lr-floor-accent);
+    color: var(--lr-accent);
     font-size: 13px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
@@ -824,26 +865,26 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-salon-reservation-main strong {
     overflow: hidden;
-    color: var(--lr-floor-text);
+    color: var(--lr-text);
     font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 .pos .lr-salon-reservation-main span {
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
     font-size: 11px;
 }
 .pos .lr-salon-checkin {
     padding: 6px 9px;
     border: 0;
     border-radius: 8px;
-    background: var(--lr-floor-accent);
-    color: #fff;
+    background: var(--lr-accent);
+    color: var(--lr-on-accent);
     font-size: 11px;
     font-weight: 700;
 }
 .pos .lr-salon-seated {
-    color: #27845c;
+    color: var(--lr-ok);
     font-size: 10px;
     font-weight: 700;
 }
@@ -851,7 +892,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     flex: 1 1 auto;
     display: grid;
     place-items: center;
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
     font-size: 12px;
     text-align: center;
 }
@@ -860,8 +901,8 @@ body.lr-sidebar-expanded .lr-operator-text {
     justify-content: space-between;
     gap: 5px;
     padding-top: 12px;
-    border-top: 1px solid var(--lr-floor-border);
-    color: var(--lr-floor-muted);
+    border-top: 1px solid var(--lr-line);
+    color: var(--lr-muted);
     font-size: 9px;
 }
 .pos .lr-salon-agenda-foot span {
@@ -875,62 +916,59 @@ body.lr-sidebar-expanded .lr-operator-text {
     height: 7px;
     border-radius: 50%;
 }
-.pos .lr-status-free { background: #45b987; }
-.pos .lr-status-busy { background: #df8129; }
-.pos .lr-status-reserved { background: #dfa92d; }
-.pos .lr-salon-cart {
-    z-index: 21;
-}
+.pos .lr-status-free { background: var(--lr-ok); }
+.pos .lr-status-busy { background: var(--lr-warn); }
+.pos .lr-status-reserved { background: var(--lr-info); }
 /* Los paneles de Salón son claros: branding.css fuerza los títulos del POS a
    blanco (!important), así que aquí se reafirma el color de superficie. */
 .pos .lr-salon-cart-head h3,
 .pos .lr-salon-menu-head h2,
 .pos .lr-salon-agenda-head h2 {
-    color: var(--lr-floor-text) !important;
+    color: var(--lr-text) !important;
 }
 .pos .lr-salon-cart-name,
 .pos .lr-salon-cart-qty,
 .pos .lr-salon-cart-total {
-    color: var(--lr-floor-text);
+    color: var(--lr-text);
 }
 .pos .lr-salon-cart-menu {
-    color: var(--lr-floor-muted);
-    border-color: var(--lr-floor-border);
+    color: var(--lr-muted);
+    border-color: var(--lr-line);
 }
 .pos .lr-salon-cart-menu:hover,
 .pos .lr-salon-cart-menu.lr-active {
-    color: var(--lr-floor-text);
+    color: var(--lr-text);
 }
 .pos .lr-salon-cart-pill,
 .pos .lr-salon-cart-meta,
 .pos .lr-salon-cart-price {
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
 }
 .pos .lr-salon-cart-search,
 .pos .lr-salon-cart-product {
-    border-color: var(--lr-floor-border);
-    background: var(--lr-floor-bg);
-    color: var(--lr-floor-text);
+    border-color: var(--lr-line);
+    background: var(--lr-bg);
+    color: var(--lr-text);
 }
 .pos .lr-salon-cart-cat {
-    border-color: var(--lr-floor-border);
-    color: var(--lr-floor-muted);
+    border-color: var(--lr-line);
+    color: var(--lr-muted);
 }
 .pos .lr-salon-cart-cat.lr-active,
 .pos .lr-salon-cart-send {
-    border-color: var(--lr-floor-accent);
-    background: var(--lr-floor-accent);
+    border-color: var(--lr-accent);
+    background: var(--lr-accent);
 }
 .pos .lr-salon-cart-line,
 .pos .lr-salon-cart-close,
 .pos .lr-salon-cart-step,
 .pos .lr-salon-cart-empty {
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
 }
 .pos .lr-salon-cart-close,
 .pos .lr-salon-cart-step,
 .pos .lr-salon-cart-menu {
-    border-color: var(--lr-floor-border);
+    border-color: var(--lr-line);
 }
 /* Tablet en vertical y horizontal estrecha (≤1100): con mesa abierta la
    carta y el carrito comparten toda la pantalla, uno junto al otro. */
@@ -1000,7 +1038,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     height: 38px;
     min-height: 38px;
     border-radius: 8px !important;
-    background: rgba(24, 24, 24, 0.6) !important;
+    background: var(--lr-tile) !important;
     border: 1px solid transparent !important;
     font-size: 13px;
 }
@@ -1019,8 +1057,8 @@ body.lr-sidebar-expanded .lr-operator-text {
     border-radius: 8px !important;
 }
 .pos .pos-topheader .floating-order-container .btn.active {
-    background: rgba(229, 154, 36, 0.15) !important;
-    border-color: rgba(229, 154, 36, 0.45) !important;
+    background: var(--lr-warn-soft) !important;
+    border-color: var(--lr-accent) !important;
     color: var(--lr-accent) !important;
 }
 
@@ -1028,13 +1066,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 /* Salón: cuadrícula de tarjetas (kanban de pos_restaurant)            */
 /* ------------------------------------------------------------------ */
 .pos .floor-screen {
-    --lr-floor-bg: #f7f5f1;
-    --lr-floor-surface: #ffffff;
-    --lr-floor-border: #e7e2dc;
-    --lr-floor-text: #29251f;
-    --lr-floor-muted: #817a72;
-    --lr-floor-accent: #c97813;
-    background: var(--lr-floor-bg) !important;
+    background: var(--lr-bg) !important;
 }
 .pos .floor-screen > .position-relative {
     padding: 0 !important;
@@ -1067,14 +1099,14 @@ body.lr-sidebar-expanded .lr-operator-text {
     border: 0 !important;
     border-bottom: 2px solid transparent !important;
     border-radius: 0 !important;
-    color: var(--lr-floor-muted) !important;
-    font-family: "Geist", system-ui, sans-serif !important;
+    color: var(--lr-muted) !important;
+    font-family: var(--lr-font-ui) !important;
     font-size: 13px !important;
     font-weight: 500 !important;
 }
 .pos .floor-screen .floor-selector .btn.active {
-    color: var(--lr-floor-text) !important;
-    border-bottom-color: var(--lr-floor-accent) !important;
+    color: var(--lr-text) !important;
+    border-bottom-color: var(--lr-accent) !important;
 }
 
 .pos .floor-kanban {
@@ -1093,35 +1125,35 @@ body.lr-sidebar-expanded .lr-operator-text {
     flex-direction: column;
     align-items: stretch !important;
     justify-content: flex-start !important;
-    background: var(--lr-floor-surface) !important;
-    border: 2px solid var(--lr-floor-border) !important;
+    background: var(--lr-surface) !important;
+    border: 2px solid var(--lr-line) !important;
     border-radius: 18px !important;
-    box-shadow: 0 4px 16px rgba(54, 43, 29, 0.045) !important;
-    color: var(--lr-floor-text) !important;
+    box-shadow: var(--lr-shadow-1) !important;
+    color: var(--lr-text) !important;
     overflow: hidden;
     transition: background-color 0.1s ease-out, border-color 0.1s ease-out;
 }
 .pos .floor-kanban .o_fp_table:hover {
-    background: var(--lr-floor-surface) !important;
-    border-color: #cfc4b7 !important;
+    background: var(--lr-surface) !important;
+    border-color: var(--lr-line-2) !important;
 }
 .pos .floor-kanban .o_fp_table.o_fp_table_selected,
 .pos .floor-kanban .o_fp_table.selected {
-    border-color: var(--lr-floor-accent) !important;
-    background: var(--lr-floor-surface) !important;
+    border-color: var(--lr-accent) !important;
+    background: var(--lr-surface) !important;
 }
-.pos .floor-kanban .o_fp_table:has(.lr-dot-free) { border-color: #5ac49a !important; }
-.pos .floor-kanban .o_fp_table:has(.lr-dot-reserved) { border-color: #e7b547 !important; }
-.pos .floor-kanban .o_fp_table:has(.lr-dot-busy) { border-color: #e58b33 !important; }
-.pos .floor-kanban .o_fp_table:has(.lr-dot-check) { border-color: #4f8ef7 !important; }
-.pos .floor-kanban .o_fp_table:has(.lr-dot-cleaning) { border-color: #9aa0a6 !important; }
-.pos .floor-kanban .o_fp_table:has(.lr-dot-blocked) { border-color: #d64545 !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-free) { border-color: var(--lr-ok) !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-reserved) { border-color: var(--lr-info) !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-busy) { border-color: var(--lr-warn) !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-check) { border-color: var(--lr-info) !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-cleaning) { border-color: var(--lr-muted) !important; }
+.pos .floor-kanban .o_fp_table:has(.lr-dot-blocked) { border-color: var(--lr-danger) !important; }
 .pos .floor-kanban .o_fp_table_number {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+    font-family: var(--lr-font-display) !important;
     font-size: 18px !important;
     font-weight: 600 !important;
     line-height: 1.2 !important;
-    color: var(--lr-floor-text) !important;
+    color: var(--lr-text) !important;
     opacity: 1 !important;
 }
 .pos .floor-kanban .order-count,
@@ -1150,31 +1182,31 @@ body.lr-sidebar-expanded .lr-operator-text {
     border-radius: 999px;
 }
 .pos .lr-dot-free {
-    background: #45b987;
+    background: var(--lr-ok);
 }
 .pos .lr-dot-reserved {
-    background: #dfa92d;
+    background: var(--lr-info);
 }
 .pos .lr-dot-busy {
-    background: #df8129;
+    background: var(--lr-warn);
 }
 .pos .lr-dot-check {
-    background: #4f8ef7;
+    background: var(--lr-info);
 }
 .pos .lr-dot-cleaning {
-    background: #9aa0a6;
+    background: var(--lr-muted);
 }
 .pos .lr-dot-blocked {
-    background: #d64545;
+    background: var(--lr-danger);
 }
 .pos .lr-table-status {
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.2px;
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
 }
 .pos .floor-kanban .o_fp_table:has(.lr-dot-busy) .lr-table-status {
-    color: var(--lr-floor-text);
+    color: var(--lr-text);
 }
 .pos .lr-table-bottom {
     position: absolute;
@@ -1187,19 +1219,19 @@ body.lr-sidebar-expanded .lr-operator-text {
     gap: 8px;
 }
 .pos .lr-table-total {
-    font-family: "Geist Mono", ui-monospace, monospace;
+    font-family: var(--lr-font-mono);
     font-size: 16px;
     font-weight: 600;
-    color: var(--lr-floor-text);
+    color: var(--lr-text);
     font-variant-numeric: tabular-nums;
 }
 .pos .lr-table-total.lr-free {
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
     font-weight: 500;
 }
 .pos .lr-table-meta {
     font-size: 12px;
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -1216,10 +1248,10 @@ body.lr-sidebar-expanded .lr-operator-text {
     flex: 1 1 auto;
     min-height: 22px;
     padding: 2px 6px;
-    border: 1px solid rgba(0, 0, 0, 0.12);
+    border: 1px solid var(--lr-line);
     border-radius: 999px;
     background: transparent;
-    color: var(--lr-floor-muted);
+    color: var(--lr-muted);
     font-size: 10px;
     font-weight: 600;
     line-height: 1.2;
@@ -1227,10 +1259,10 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-table-action:hover {
     border-color: currentColor;
-    color: var(--lr-floor-text);
+    color: var(--lr-text);
 }
 .pos .lr-table-action-clear {
-    color: var(--lr-floor-text);
+    color: var(--lr-text);
 }
 .pos .lr-table-info:has(.lr-table-actions) .lr-table-bottom {
     bottom: 26px;
@@ -1276,7 +1308,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-table-check-total {
     color: var(--lr-sand);
-    font-family: "Geist Mono", ui-monospace, monospace;
+    font-family: var(--lr-font-mono);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     line-height: 1.3;
@@ -1329,7 +1361,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     border-radius: 0 !important;
     color: var(--lr-muted) !important;
     box-shadow: none !important;
-    font-family: "Geist", system-ui, sans-serif !important;
+    font-family: var(--lr-font-ui) !important;
     font-size: 14px !important;
     font-weight: 500 !important;
 }
@@ -1341,7 +1373,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos * {
     scrollbar-width: thin;
-    scrollbar-color: #262626 transparent;
+    scrollbar-color: var(--lr-line-2) transparent;
 }
 .pos input::placeholder {
     color: var(--lr-muted) !important;
@@ -1370,7 +1402,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 .pos .product-screen .product {
     min-height: 108px;
     padding: 0 !important;
-    background: rgba(22, 22, 22, 0.85) !important;
+    background: var(--lr-tile) !important;
     border: 1px solid var(--lr-line) !important;
     border-radius: 12px !important;
     box-shadow: none !important;
@@ -1381,7 +1413,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .product-screen .product:hover {
     background: var(--lr-elevated) !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
+    border-color: var(--lr-line-2) !important;
 }
 .pos .product-screen .product .product-content {
     display: flex !important;
@@ -1400,7 +1432,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     -webkit-box-orient: vertical !important;
     --lines-clamp: 2 !important;
     aspect-ratio: auto !important;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+    font-family: var(--lr-font-display) !important;
     font-size: 15px !important;
     font-weight: 600 !important;
     line-height: 1.3 !important;
@@ -1415,7 +1447,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     overflow: hidden !important;
 }
 .pos .lr-product-price {
-    font-family: "Geist Mono", ui-monospace, monospace;
+    font-family: var(--lr-font-mono);
     font-size: 16px;
     font-weight: 600;
     color: var(--lr-sand);
@@ -1438,7 +1470,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     padding: 12px 16px !important;
 }
 .pos .product-screen .leftpane .order-summary .total {
-    font-family: "Geist Mono", ui-monospace, monospace !important;
+    font-family: var(--lr-font-mono) !important;
     font-size: 24px !important;
     color: var(--lr-sand) !important;
     font-variant-numeric: tabular-nums;
@@ -1452,11 +1484,11 @@ body.lr-sidebar-expanded .lr-operator-text {
     border-bottom: 1px solid var(--lr-line) !important;
 }
 .pos .product-screen .leftpane .orderline .product-name {
-    font-family: "Geist", system-ui, sans-serif !important;
+    font-family: var(--lr-font-ui) !important;
     font-size: 14px !important;
 }
 .pos .product-screen .leftpane .orderline .price {
-    font-family: "Geist Mono", ui-monospace, monospace !important;
+    font-family: var(--lr-font-mono) !important;
     color: var(--lr-sand) !important;
 }
 .pos .product-screen .leftpane .pads {
@@ -1465,7 +1497,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 .pos .product-screen .leftpane .pay-order-button {
     min-height: 56px !important;
     border-radius: 12px !important;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+    font-family: var(--lr-font-display) !important;
     font-size: 15px !important;
     font-weight: 600 !important;
 }
@@ -1479,9 +1511,10 @@ body.lr-sidebar-expanded .lr-operator-text {
 .pos .lr-orderhead {
     order: -1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px 12px;
     padding: 16px 16px 12px;
     border-bottom: 1px solid var(--lr-line);
     background: var(--lr-panel);
@@ -1492,7 +1525,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-orderhead h2 {
     margin: 0;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--lr-font-display);
     font-size: 18px;
     font-weight: 600;
     color: var(--lr-text);
@@ -1516,9 +1549,9 @@ body.lr-sidebar-expanded .lr-operator-text {
     padding: 7px 12px;
     border: 1px solid var(--lr-accent);
     border-radius: 8px;
-    background: rgba(229, 154, 36, 0.16);
+    background: var(--lr-warn-soft);
     color: var(--lr-accent);
-    font-family: "Geist", system-ui, sans-serif;
+    font-family: var(--lr-font-ui);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -1531,7 +1564,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(10, 8, 5, 0.62);
+    background: var(--lr-overlay);
 }
 .pos .lr-type-gate-card {
     position: relative;
@@ -1540,7 +1573,7 @@ body.lr-sidebar-expanded .lr-operator-text {
     border-radius: 18px;
     border: 1px solid var(--lr-line);
     background: var(--lr-elevated);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--lr-shadow-2);
     color: var(--lr-text);
 }
 .pos .lr-type-gate-card .lr-type-gate-eyebrow {
@@ -1552,7 +1585,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-type-gate-card h2 {
     margin: 6px 0 4px;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--lr-font-display);
     font-size: 24px;
     font-weight: 700;
     color: var(--lr-text);
@@ -1585,12 +1618,12 @@ body.lr-sidebar-expanded .lr-operator-text {
     border: 1px solid var(--lr-line);
     background: var(--lr-panel);
     color: var(--lr-text);
-    font-family: "Geist", system-ui, sans-serif;
+    font-family: var(--lr-font-ui);
     text-align: left;
     cursor: pointer;
 }
 .pos .lr-type-gate-option strong {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--lr-font-display);
     font-size: 17px;
     font-weight: 700;
 }
@@ -1600,7 +1633,7 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-type-gate-option.lr-active {
     border-color: var(--lr-accent);
-    background: rgba(229, 154, 36, 0.16);
+    background: var(--lr-warn-soft);
 }
 .pos .lr-type-gate-option:disabled {
     opacity: 0.5;
@@ -1633,22 +1666,17 @@ body.lr-sidebar-expanded .lr-operator-text {
 .pos .lr-orderhead-hint {
     padding: 4px 12px;
     border-radius: 999px;
-    background: rgba(220, 38, 38, 0.14);
-    color: #f87171;
+    background: var(--lr-danger-soft);
+    color: var(--lr-danger);
     font-size: 11px;
     font-weight: 600;
     flex: 0 0 auto;
 }
 /* Badge "Enviada" en la lista de Cuentas (E4). */
-.pos .lr-sent-badge {
-    background: rgba(34, 197, 94, 0.18);
-    color: #4ade80;
-    font-size: 0.75rem !important;
-}
 .pos .lr-orderhead-pill {
     padding: 4px 12px;
     border-radius: 999px;
-    background: rgba(229, 154, 36, 0.15);
+    background: var(--lr-warn-soft);
     color: var(--lr-accent);
     font-size: 11px;
     font-weight: 600;
@@ -1656,9 +1684,11 @@ body.lr-sidebar-expanded .lr-operator-text {
 }
 .pos .lr-orderhead-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    margin-left: auto;
 }
 /* Cobro por PIN: el botón nativo desaparece cuando la sesión no puede
    cobrar y el único camino es autorizar con el PIN de un cajero. */
@@ -1672,7 +1702,7 @@ body.lr-no-pay .pos .fast-pay-button {
     border-radius: 8px;
     background: transparent;
     color: var(--lr-text);
-    font-family: "Geist", system-ui, sans-serif;
+    font-family: var(--lr-font-ui);
     font-size: 12px;
     font-weight: 600;
     padding: 9px 12px;
@@ -1684,8 +1714,8 @@ body.lr-no-pay .pos .fast-pay-button {
     border: 1px solid var(--lr-accent);
     border-radius: 8px;
     background: var(--lr-accent);
-    color: #120a00;
-    font-family: "Geist", system-ui, sans-serif;
+    color: var(--lr-on-accent);
+    font-family: var(--lr-font-ui);
     font-size: 13px;
     font-weight: 700;
     padding: 9px 14px;
@@ -1706,8 +1736,8 @@ body.lr-no-pay .pos .fast-pay-button {
     border: 1px solid var(--lr-accent);
     border-radius: 8px;
     background: var(--lr-accent);
-    color: #120a00;
-    font-family: "Geist", system-ui, sans-serif;
+    color: var(--lr-on-accent);
+    font-family: var(--lr-font-ui);
     font-size: 12px;
     font-weight: 600;
     padding: 9px 12px;
@@ -1726,7 +1756,7 @@ body.lr-no-pay .pos .fast-pay-button {
     color: var(--lr-text) !important;
     border-radius: 8px !important;
     min-height: 44px;
-    font-family: "Geist", system-ui, sans-serif !important;
+    font-family: var(--lr-font-ui) !important;
     font-size: 14px !important;
     font-weight: 500 !important;
 }
@@ -1779,7 +1809,7 @@ body.lr-no-pay .pos .fast-pay-button {
     height: 40px;
     padding: 0 12px;
     border-radius: 8px;
-    background: rgba(24, 24, 24, 0.75);
+    background: var(--lr-tile);
     border: 1px solid var(--lr-line);
     color: var(--lr-muted);
 }
@@ -1875,7 +1905,7 @@ body.lr-no-pay .pos .fast-pay-button {
     padding: 18px;
     border-radius: 10px;
     border: 1px solid var(--lr-line);
-    background: rgba(22, 22, 22, 0.85);
+    background: var(--lr-tile);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -1889,13 +1919,13 @@ body.lr-no-pay .pos .fast-pay-button {
 }
 .pos .lr-catalog-card.lr-selected {
     border-color: var(--lr-accent);
-    box-shadow: 0 0 0 1px rgba(229, 154, 36, 0.35);
+    box-shadow: var(--lr-focus-ring);
 }
 .pos .lr-catalog-card.lr-agotado {
     opacity: 0.72;
 }
 .pos .lr-catalog-card-name {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--lr-font-display);
     font-size: 15px;
     font-weight: 500;
     color: var(--lr-text);
@@ -1910,7 +1940,7 @@ body.lr-no-pay .pos .fast-pay-button {
     gap: 8px;
 }
 .pos .lr-catalog-card-price {
-    font-family: "Geist Mono", monospace;
+    font-family: var(--lr-font-mono);
     font-size: 15px;
     font-weight: 500;
     color: var(--lr-sand);
@@ -1924,7 +1954,7 @@ body.lr-no-pay .pos .fast-pay-button {
     white-space: nowrap;
 }
 .pos .lr-catalog-card-status.lr-is-out {
-    color: #ef4444;
+    color: var(--lr-danger);
     font-weight: 500;
 }
 
@@ -1950,7 +1980,7 @@ body.lr-no-pay .pos .fast-pay-button {
 }
 .pos .lr-editor-head-text h2 {
     margin: 0;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: var(--lr-font-display);
     font-size: 18px;
     font-weight: 600;
     color: var(--lr-text);
@@ -1971,12 +2001,12 @@ body.lr-no-pay .pos .fast-pay-button {
     flex: 0 0 auto;
 }
 .pos .lr-editor-pill.lr-pill-active {
-    background: rgba(229, 154, 36, 0.15);
+    background: var(--lr-warn-soft);
     color: var(--lr-accent);
 }
 .pos .lr-editor-pill.lr-pill-out {
     background: var(--lr-elevated);
-    color: #ef4444;
+    color: var(--lr-danger);
 }
 
 .pos .lr-editor-body {
@@ -2043,7 +2073,7 @@ body.lr-no-pay .pos .fast-pay-button {
     background: var(--lr-elevated);
     border: 1px solid var(--lr-line);
     color: var(--lr-sand);
-    font-family: "Geist Mono", monospace;
+    font-family: var(--lr-font-mono);
 }
 .pos .lr-price-input-wrap input {
     width: 68px;
@@ -2051,7 +2081,7 @@ body.lr-no-pay .pos .fast-pay-button {
     border: 0;
     outline: none;
     color: var(--lr-sand);
-    font-family: "Geist Mono", monospace;
+    font-family: var(--lr-font-mono);
     font-size: 14px;
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -2078,52 +2108,8 @@ body.lr-no-pay .pos .fast-pay-button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
-.pos .lr-btn-secondary,
-.pos .lr-btn-primary {
-    min-height: 48px;
-    padding: 0 16px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-}
-.pos .lr-btn-secondary {
-    background: var(--lr-interactive);
-    border: 1px solid var(--lr-line);
-    color: var(--lr-text);
-}
-.pos .lr-btn-secondary:hover {
-    background: var(--lr-elevated);
-}
-.pos .lr-btn-primary {
-    background: var(--lr-accent);
-    border: 0;
-    color: #0a0a0a;
-}
-.pos .lr-btn-primary:hover {
-    opacity: 0.92;
-}
-.pos .lr-btn-secondary:disabled,
-.pos .lr-btn-primary:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
+/* Los botones .lr-btn-* viven en components.css (una sola definición). */
 
-.pos .lr-catalog-toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 1050;
-    padding: 10px 18px;
-    border-radius: 999px;
-    background: var(--lr-elevated);
-    border: 1px solid var(--lr-line-2);
-    color: var(--lr-text);
-    font-size: 13px;
-    font-weight: 500;
-    pointer-events: none;
-}
 
 /* ------------------------------------------------------------------ */
 /* Módulos con datos en pantalla (Impresión, Inventario, Personal)      */
@@ -2150,19 +2136,7 @@ body.lr-no-pay .pos .fast-pay-button {
     gap: 16px;
 }
 
-.pos .lr-tools-titles h1 {
-    margin: 0;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--lr-text);
-}
 
-.pos .lr-tools-titles p {
-    margin: 4px 0 0;
-    font-size: 12px;
-    color: var(--lr-muted);
-}
 
 .pos .lr-tools-actions {
     display: flex;
@@ -2202,34 +2176,20 @@ body.lr-no-pay .pos .fast-pay-button {
     flex: 0 0 auto;
 }
 
-.pos .lr-tools-refresh {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-}
 
 .pos .lr-tools-count {
     margin: 0;
-    font-family: "Geist Mono", monospace;
+    font-family: var(--lr-font-mono);
     font-size: 11px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--lr-muted);
 }
 
-.pos .lr-tools-message {
-    padding: 32px;
-    border: 1px dashed var(--lr-line);
-    border-radius: 12px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--lr-muted);
-}
 
 .pos .lr-tools-error {
-    border-color: rgba(239, 68, 68, 0.4);
-    color: #f87171;
+    border-color: var(--lr-danger);
+    color: var(--lr-danger);
 }
 
 .pos .lr-tools-table {
@@ -2260,7 +2220,7 @@ body.lr-no-pay .pos .fast-pay-button {
     padding: 0 16px;
     border-color: transparent;
     background: transparent;
-    font-family: "Geist Mono", monospace;
+    font-family: var(--lr-font-mono);
     font-size: 11px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -2359,6 +2319,7 @@ body.lr-no-pay .pos .fast-pay-button {
     font-size: 11px;
 }
 .pos .lr-editor-file {
+    position: relative;
     display: inline-flex;
     flex-direction: column;
     gap: 2px;
@@ -2367,9 +2328,10 @@ body.lr-no-pay .pos .fast-pay-button {
     cursor: pointer;
 }
 .pos .lr-editor-file input {
-    max-width: 170px;
-    color: var(--lr-muted);
-    font-size: 10px;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
 }
 .pos .lr-editor-two {
     display: grid;
@@ -2402,25 +2364,7 @@ body.lr-no-pay .pos .fast-pay-button {
 }
 .pos .lr-check:has(input:checked) {
     border-color: var(--lr-accent);
-    background: rgba(229, 154, 36, 0.12);
-}
-.pos .lr-btn-danger {
-    min-height: 48px;
-    padding: 0 16px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 84, 73, 0.45);
-    background: transparent;
-    color: #ff7369;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-}
-.pos .lr-btn-danger:hover {
-    background: rgba(255, 84, 73, 0.08);
-}
-.pos .lr-btn-danger:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
+    background: var(--lr-warn-soft);
 }
 .pos .lr-step-btn:disabled,
 .pos .lr-avail-toggle:disabled,
@@ -2442,4 +2386,79 @@ body.lr-no-pay .pos .fast-pay-button {
 .pos .lr-orderhead-split:hover {
     border-color: var(--lr-accent);
     color: var(--lr-accent);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tablets de 1024 px: el rail va colapsado y el panel de orden es      */
+/* estrecho. Se quita lo que duplica información y se comprime la      */
+/* tabla de Cuentas para que no se corte.                              */
+/* ------------------------------------------------------------------ */
+/* El contador del paginador no se parte en dos líneas. */
+.pos .ticket-screen .page {
+    white-space: nowrap;
+}
+
+/* En 1101–1400 los filtros pasan a su propia fila: el buscador y el
+   paginador comparten la primera sin partir el contador ni cortar «Barra». */
+@media (min-width: 1101px) and (max-width: 1400px) {
+    .pos .ticket-screen .controls {
+        flex-wrap: wrap;
+    }
+
+    .pos .ticket-screen .pos-search-bar {
+        order: 1;
+    }
+
+    .pos .ticket-screen .controls > .item {
+        order: 2;
+    }
+
+    .pos .ticket-screen .filter-buttons {
+        order: 3;
+        flex: 1 1 100%;
+    }
+}
+
+@media (max-width: 1100px) {
+    /* El tipo de pedido ya se ve en la cabecera de la orden. */
+    .pos .pos-topheader .badge.bg-info-subtle {
+        display: none !important;
+    }
+
+    /* El botón de tipo del teclado duplicaba la cabecera y dejaba        */
+    /* «Cliente» en 26 px.                                               */
+    .pos .control-buttons .btn.border-0.text-truncate {
+        display: none !important;
+    }
+
+    /* Los botones de la barra inferior no caben en una línea: se        */
+    /* acomodan en dos para no cortar «Cliente».                         */
+    .pos .control-buttons {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    /* Los filtros de tipo de pedido se cortaban al hacer scroll.        */
+    .pos .ticket-screen .filter-buttons {
+        flex-wrap: wrap;
+        overflow: visible;
+    }
+
+    /* Columnas de contacto del cliente: vacías en el bar y robaban      */
+    /* 72 px a la tabla de Cuentas.                                      */
+    .pos .ticket-screen .orders table td:nth-child(4),
+    .pos .ticket-screen .orders table td:nth-child(5),
+    .pos .ticket-screen .orders table td:nth-child(6) {
+        display: none !important;
+    }
+
+    .pos .ticket-screen .orders table {
+        font-size: 12px;
+    }
+
+    .pos .ticket-screen .orders table td,
+    .pos .ticket-screen .orders table th {
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+    }
 }

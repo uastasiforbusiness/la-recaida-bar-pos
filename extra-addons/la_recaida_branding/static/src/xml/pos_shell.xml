@@ -20,16 +20,21 @@
                 </button>
 
                 <nav class="lr-nav" aria-label="Navegación principal">
-                    <button t-foreach="this.modules()" t-as="m" t-key="m.key" type="button"
-                            class="lr-nav-item"
-                            t-att-data-lr-module="m.key"
-                            t-att-class="{'lr-active': this.activeModule() === m.key}"
-                            t-att-title="m.title"
-                            t-on-click="() => this.go(m.key)">
-                        <t t-set="icon" t-value="m.icon"/>
-                        <t t-call="la_recaida_branding.LrIcon"/>
-                        <span class="lr-nav-label" t-out="m.label"/>
-                    </button>
+                    <t t-foreach="this.modules()" t-as="m" t-key="m.key">
+                        <span class="lr-nav-group" t-if="this.groupStart(m)" t-out="m.group"/>
+                        <button type="button"
+                                class="lr-nav-item"
+                                t-att-data-lr-module="m.key"
+                                t-att-class="{'lr-active': this.activeModule() === m.key}"
+                                t-att-title="m.title"
+                                t-att-aria-label="m.title"
+                                t-att-aria-current="this.activeModule() === m.key ? 'page' : false"
+                                t-on-click="() => this.go(m.key)">
+                            <t t-set="name" t-value="m.icon"/>
+                            <t t-call="la_recaida_branding.LrGlyph"/>
+                            <span class="lr-nav-label" t-out="m.label"/>
+                        </button>
+                    </t>
                 </nav>
             </div>
 
@@ -42,56 +47,12 @@
                     </div>
                 </div>
                 <button type="button" class="lr-lock" t-on-click="() => this.lock()" title="Bloquear con PIN">
-                    <t t-set="icon" t-value="'lock'"/>
-                    <t t-call="la_recaida_branding.LrIcon"/>
+                    <t t-set="name" t-value="'lock'"/>
+                    <t t-call="la_recaida_branding.LrGlyph"/>
                     <span class="lr-nav-label">PIN</span>
                 </button>
             </div>
         </aside>
-    </t>
-
-    <t t-name="la_recaida_branding.LrIcon" t-translation="off">
-        <svg class="lr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <g t-if="icon === 'receipt'">
-                <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/>
-                <path d="M9 8h6M9 12h6"/>
-            </g>
-            <g t-elif="icon === 'beer'">
-                <path d="M6 4h9v17H6zM15 8h3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3"/>
-                <path d="M6 8h9"/>
-            </g>
-            <g t-elif="icon === 'printer'">
-                <path d="M6 9V3h12v6"/>
-                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-                <path d="M6 14h12v7H6z"/>
-            </g>
-            <g t-elif="icon === 'cash'">
-                <rect x="3" y="9" width="18" height="11" rx="2"/>
-                <path d="M7 9V5h10v4M7 14h10M12 9v11"/>
-            </g>
-            <g t-elif="icon === 'list'">
-                <path d="M8 6h13M8 12h13M8 18h13"/>
-                <path d="M3 6h.01M3 12h.01M3 18h.01"/>
-            </g>
-            <g t-elif="icon === 'box'">
-                <path d="M21 8l-9-5-9 5v8l9 5 9-5z"/>
-                <path d="M3 8l9 5 9-5M12 13v8"/>
-            </g>
-            <g t-elif="icon === 'users'">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-            </g>
-            <g t-elif="icon === 'settings'">
-                <circle cx="12" cy="12" r="3"/>
-                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 8.96 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.7 8.96a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15.04 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.04A1.7 1.7 0 0 0 20.96 10H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15z"/>
-            </g>
-            <g t-elif="icon === 'lock'">
-                <rect x="4" y="10" width="16" height="11" rx="2"/>
-                <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-            </g>
-        </svg>
     </t>
 
     <!-- Título de pantalla en la barra superior -->
@@ -278,7 +239,10 @@
         <div class="lr-salon-cart" t-if="this.visible()">
             <div class="lr-salon-cart-head">
                 <h3 t-out="'Mesa ' + (this.table()?.table_number ?? '')"/>
-                <span class="lr-salon-cart-pill" t-if="this.guests()" t-out="this.guests() + 'p'"/>
+                <button type="button" class="lr-salon-cart-pill" t-if="this.guests()"
+                        t-on-click="() => this.setGuests()"
+                        title="Cambiar comensales"
+                        t-out="this.guests() + 'p'"/>
                 <button type="button" class="lr-salon-cart-menu"
                         t-att-class="{'lr-active': !this.menuHidden()}"
                         t-att-aria-pressed="this.menuHidden() ? 'false' : 'true'"
@@ -309,10 +273,16 @@
             <div class="lr-salon-cart-foot">
                 <span class="lr-salon-cart-total" t-out="'Total · ' + this.pos.formatCurrency(this.total())"/>
                 <button type="button" class="lr-salon-cart-send"
+                        t-att-class="{'lr-unsent': this.unsent()}"
                         t-att-disabled="this.state.sending or !this.canSend()"
                         t-on-click="() => this.sendComanda()">
                     <t t-if="this.state.sending">Enviando…</t>
-                    <t t-else="">Enviar comanda</t>
+                    <t t-elif="!this.lines().length">Añade productos de la carta</t>
+                    <t t-else="">
+                        Enviar comanda
+                        <span class="lr-salon-cart-count" t-if="this.unsent()"
+                              t-out="this.pendingQty()"/>
+                    </t>
                 </button>
             </div>
         </div>

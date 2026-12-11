@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
-    <t t-name="la_recaida_employees.LoginScreenGrid" t-inherit="pos_hr.LoginScreen" t-inherit-mode="extension">
-        <xpath expr="//div[hasclass('bg-white')][hasclass('rounded')]" position="attributes">
-            <attribute name="class" add="flex-wrap" sep=" "/>
-        </xpath>
-        <xpath expr="//div[hasclass('bg-white')][hasclass('rounded')]" position="inside">
-            <div class="lr-login-grid w-100 pt-3" t-if="this.getLoginEmployees().length">
+    <!-- pos_hr.LoginScreen es una extensión, no una plantilla: heredar de ella
+         deja la extensión sin padre. Se hereda de la plantilla base y el grid
+         se inserta junto al panel de NIP que pos_hr añade tras screen-login. -->
+    <t t-name="la_recaida_employees.LoginScreenGrid" t-inherit="point_of_sale.LoginScreen" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('screen-login')]" position="after">
+            <div class="lr-login-grid"
+                 t-if="this.pos.config.module_pos_hr and this.pos.login and this.getLoginEmployees().length">
                 <button type="button" class="lr-login-emp"
                         t-foreach="this.getLoginEmployees()" t-as="employee" t-key="employee.id"
                         t-on-click="() => this.selectLoginEmployee(employee)">

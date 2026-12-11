@@ -1,0 +1,708 @@
+/* ======================================================================
+   La Recaída Bar — componentes compartidos del POS.
+   Única definición de cabecera, pestaña, segmento, botón, tarjeta, KPI,
+   tabla, píldora, campo, banner y aviso. Sin colores literales: todo sale
+   de tokens.css. Las clases propias de cada pantalla quedan como alias
+   para no romper tours ni marcado existente.
+   ====================================================================== */
+
+/* ------------------------------------------------------------------ */
+/* Foco visible: un solo anillo en todo el POS                         */
+/* ------------------------------------------------------------------ */
+.pos :is(button, [role="tab"], input, select, textarea, a[href], [tabindex]):focus-visible,
+.lr-app :is(button, [role="tab"], input, select, textarea, a[href], [tabindex]):focus-visible {
+    outline: 2px solid var(--lr-accent);
+    outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Iconos compartidos                                                  */
+/* ------------------------------------------------------------------ */
+.pos .lr-glyph {
+    width: 20px;
+    height: 20px;
+    display: block;
+    flex: 0 0 auto;
+}
+
+.pos :is(.lr-btn, .lr-btn-secondary, .lr-admin-btn-small, .lr-inv-btn, .lr-split-back) .lr-glyph {
+    width: 18px;
+    height: 18px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cabecera de pantalla                                                */
+/* ------------------------------------------------------------------ */
+.pos :is(.lr-screen-head, .lr-admin-head, .lr-inv-head, .lr-emp-head),
+.pos .lr-tools-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 4px 0 var(--lr-space-4);
+    border-bottom: 1px solid var(--lr-line);
+    flex-wrap: wrap;
+}
+
+.pos :is(.lr-screen-title, .lr-admin-title, .lr-inv-title, .lr-emp-title),
+.pos .lr-tools-titles {
+    flex: 1;
+    min-width: 0;
+}
+
+.pos :is(.lr-screen-title, .lr-admin-title, .lr-inv-title, .lr-emp-title) h1,
+.pos .lr-tools-titles h1 {
+    margin: 0;
+    font-family: var(--lr-font-display);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    color: var(--lr-text);
+}
+
+.pos :is(.lr-screen-title, .lr-admin-title, .lr-inv-title, .lr-emp-title) p,
+.pos .lr-tools-titles p {
+    margin: 2px 0 0;
+    color: var(--lr-muted);
+    font-size: 12px;
+}
+
+.pos :is(.lr-screen-back, .lr-admin-back, .lr-inv-back, .lr-emp-back) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--lr-control-h);
+    min-width: var(--lr-control-h);
+    height: var(--lr-control-h);
+    padding: 0;
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius-sm);
+    background: var(--lr-tile);
+    color: var(--lr-text);
+    cursor: pointer;
+}
+
+.pos :is(.lr-screen-back, .lr-admin-back, .lr-inv-back, .lr-emp-back):hover {
+    border-color: var(--lr-accent);
+    color: var(--lr-accent);
+}
+
+.pos :is(.lr-screen-refresh, .lr-admin-refresh, .lr-inv-refresh, .lr-emp-refresh),
+.pos .lr-tools-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lr-space-2);
+    min-height: var(--lr-control-h);
+    padding: 0 var(--lr-space-4);
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius-sm);
+    background: var(--lr-tile);
+    color: var(--lr-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.pos :is(.lr-screen-refresh, .lr-admin-refresh, .lr-inv-refresh, .lr-emp-refresh):hover,
+.pos .lr-tools-refresh:hover {
+    border-color: var(--lr-accent);
+    color: var(--lr-accent);
+}
+
+.pos :is(.lr-screen-refresh, .lr-admin-refresh, .lr-inv-refresh, .lr-emp-refresh):disabled,
+.pos .lr-tools-refresh:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pestañas y segmentos                                                */
+/* ------------------------------------------------------------------ */
+.pos :is(.lr-tabs, .lr-admin-tabs) {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 14px 0 var(--lr-space-4);
+    border-bottom: 1px solid var(--lr-line);
+    scrollbar-width: thin;
+}
+
+.pos :is(.lr-tab, .lr-admin-tab) {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--lr-control-h);
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: var(--lr-radius-full);
+    background: transparent;
+    color: var(--lr-muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pos :is(.lr-tab, .lr-admin-tab):hover {
+    color: var(--lr-text);
+    background: var(--lr-tile);
+}
+
+.pos :is(.lr-tab, .lr-admin-tab).lr-active {
+    background: var(--lr-accent);
+    border-color: var(--lr-accent);
+    color: var(--lr-on-accent);
+    font-weight: 600;
+}
+
+.pos :is(.lr-segment, .lr-inv-segment, .lr-emp-segment, .lr-admin-periods) {
+    display: inline-flex;
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius-sm);
+    overflow: hidden;
+    background: var(--lr-tile);
+}
+
+.pos :is(.lr-segment, .lr-inv-segment, .lr-emp-segment, .lr-admin-periods) button {
+    border: 0;
+    background: transparent;
+    color: var(--lr-muted);
+    font: inherit;
+    font-size: 12px;
+    min-height: var(--lr-control-h);
+    padding: 0 14px;
+    cursor: pointer;
+}
+
+.pos :is(.lr-segment, .lr-inv-segment, .lr-emp-segment, .lr-admin-periods) button.lr-active {
+    background: var(--lr-accent);
+    color: var(--lr-on-accent);
+    font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Botones                                                             */
+/* ------------------------------------------------------------------ */
+.pos .lr-btn,
+.pos :is(.lr-btn-primary, .lr-btn-secondary, .lr-btn-danger, .lr-admin-btn-primary, .lr-admin-btn-secondary, .lr-admin-btn-small, .lr-admin-btn-small-danger, .lr-admin-btn-danger, .lr-emp-primary, .lr-emp-ghost, .lr-emp-danger, .lr-inv-btn, .lr-inv-btn-primary, .lr-inv-btn-danger, .lr-split-primary, .lr-split-back, .lr-split-refresh) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lr-space-2);
+    min-height: var(--lr-control-h);
+    padding: 0 var(--lr-space-4);
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius-sm);
+    background: var(--lr-tile);
+    color: var(--lr-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.pos :is(.lr-btn, .lr-btn-primary, .lr-btn-secondary, .lr-btn-danger, .lr-admin-btn-primary, .lr-admin-btn-secondary, .lr-admin-btn-small, .lr-admin-btn-small-danger, .lr-admin-btn-danger, .lr-emp-primary, .lr-emp-ghost, .lr-emp-danger, .lr-inv-btn, .lr-inv-btn-primary, .lr-inv-btn-danger, .lr-split-primary, .lr-split-back, .lr-split-refresh):disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.pos :is(.lr-btn, .lr-btn-secondary, .lr-admin-btn-secondary, .lr-emp-ghost, .lr-admin-btn-small, .lr-inv-btn, .lr-split-back, .lr-split-refresh):hover {
+    border-color: var(--lr-accent);
+    color: var(--lr-accent);
+}
+
+.pos :is(.lr-btn--primary, .lr-btn-primary, .lr-admin-btn-primary, .lr-emp-primary, .lr-inv-btn-primary, .lr-split-primary) {
+    border-color: var(--lr-accent);
+    background: var(--lr-accent);
+    color: var(--lr-on-accent);
+}
+
+.pos :is(.lr-btn--primary, .lr-btn-primary, .lr-admin-btn-primary, .lr-emp-primary, .lr-inv-btn-primary, .lr-split-primary):hover {
+    background: var(--lr-accent);
+    color: var(--lr-on-accent);
+    opacity: 0.92;
+}
+
+.pos :is(.lr-btn--danger, .lr-btn-danger, .lr-admin-btn-small-danger, .lr-admin-btn-danger, .lr-emp-danger, .lr-inv-btn-danger) {
+    border-color: var(--lr-danger);
+    background: transparent;
+    color: var(--lr-danger);
+}
+
+.pos :is(.lr-btn--danger, .lr-btn-danger, .lr-admin-btn-small-danger, .lr-admin-btn-danger, .lr-emp-danger, .lr-inv-btn-danger):hover {
+    border-color: var(--lr-danger);
+    color: var(--lr-danger);
+    background: var(--lr-danger-soft);
+}
+
+.pos :is(.lr-btn--icon, .lr-btn--small, .lr-admin-btn-small, .lr-inv-btn) {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 11px;
+}
+
+.pos :is(.lr-btn--small, .lr-admin-btn-small) {
+    background: transparent;
+    color: var(--lr-accent);
+}
+
+.pos .lr-btn--icon {
+    width: var(--lr-control-h);
+    min-width: var(--lr-control-h);
+    min-height: var(--lr-control-h);
+    padding: 0;
+}
+
+/* Grupo de acciones alineado a la derecha */
+.pos :is(.lr-row-actions, .lr-admin-row-actions, .lr-inv-actions, .lr-admin-actions-inline) {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tarjetas y KPI                                                      */
+/* ------------------------------------------------------------------ */
+.pos :is(.lr-card, .lr-admin-card, .lr-inv-card) {
+    background: var(--lr-surface);
+    border: 1px solid var(--lr-line);
+    border-radius: var(--lr-radius);
+    padding: var(--lr-space-4);
+    min-width: 0;
+}
+
+.pos :is(.lr-card-head, .lr-admin-card-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lr-space-3);
+    margin-bottom: var(--lr-space-3);
+}
+
+.pos :is(.lr-card-head, .lr-admin-card-head, .lr-admin-section-head) h2 {
+    margin: 0;
+    font-family: var(--lr-font-display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--lr-text);
+}
+
+.pos :is(.lr-kpi, .lr-admin-kpi, .lr-inv-stats article, .lr-emp-stats article) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lr-space-1);
+    padding: var(--lr-space-4);
+    background: var(--lr-surface);
+    border: 1px solid var(--lr-line);
+    border-radius: var(--lr-radius);
+}
+
+.pos :is(.lr-kpi, .lr-admin-kpi, .lr-inv-stats article, .lr-emp-stats article) span {
+    color: var(--lr-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.pos :is(.lr-kpi, .lr-admin-kpi, .lr-inv-stats article, .lr-emp-stats article) strong {
+    font-family: var(--lr-font-display);
+    font-size: 24px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--lr-text);
+}
+
+.pos :is(.lr-kpi, .lr-admin-kpi, .lr-inv-stats article, .lr-emp-stats article) small {
+    color: var(--lr-muted);
+    font-size: 11px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tablas                                                              */
+/* ------------------------------------------------------------------ */
+.pos :is(.lr-table, .lr-admin-table, .lr-inv-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    color: var(--lr-text);
+}
+
+.pos :is(.lr-table, .lr-admin-table, .lr-inv-table) th {
+    text-align: left;
+    color: var(--lr-muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 500;
+    padding: 0 8px var(--lr-space-2);
+    border-bottom: 1px solid var(--lr-line);
+}
+
+.pos :is(.lr-table, .lr-admin-table, .lr-inv-table) td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--lr-line);
+    vertical-align: middle;
+}
+
+.pos :is(.lr-table, .lr-admin-table, .lr-inv-table) tr:last-child td {
+    border-bottom: 0;
+}
+
+.pos :is(.lr-table, .lr-admin-table, .lr-inv-table) td strong {
+    display: block;
+    font-weight: 500;
+}
+
+.pos :is(.lr-table, .lr-admin-table, .lr-inv-table) td small {
+    color: var(--lr-muted);
+    font-size: 10px;
+}
+
+.pos .lr-cell-action {
+    text-align: right;
+}
+
+/* ------------------------------------------------------------------ */
+/* Píldoras de estado                                                  */
+/* ------------------------------------------------------------------ */
+.pos :is(.lr-pill, .lr-admin-pill, .lr-inv-pill, .lr-sent-badge) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--lr-ok);
+    background: var(--lr-ok-soft);
+    color: var(--lr-ok);
+    border-radius: var(--lr-radius-full);
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.pos :is(.lr-pill--warn, .lr-inv-pill-low) {
+    border-color: var(--lr-warn);
+    background: var(--lr-warn-soft);
+    color: var(--lr-warn);
+}
+
+.pos :is(.lr-pill--danger, .lr-inv-pill-out) {
+    border-color: var(--lr-danger);
+    background: var(--lr-danger-soft);
+    color: var(--lr-danger);
+}
+
+.pos :is(.lr-pill--info) {
+    border-color: var(--lr-info);
+    background: var(--lr-info-soft);
+    color: var(--lr-info);
+}
+
+.pos :is(.lr-pill--muted, .lr-admin-pill-off) {
+    border-color: var(--lr-line-2);
+    background: transparent;
+    color: var(--lr-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Campos: input, select, textarea, casilla                            */
+/* ------------------------------------------------------------------ */
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--lr-muted);
+}
+
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) > span {
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.pos :is(.lr-input, .lr-select, .lr-textarea, .lr-admin-search, .lr-inv-count-input),
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) input,
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) select,
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) textarea,
+.pos .lr-admin-field-wide {
+    grid-column: 1 / -1;
+}
+
+.pos .lr-admin-select {
+    min-height: var(--lr-control-h);
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius-sm);
+    background: var(--lr-tile);
+    color: var(--lr-text);
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) textarea,
+.pos .lr-textarea {
+    min-height: 58px;
+    resize: vertical;
+}
+
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) select[multiple],
+.pos .lr-select[multiple] {
+    min-height: 86px;
+}
+
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) input:focus,
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) select:focus,
+.pos :is(.lr-field, .lr-admin-field, .lr-inv-field) textarea:focus,
+.pos .lr-admin-search:focus,
+.pos .lr-admin-select:focus {
+    outline: 0;
+    border-color: var(--lr-accent);
+    box-shadow: var(--lr-focus-ring);
+}
+
+.pos :is(.lr-check, .lr-admin-check, .lr-inv-check, .lr-inv-auto) {
+    display: flex;
+    align-items: center;
+    gap: var(--lr-space-2);
+    color: var(--lr-text);
+    font-size: 12px;
+    min-height: var(--lr-control-h);
+}
+
+.pos :is(.lr-check, .lr-admin-check, .lr-inv-check, .lr-inv-auto) input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--lr-accent);
+}
+
+/* Selector de archivo con el mismo lenguaje que un botón */
+.pos .lr-file {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--lr-control-h);
+    padding: 0 var(--lr-space-4);
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius-sm);
+    background: var(--lr-tile);
+    color: var(--lr-text);
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.pos .lr-file input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ */
+/* Avisos: banner de página y aviso flotante                           */
+/* ------------------------------------------------------------------ */
+.pos :is(.lr-banner, .lr-admin-message, .lr-inv-message, .lr-emp-message, .lr-tools-message) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lr-space-2);
+    padding: 26px;
+    border: 1px dashed var(--lr-line-2);
+    border-radius: var(--lr-radius);
+    color: var(--lr-muted);
+    text-align: center;
+    font-size: 13px;
+}
+
+.pos :is(.lr-banner--error, .lr-admin-error, .lr-admin-denied, .lr-inv-error, .lr-emp-error, .lr-split-error) {
+    border-color: var(--lr-danger);
+    border-style: solid;
+    background: var(--lr-danger-soft);
+    color: var(--lr-danger);
+}
+
+.pos :is(.lr-banner--ok) {
+    border-color: var(--lr-ok);
+    border-style: solid;
+    background: var(--lr-ok-soft);
+    color: var(--lr-ok);
+}
+
+.pos :is(.lr-toast, .lr-inv-toast, .lr-emp-toast, .lr-catalog-toast, .lr-admin-toast) {
+    position: fixed;
+    right: var(--lr-space-5);
+    bottom: var(--lr-space-5);
+    z-index: 1080;
+    max-width: 420px;
+    padding: var(--lr-space-3) var(--lr-space-4);
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius);
+    background: var(--lr-elevated);
+    color: var(--lr-text);
+    font-size: 12px;
+    box-shadow: var(--lr-shadow-2);
+}
+
+.pos .lr-catalog-toast {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: var(--lr-radius-full);
+    padding: 10px 18px;
+    pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cajón y diálogo                                                     */
+/* ------------------------------------------------------------------ */
+.pos :is(.lr-modal, .lr-admin-modal, .lr-inv-modal, .lr-emp-drawer) {
+    position: fixed;
+    inset: 0;
+    z-index: 1070;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.pos :is(.lr-backdrop, .lr-admin-backdrop, .lr-inv-backdrop, .lr-emp-backdrop) {
+    position: absolute;
+    inset: 0;
+    background: var(--lr-bg);
+    opacity: 0.72;
+}
+
+.pos :is(.lr-panel, .lr-admin-dialog, .lr-inv-panel, .lr-emp-panel) {
+    position: relative;
+    width: min(560px, 94vw);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--lr-surface);
+    border-left: 1px solid var(--lr-line-2);
+    box-shadow: var(--lr-shadow-2);
+}
+
+.pos .lr-admin-modal,
+.pos .lr-inv-modal {
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.pos :is(.lr-admin-dialog, .lr-modal-dialog) {
+    width: min(520px, 96vw);
+    max-height: 92vh;
+    height: auto;
+    overflow-y: auto;
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius);
+}
+
+.pos :is(.lr-panel-head, .lr-admin-dialog-head, .lr-inv-panel-head, .lr-emp-panel-head) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--lr-space-3);
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--lr-line);
+}
+
+.pos :is(.lr-panel-head, .lr-admin-dialog-head, .lr-inv-panel-head, .lr-emp-panel-head) h2 {
+    margin: 0;
+    font-family: var(--lr-font-display);
+    font-size: 17px;
+    color: var(--lr-text);
+}
+
+.pos :is(.lr-panel-head, .lr-admin-dialog-head, .lr-inv-panel-head, .lr-emp-panel-head) p {
+    margin: 3px 0 0;
+    color: var(--lr-muted);
+    font-size: 11px;
+}
+
+.pos :is(.lr-panel-body, .lr-admin-dialog-body, .lr-inv-panel-body, .lr-emp-panel-body) {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lr-space-3);
+}
+
+.pos :is(.lr-admin-dialog-body) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pos :is(.lr-panel-foot, .lr-admin-dialog-foot, .lr-inv-panel-foot, .lr-emp-panel-foot) {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lr-space-2);
+    padding: 14px 20px;
+    border-top: 1px solid var(--lr-line);
+}
+
+.pos :is(.lr-panel-close, .lr-admin-dialog-close, .lr-inv-close, .lr-emp-close) {
+    width: var(--lr-control-h);
+    height: var(--lr-control-h);
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius-sm);
+    background: transparent;
+    color: var(--lr-muted);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pos :is(.lr-panel-close, .lr-admin-dialog-close, .lr-inv-close, .lr-emp-close):hover {
+    border-color: var(--lr-danger);
+    color: var(--lr-danger);
+}
+
+/* ------------------------------------------------------------------ */
+/* Botón de archivo (input file) en formularios                        */
+/* ------------------------------------------------------------------ */
+.pos .lr-file-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lr-space-2);
+    position: relative;
+    overflow: hidden;
+    min-height: var(--lr-control-h);
+    padding: 0 var(--lr-space-4);
+    border: 1px solid var(--lr-line-2);
+    border-radius: var(--lr-radius-sm);
+    background: var(--lr-tile);
+    color: var(--lr-text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pos .lr-file-btn input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilidades                                                          */
+/* ------------------------------------------------------------------ */
+.pos .lr-mono {
+    font-family: var(--lr-font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.pos .lr-muted {
+    color: var(--lr-muted);
+}
+
+@media (max-width: 760px) {
+    .pos :is(.lr-admin-dialog-body) {
+        grid-template-columns: 1fr;
+    }
+}

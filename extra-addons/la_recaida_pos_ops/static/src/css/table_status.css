@@ -1,9 +1,9 @@
 /* La Recaída — tiempo de mesa, semáforo de demora y tipo de pedido. */
 
 .pos .lr-table-delayed {
-    background: #d94a3d;
-    border-radius: 999px;
-    color: #fff;
+    background: var(--lr-danger);
+    border-radius: var(--lr-radius-full);
+    color: var(--lr-on-accent);
     font-size: 0.66rem;
     font-weight: 600;
     letter-spacing: 0.02em;
@@ -13,25 +13,25 @@
 }
 
 .pos .lr-dot-delayed {
-    background: #d94a3d;
+    background: var(--lr-danger);
 }
 
 .pos .floor-kanban .o_fp_table:has(.lr-dot-delayed) {
-    border-color: #d94a3d !important;
+    border-color: var(--lr-danger) !important;
 }
 
 /* "Se fue sin pagar": azul, distinto de rojo de bloqueo. */
 .pos .lr-dot-abandoned {
-    background: #3d7fd9;
+    background: var(--lr-info);
 }
 
 .pos .floor-kanban .o_fp_table:has(.lr-dot-abandoned) {
-    border-color: #3d7fd9 !important;
+    border-color: var(--lr-info) !important;
 }
 
 .pos .lr-table-action-abandon {
-    border-color: rgba(61, 127, 217, 0.55);
-    color: #8fb8f2;
+    border-color: var(--lr-info);
+    color: var(--lr-info);
 }
 
 .pos .lr-order-type {

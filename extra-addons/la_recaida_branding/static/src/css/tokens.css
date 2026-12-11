@@ -1,10 +1,10 @@
-/* La Recaída Bar — tokens de diseño compartidos del POS.
-   Única definición de las variables --lr-*; branding.css y pos_shell.css
-   solo consumen estas variables. */
+/* La Recaída Bar — tokens de diseño compartidos del POS y del KDS.
+   Única definición de color, tipografía, espacio, radio, altura y estado.
+   Ninguna hoja de pantalla declara colores literales: solo consume estas
+   variables. El KDS usa el contenedor .lr-app. */
 
-/* Tema oscuro (valores vigentes del design system Stitch; conserva los
-   tokens de la paleta original que siguen usándose). */
-.pos {
+:where(.pos, .lr-app) {
+    /* Superficies y líneas */
     --lr-line: rgba(255, 255, 255, 0.07);
     --lr-line-2: rgba(255, 255, 255, 0.12);
     --lr-bg: #0a0a0a;
@@ -13,19 +13,59 @@
     --lr-tile: #161616;
     --lr-elevated: #181818;
     --lr-interactive: #1e1e1e;
+
+    /* Texto */
     --lr-text: #fafafa;
     --lr-muted: #8e8e93;
-    --lr-accent: #e59a24;
     --lr-sand: #dfc498;
-    --lr-radius: 12px;
-    --lr-surface-2: #262019;
-    --lr-border: rgba(223, 196, 152, 0.14);
+
+    /* Acento */
+    --lr-accent: #e59a24;
     --lr-accent-soft: #dfc498;
+    --lr-on-accent: #120a00;
+
+    /* Estados (texto, borde y fondo suave) */
+    --lr-ok: #22c55e;
+    --lr-ok-soft: rgba(34, 197, 94, 0.12);
+    --lr-warn: #e59a24;
+    --lr-warn-soft: rgba(229, 154, 36, 0.12);
+    --lr-danger: #ff5449;
+    --lr-danger-soft: rgba(255, 84, 73, 0.12);
+    --lr-info: #4f8ef7;
+    --lr-info-soft: rgba(79, 142, 247, 0.12);
+    --lr-selected: rgba(229, 154, 36, 0.16);
+
+    /* Espacio, radio y altura táctil */
+    --lr-space-1: 4px;
+    --lr-space-2: 8px;
+    --lr-space-3: 12px;
+    --lr-space-4: 16px;
+    --lr-space-5: 24px;
+    --lr-space-6: 32px;
+    --lr-radius-sm: 8px;
+    --lr-radius: 12px;
+    --lr-radius-lg: 18px;
+    --lr-radius-full: 999px;
+    --lr-control-h: 44px;
+    --lr-control-h-lg: 48px;
+
+    /* Elevación y foco */
+    --lr-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --lr-shadow-2: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --lr-focus-ring: 0 0 0 2px rgba(229, 154, 36, 0.45);
+    --lr-overlay: rgba(10, 8, 5, 0.62);
+
+    /* Tipografía */
+    --lr-font-ui: "Geist", system-ui, -apple-system, sans-serif;
+    --lr-font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+    --lr-font-mono: "Geist Mono", ui-monospace, monospace;
 }
 
-/* Tema claro elegido en La Recaida > Configuracion POS (lr_theme = light). */
+/* Tema claro elegido en La Recaida > Configuracion POS (lr_theme = light).
+   Es el único interruptor: aplica a todas las pantallas, incluido Salón. */
 body.pos.lr-theme-light,
-body.pos.lr-theme-light .pos {
+body.pos.lr-theme-light .pos,
+body.pos.lr-theme-light .lr-app {
     --lr-line: rgba(0, 0, 0, 0.08);
     --lr-line-2: rgba(0, 0, 0, 0.14);
     --lr-bg: #f6f4f1;
@@ -36,6 +76,21 @@ body.pos.lr-theme-light .pos {
     --lr-interactive: #efeae4;
     --lr-text: #1a1612;
     --lr-muted: #6f655b;
-    --lr-accent: #b5700d;
     --lr-sand: #8c6a3f;
+    --lr-accent: #b5700d;
+    --lr-accent-soft: #8c6a3f;
+    --lr-on-accent: #ffffff;
+    --lr-ok: #168039;
+    --lr-ok-soft: rgba(22, 128, 57, 0.1);
+    --lr-warn: #a8600a;
+    --lr-warn-soft: rgba(168, 96, 10, 0.1);
+    --lr-danger: #c0392b;
+    --lr-danger-soft: rgba(192, 57, 43, 0.1);
+    --lr-info: #1f63c9;
+    --lr-info-soft: rgba(31, 99, 201, 0.1);
+    --lr-shadow-1: 0 1px 2px rgba(54, 43, 29, 0.08);
+    --lr-shadow-2: 0 10px 30px rgba(54, 43, 29, 0.14);
+    --lr-focus-ring: 0 0 0 2px rgba(181, 112, 13, 0.4);
+    --lr-overlay: rgba(26, 22, 18, 0.38);
+    --lr-selected: #faeeda;
 }

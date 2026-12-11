@@ -19,13 +19,12 @@ import { LR_TOOL_SOURCES } from "./tools_screen";
 import { lrNotifyError } from "./notify";
 
 const MODULES = [
-    { key: "comandas", label: "Punto de venta", icon: "receipt", title: "Punto de venta" },
-    { key: "cuentas", label: "Cuentas", icon: "list", title: "Cuentas abiertas" },
-    { key: "carta", label: "Carta", icon: "beer", title: "Catálogo y Precios" },
-    { key: "caja", label: "Caja", icon: "cash", title: "Caja, Cobros y Cierre" },
-    { key: "inventario", label: "Inventario", icon: "box", title: "Control de Stock" },
-    { key: "personal", label: "Empleados", icon: "users", title: "Empleados" },
-    { key: "configuracion", label: "Configuración", icon: "settings", title: "Centro de control La Recaida" },
+    { key: "comandas", label: "Punto de venta", icon: "receipt", title: "Punto de venta", group: "Venta" },
+    { key: "cuentas", label: "Cuentas", icon: "list", title: "Cuentas abiertas", group: "Venta" },
+    { key: "carta", label: "Carta y precios", icon: "beer", title: "Catálogo y Precios", group: "Venta" },
+    { key: "inventario", label: "Inventario", icon: "box", title: "Control de Stock", group: "Operación" },
+    { key: "personal", label: "Personal", icon: "users", title: "Personal", group: "Operación" },
+    { key: "configuracion", label: "Configuración", icon: "settings", title: "Consola de encargado", group: "Sistema" },
 ];
 
 export class LrSidebar extends Component {
@@ -34,6 +33,18 @@ export class LrSidebar extends Component {
     setup() {
         document.title = _t("Uastasi POS");
         this.pos = usePos();
+        // El rail arranca con etiquetas en pantallas de 1280 px o más. La
+        // preferencia del operador se recuerda entre recargas. Si el navegador
+        // bloquea localStorage, se usa el ancho de la pantalla.
+        let railPref = null;
+        try {
+            railPref = localStorage.getItem("lr_sidebar");
+        } catch {
+            railPref = null;
+        }
+        const railExpanded =
+            railPref === null ? window.innerWidth >= 1280 : railPref === "expanded";
+        document.body.classList.toggle("lr-sidebar-expanded", railExpanded);
         const stored = sessionStorage.getItem("lr_active_module");
         this.state = proxy({
             // "mesas", "impresion" y "caja" fueron módulos/botones propios: se normaliza.
@@ -56,6 +67,17 @@ export class LrSidebar extends Component {
 
     modules() {
         return MODULES.filter((m) => m.key !== "configuracion" || this.state.canConfigure);
+    }
+
+    // Primer módulo de cada grupo: la plantilla pinta ahí el rótulo.
+    groupStart(module) {
+        const list = this.modules();
+        const index = list.findIndex((m) => m.key === module.key);
+        return index === 0 || list[index - 1].group !== module.group;
+    }
+
+    collapsed() {
+        return !document.body.classList.contains("lr-sidebar-expanded");
     }
 
     isLogin() {
@@ -141,7 +163,12 @@ export class LrSidebar extends Component {
     }
 
     toggleSidebar() {
-        document.body.classList.toggle("lr-sidebar-expanded");
+        const expanded = document.body.classList.toggle("lr-sidebar-expanded");
+        try {
+            localStorage.setItem("lr_sidebar", expanded ? "expanded" : "collapsed");
+        } catch {
+            // Preferencia solo para esta sesión.
+        }
     }
 
     lock() {
@@ -233,13 +260,15 @@ export class LrTopbarTitle extends Component {
             const moduleKey = this.pos.router.currentScreenParams().module;
             return LR_TOOL_SOURCES[moduleKey]?.title || "Módulo";
         }
+        // Las pantallas con cabecera propia no repiten su título en la barra
+        // superior: el nombre vive en un solo lugar.
         const titles = {
             FloorScreen: "Salón · comandero",
             ProductScreen: "",
-            LrCatalogScreen: "Catálogo y Precios",
-            LrAdminScreen: "Consola de encargado",
-            LrEmployeeScreen: "Personal",
-            LrInventoryScreen: "Inventario",
+            LrCatalogScreen: "",
+            LrAdminScreen: "",
+            LrEmployeeScreen: "",
+            LrInventoryScreen: "",
             PaymentScreen: "Cobrar",
             TicketScreen: "Cuentas abiertas",
         };
@@ -821,6 +850,23 @@ export class LrSalonCart extends Component {
         );
     }
 
+    // Una mesa recién abierta no tiene comanda: el botón de envío se marca
+    // como pendiente hasta el primer envío.
+    unsent() {
+        return Boolean(this.lines().length) && !lrOrderWasSent(this.order());
+    }
+
+    pendingQty() {
+        return this.lines().reduce((total, line) => total + line.getQuantity(), 0);
+    }
+
+    async setGuests() {
+        if (this.order()?.finalized) {
+            return;
+        }
+        await this.pos.setCustomerCount(this.order());
+    }
+
     menuHidden() {
         return salonUi.menuHidden;
     }
@@ -1071,6 +1117,17 @@ patch(PosStore.prototype, {
     // hasta elegir Salón, Barra o Para llevar.
     shouldSelectPreset() {
         return false;
+    },
+    // Abrir una mesa no escribe comensales a mano: se toman de los asientos
+    // y se ajustan después desde la píldora del carrito.
+    async ensureGuestCustomerCount(order) {
+        if (order && !order.finalized && !order.uiState.guestSetted) {
+            order.uiState.guestSetted = true;
+            if (order.table_id && !order.isSynced) {
+                order.setCustomerCount(order.table_id.seats || 1);
+            }
+        }
+        return true;
     },
     // Quien cobra depende del PIN de la sesión: al entrar o salir un empleado
     // se recalcula si el cobro está disponible en la pantalla de venta.

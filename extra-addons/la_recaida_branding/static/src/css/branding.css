@@ -26,14 +26,14 @@
 .pos .control-button.highlight {
     background-color: var(--lr-accent);
     border-color: var(--lr-accent);
-    color: #14100c;
+    color: var(--lr-on-accent);
     font-weight: 600;
 }
 .pos .btn-primary:hover,
 .pos .btn-success:hover {
     background-color: var(--lr-accent-soft);
     border-color: var(--lr-accent-soft);
-    color: #14100c;
+    color: var(--lr-on-accent);
 }
 
 /* 4. Tarjetas de producto: superficie oscura, borde fino, sin sombras fuertes. */
@@ -100,7 +100,7 @@
    9. Pantalla de NIP / bloqueo (login-overlay) — diseño docs/ui-reference/02
    ====================================================================== */
 .pos .login-overlay {
-    background: #0a0a0a !important;
+    background: var(--lr-bg) !important;
     background-image: none !important;
 }
 
@@ -140,18 +140,18 @@
     font-weight: 600 !important;
     line-height: 32px !important;
     letter-spacing: -0.5px !important;
-    color: #fafafa !important;
+    color: var(--lr-text) !important;
     font-variant-numeric: tabular-nums;
 }
 .pos .login-overlay .timer-day {
-    color: #dfc498 !important;
+    color: var(--lr-sand) !important;
     font-size: 11px !important;
     font-weight: 500 !important;
     letter-spacing: 0.3px;
     line-height: 14px !important;
 }
 .pos .login-overlay .timer-date {
-    color: #8e8e93 !important;
+    color: var(--lr-muted) !important;
     font-size: 12px !important;
     line-height: 16px !important;
 }
@@ -168,7 +168,7 @@
     border-radius: 9999px !important;
     border: 1px solid rgba(223, 196, 152, 0.3) !important;
     object-fit: cover;
-    background: #0a0a0a;
+    background: var(--lr-bg);
 }
 .pos .login-overlay .screen-login-logo::after {
     content: "";
@@ -178,8 +178,8 @@
     width: 10px;
     height: 10px;
     border-radius: 9999px;
-    background: #22c55e;
-    box-shadow: 0 0 0 2px #0a0a0a;
+    background: var(--lr-ok);
+    box-shadow: 0 0 0 2px var(--lr-bg);
 }
 
 /* Ocultar el título de la pantalla de apertura. */
@@ -211,7 +211,7 @@
     background-color: rgba(22, 22, 22, 0.65) !important;
     border: 1px solid rgba(250, 250, 250, 0.12) !important;
     border-radius: 8px !important;
-    color: #fafafa !important;
+    color: var(--lr-text) !important;
     font-family: "Geist Mono", ui-monospace, monospace !important;
     font-size: 15px !important;
     letter-spacing: 0.15em;
@@ -220,10 +220,10 @@
 .pos .login-overlay .screen-login input.form-control::placeholder {
     font-family: "Geist", system-ui, sans-serif !important;
     letter-spacing: normal;
-    color: #8e8e93 !important;
+    color: var(--lr-muted) !important;
 }
 .pos .login-overlay .screen-login input.form-control:focus {
-    border-color: #e59a24 !important;
+    border-color: var(--lr-accent) !important;
     box-shadow: 0 0 0 1px rgba(229, 154, 36, 0.4) !important;
     background-color: rgba(30, 30, 30, 0.85) !important;
     outline: none !important;
@@ -240,7 +240,7 @@
     background-color: rgba(30, 30, 30, 0.85) !important;
     border: 1px solid rgba(250, 250, 250, 0.09) !important;
     border-radius: 8px !important;
-    color: #8e8e93 !important;
+    color: var(--lr-muted) !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -249,8 +249,8 @@
 .pos .login-overlay .screen-login button.btn.btn-secondary:hover,
 .pos .login-overlay .screen-login button.select-cashier:hover,
 .pos .login-overlay .screen-login button.mobile-scanner:hover {
-    background-color: #181818 !important;
-    color: #fafafa !important;
+    background-color: var(--lr-elevated) !important;
+    color: var(--lr-text) !important;
 }
 .pos .login-overlay .screen-login button.btn.btn-secondary i {
     font-size: 20px !important;
@@ -259,17 +259,17 @@
 
 /* ---- Acción inferior "Descartar" ----------------------------------- */
 .pos .login-overlay .select-logout {
-    background-color: #1e1e1e !important;
+    background-color: var(--lr-interactive) !important;
     border: 1px solid rgba(250, 250, 250, 0.09) !important;
     border-radius: 8px !important;
-    color: #fafafa !important;
+    color: var(--lr-text) !important;
     font-size: 13px !important;
     font-weight: 500 !important;
     padding: 10px 20px !important;
     box-shadow: none !important;
 }
 .pos .login-overlay .select-logout:hover {
-    background-color: #262626 !important;
+    background-color: var(--lr-interactive) !important;
 }
 
 /* Botón táctil de desbloqueo (añadido por el módulo). */
@@ -278,10 +278,10 @@
     min-width: 48px !important;
     height: 48px !important;
     padding: 0 !important;
-    background-color: #e59a24 !important;
-    border: 1px solid #e59a24 !important;
+    background-color: var(--lr-accent) !important;
+    border: 1px solid var(--lr-accent) !important;
     border-radius: 8px !important;
-    color: #120a00 !important;
+    color: var(--lr-on-accent) !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -341,27 +341,6 @@
     background: var(--lr-bg) !important;
     background-image: none !important;
 }
-.pos .o_fp_table {
-    background: rgba(22, 22, 22, 0.85) !important;
-    border: 1px solid var(--lr-line) !important;
-    border-radius: var(--lr-radius) !important;
-    color: var(--lr-text) !important;
-    box-shadow: none !important;
-}
-.pos .o_fp_table:hover {
-    border-color: rgba(229, 154, 36, 0.55) !important;
-}
-.pos .o_fp_table.o_fp_table_selected,
-.pos .o_fp_table.table.active {
-    border-color: var(--lr-accent) !important;
-}
-.pos .o_fp_table .o_fp_table_number {
-    color: var(--lr-text) !important;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
-}
-.pos .o_fp_table .table-timer-badge {
-    color: var(--lr-sand) !important;
-}
 .pos .floor-selector .btn {
     background: var(--lr-tile) !important;
     border: 1px solid var(--lr-line) !important;
@@ -378,7 +357,7 @@
 .pos .btn-primary {
     background: var(--lr-accent) !important;
     border-color: var(--lr-accent) !important;
-    color: #120a00 !important;
+    color: var(--lr-on-accent) !important;
     font-weight: 600 !important;
     border-radius: 12px !important;
     box-shadow: none !important;
@@ -426,7 +405,7 @@
 }
 .pos .product,
 .pos .product .product-content {
-    background: rgba(22, 22, 22, 0.85) !important;
+    background: var(--lr-tile) !important;
     border: 1px solid var(--lr-line) !important;
     border-radius: var(--lr-radius) !important;
     color: var(--lr-text) !important;
@@ -521,7 +500,7 @@
 .pos input.form-control,
 .pos .form-control,
 .pos select.form-select {
-    background: rgba(22, 22, 22, 0.85) !important;
+    background: var(--lr-tile) !important;
     border: 1px solid var(--lr-line-2) !important;
     color: var(--lr-text) !important;
     border-radius: 8px !important;
@@ -536,7 +515,7 @@
 
 /* --- Scrollbars discretas --- */
 .pos ::-webkit-scrollbar { width: 10px; height: 10px; }
-.pos ::-webkit-scrollbar-thumb { background: #262626; border-radius: 9999px; }
+.pos ::-webkit-scrollbar-thumb { background: var(--lr-interactive); border-radius: 9999px; }
 .pos ::-webkit-scrollbar-track { background: transparent; }
 
 /* --- Correcciones de contraste (iteración) --- */
@@ -559,7 +538,7 @@
 .pos .pay-order-button {
     background: var(--lr-accent) !important;
     border-color: var(--lr-accent) !important;
-    color: #120a00 !important;
+    color: var(--lr-on-accent) !important;
     font-weight: 600 !important;
 }
 
@@ -641,15 +620,22 @@
 .pos .table > :not(caption) > * > * {
     border-bottom-color: var(--lr-line) !important;
 }
+.pos .orders tr.selected,
+.pos .orders tr.highlight,
+.pos .orders tr.active {
+    background: transparent !important;
+}
 .pos .orders tr.selected > td,
-.pos .orders tr.highlight > td {
-    background: rgba(229, 154, 36, 0.12) !important;
+.pos .orders tr.highlight > td,
+.pos .orders tr.active > td {
+    background: var(--lr-selected) !important;
+    color: var(--lr-text) !important;
 }
 .pos .orders .badge.bg-danger-subtle,
 .pos .badge.bg-danger-subtle {
     background: rgba(255, 84, 73, 0.18) !important;
     border-color: rgba(255, 84, 73, 0.45) !important;
-    color: #ff8b84 !important;
+    color: var(--lr-danger) !important;
 }
 
 /* --- Fondos claros residuales dentro del POS --- */
@@ -731,30 +717,33 @@
 
 /* Mesas: superficie sólida, borde visible y número grande */
 .pos .o_fp_table {
-    background: #1c1c1c !important;
+    background: var(--lr-tile) !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 14px !important;
+    color: var(--lr-text) !important;
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 16px rgba(0, 0, 0, 0.45) !important;
 }
 .pos .o_fp_table:hover {
     border-color: rgba(229, 154, 36, 0.75) !important;
-    background: #222222 !important;
+    background: var(--lr-elevated) !important;
 }
 .pos .o_fp_table .o_fp_table_number {
     font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
     font-size: 26px !important;
     font-weight: 700 !important;
-    color: #fafafa !important;
+    color: var(--lr-text) !important;
 }
 .pos .o_fp_table.o_fp_table_occupied,
 .pos .o_fp_table.table-occupied,
+.pos .o_fp_table.o_fp_table_selected,
+.pos .o_fp_table.table.active,
 .pos .o_fp_table.selected {
     border-color: rgba(229, 154, 36, 0.85) !important;
-    background: #221a10 !important;
+    background: var(--lr-surface-2) !important;
 }
 .pos .o_fp_table .table-timer-badge {
-    background: #e59a24 !important;
-    color: #120a00 !important;
+    background: var(--lr-accent) !important;
+    color: var(--lr-on-accent) !important;
     border-radius: 9999px !important;
     font-size: 10px !important;
     font-weight: 700 !important;
