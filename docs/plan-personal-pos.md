@@ -395,11 +395,13 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       con motivo las 3 cuentas en curso (mesas 6 y 5, barra) y quedó `closed`.
       **Pendiente:** hard reload y smoke test de los 21 casos en caja 2 (sin navegador
       en el servidor no se pudieron verificar las pantallas).
-      **Código posterior sin desplegar:** R12 v2, R13/R14 y R15 v1 están commiteados
-      pero requieren `-u la_recaida_employees,la_recaida_pos_ops` con el servicio
-      detenido. Mientras no se aplique, **no reiniciar** Odoo: el proceso actual
-      corre con el registro viejo y un arranque nuevo cargaría campos/tablas que
-      aún no existen en la base.
+- [x] **Segundo despliegue 2026-12-11 05:28** (R12 v2, R13/R14 y R15 v1): backup
+      `odoo_pos_20261211_052844.dump` (9.7 MB) + filestore (36 MB), `-u` de ambos
+      módulos con el servicio detenido, exit 0 y 0 errores; servicio sano, 0
+      sesiones abiertas. Versiones: employees `20.0.3.4.0`, pos_ops `20.0.1.9.0`.
+      Verificado en producción: 5 umbrales (2026–2030), 3 ACL nuevas, límites
+      12/4 y `lr_overtime_breakdown` operativo. **Pendiente:** probar en caja 2 el
+      diálogo de motivo/PIN y el borrado post-KDS (sin navegador no se pudo).
 - [x] Rollback: el módulo es aditivo sobre `pos_hr`; revertir el commit del módulo
       y `-u` a la versión anterior no toca órdenes ni sesiones. Restaurar el backup
       cubre datos + filestore.
