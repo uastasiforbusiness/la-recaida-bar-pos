@@ -1,4 +1,4 @@
-# Invariantes del POS — La Recaída Bar (20)
+# Invariantes del POS — La Recaída Bar (21)
 
 Reglas que SIEMPRE deben cumplirse. Cada una: enunciado, riesgo de negocio y verificación
 concreta. Al revisar un cambio del POS se recorre esta lista; una violación es un bug
@@ -198,8 +198,13 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   ```
   Cada hit de `cr.execute` se revisa: solo se admite en scripts de operación idempotentes, nunca en módulos ni controladores.
 
+## I21 — Cobrar, gaveta y cierre son acciones separadas
+- **Enunciado:** cobrar ocurre solo desde una orden con productos; la gaveta es secuencial por empleado dentro de la única sesión (`lr.pos.cash.drawer`, una abierta o por contar por sesión) y solo su dueño cobra en efectivo en ella (override de encargado con PIN, registrado); el cierre de turno avisa pendientes sin bloquear (salvo borradores del core); el día solo está completo (`lr_day_complete`) con la sesión cerrada **y** el depósito registrado. La diferencia de gaveta ≠ 0 exige nota (`lr_drawer_require_note`).
+- **Riesgo:** un solo botón que cobra o cierra según contexto; efectivo sin responsable; cierre "cuadrado" por decreto.
+- **Verificación (tests Odoo):** `TestCashDrawer` (lockdown, override, nota obligatoria) y `TestAdminServices.test_close_checklist_and_drawer_from_console` (checklist, depósito obligatorio, `day_complete`). SQL: ninguna sesión cerrada con depósito registrado tiene `lr_deposit_date` nulo.
+
 ## Automatización prioritaria
 
-Convertir en test fijo (Odoo `--test-tags` o tour JS): I1, I3, I4, I8, I10, I11, I13, I14.
+Convertir en test fijo (Odoo `--test-tags` o tour JS): I1, I3, I4, I8, I10, I11, I13, I14, I21.
 Las demás quedan como consulta programada de solo lectura o checklist de QA en
 `docs/qa-final.md` antes de cada entrega.
