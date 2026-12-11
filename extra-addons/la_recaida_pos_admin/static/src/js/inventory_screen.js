@@ -2,8 +2,9 @@
 /*
  * La Recaída Bar — Inventario dentro del POS.
  *
- * Lectura para usuarios POS; ajustes, mínimo y 86 solo encargado.
- * Pasa por `pos.config.lr_inventory_*`; el navegador no escribe stock.
+ * Lectura para usuarios POS; ajustes, mínimo, 86, mermas, conteos y
+ * reintento de eventos solo encargado. Pasa por `pos.config.lr_*`; el
+ * navegador nunca escribe stock.
  */
 
 import { Component, onMounted, onWillUnmount, proxy } from "@odoo/owl";
@@ -29,6 +30,15 @@ export class LrInventoryScreen extends Component {
             saving: false,
             toast: "",
             draft: this.blankDraft(),
+            wasteOpen: false,
+            wasteSaving: false,
+            wasteDraft: this.blankWasteDraft(),
+            countOpen: false,
+            countLoading: false,
+            countSaving: false,
+            countLocationId: 0,
+            count: null,
+            retrying: false,
         });
         onMounted(() => this.load());
         onWillUnmount(() => clearTimeout(this._toastTimer));
@@ -47,6 +57,17 @@ export class LrInventoryScreen extends Component {
         };
     }
 
+    blankWasteDraft() {
+        return {
+            productId: 0,
+            locationId: 0,
+            qty: 0,
+            reason: "",
+            reasonText: "",
+            note: "",
+        };
+    }
+
     async load() {
         if (!this.orm) {
             this.state.loading = false;
@@ -59,6 +80,9 @@ export class LrInventoryScreen extends Component {
             this.state.data = await this.orm.call("pos.config", "lr_inventory_data", [
                 this.pos.config.id,
             ]);
+            if (!this.state.countLocationId) {
+                this.state.countLocationId = this.state.data?.locations?.[0]?.id || 0;
+            }
         } catch (error) {
             this.state.data = null;
             this.state.error = this.errorMessage(error);
@@ -358,6 +382,299 @@ export class LrInventoryScreen extends Component {
             this.showToast("86 automático actualizado.");
         } catch (error) {
             this.showToast(this.errorMessage(error));
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Mermas
+    // ------------------------------------------------------------------
+    wasteProducts() {
+        return (this.state.data?.products || []).filter((row) => row.product_id);
+    }
+
+    employeeId() {
+        const cashier = this.pos.accessRight?.loggedCashier;
+        return cashier?.model?.name === "hr.employee" ? cashier.id : false;
+    }
+
+    openWaste() {
+        const products = this.wasteProducts();
+        const reasons = this.state.data?.waste_reasons || [];
+        this.state.wasteDraft = {
+            productId: products[0]?.product_id || 0,
+            locationId: this.state.data?.locations?.[0]?.id || 0,
+            qty: 0,
+            reason: reasons[0]?.value || "",
+            reasonText: "",
+            note: "",
+        };
+        this.state.wasteOpen = true;
+    }
+
+    closeWaste() {
+        if (this.state.wasteSaving) {
+            return;
+        }
+        this.state.wasteOpen = false;
+    }
+
+    onWasteProductChange(ev) {
+        this.state.wasteDraft.productId = parseInt(ev.target.value, 10) || 0;
+    }
+
+    onWasteLocationChange(ev) {
+        this.state.wasteDraft.locationId = parseInt(ev.target.value, 10) || 0;
+    }
+
+    onWasteQtyInput(ev) {
+        const value = parseFloat(ev.target.value);
+        this.state.wasteDraft.qty = Number.isFinite(value) && value > 0 ? value : 0;
+    }
+
+    onWasteReasonChange(ev) {
+        this.state.wasteDraft.reason = ev.target.value || "";
+    }
+
+    async saveWaste() {
+        if (this.state.wasteSaving) {
+            return;
+        }
+        const draft = this.state.wasteDraft;
+        if (!draft.productId || !draft.locationId || draft.qty <= 0) {
+            this.showToast("Elige producto y ubicación, y captura una cantidad mayor a cero.");
+            return;
+        }
+        if (!draft.reason) {
+            this.showToast("Elige el motivo de la merma.");
+            return;
+        }
+        if (draft.reason === "other" && !draft.reasonText.trim()) {
+            this.showToast("Describe el motivo de la merma.");
+            return;
+        }
+        this.state.wasteSaving = true;
+        try {
+            const result = await this.orm.call("pos.config", "lr_waste_log", [
+                this.pos.config.id,
+                {
+                    product_id: draft.productId,
+                    location_id: draft.locationId,
+                    qty: draft.qty,
+                    reason: draft.reason,
+                    reason_text: draft.reasonText,
+                    note: draft.note,
+                    employee_id: this.employeeId(),
+                },
+            ]);
+            this.state.wasteOpen = false;
+            await this.load();
+            this.showToast(`Merma ${result.name} registrada.`);
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
+        } finally {
+            this.state.wasteSaving = false;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Conteos
+    // ------------------------------------------------------------------
+    async openCount(locationId = null) {
+        if (!this.orm || this.state.countLoading) {
+            return;
+        }
+        const target =
+            locationId ||
+            this.state.countLocationId ||
+            this.state.data?.locations?.[0]?.id ||
+            0;
+        if (!target) {
+            this.showToast("No hay ubicaciones internas para contar.");
+            return;
+        }
+        this.state.countLoading = true;
+        try {
+            const count = await this.orm.call("pos.config", "lr_count_open", [
+                this.pos.config.id,
+                target,
+            ]);
+            count.lines = (count.lines || []).map((line) => ({
+                ...line,
+                countedInput: "",
+                touched: false,
+            }));
+            this.state.count = count;
+            this.state.countLocationId = target;
+            this.state.countOpen = true;
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
+        } finally {
+            this.state.countLoading = false;
+        }
+    }
+
+    closeCount() {
+        if (this.state.countSaving) {
+            return;
+        }
+        this.state.countOpen = false;
+        this.state.count = null;
+    }
+
+    touchedCountLines() {
+        return (this.state.count?.lines || []).filter((line) => line.touched);
+    }
+
+    onCountLocationChange(ev) {
+        const locationId = parseInt(ev.target.value, 10) || 0;
+        if (locationId === this.state.count?.location_id) {
+            return;
+        }
+        if (this.touchedCountLines().length) {
+            this.showToast("Guarda el conteo actual antes de cambiar de ubicación.");
+            return;
+        }
+        this.openCount(locationId);
+    }
+
+    onCountedInput(line, ev) {
+        line.countedInput = ev.target.value;
+        line.touched = ev.target.value.trim() !== "";
+    }
+
+    async saveCount(silent = false) {
+        const count = this.state.count;
+        if (!count || this.state.countSaving) {
+            return false;
+        }
+        const lines = this.touchedCountLines().map((line) => ({
+            line_id: line.id,
+            counted_qty: Number(line.countedInput || 0),
+            reason: line.reason || "",
+        }));
+        if (!lines.length) {
+            this.showToast("Captura al menos una cantidad contada.");
+            return false;
+        }
+        this.state.countSaving = true;
+        try {
+            const data = await this.orm.call("pos.config", "lr_count_save", [
+                this.pos.config.id,
+                count.id,
+                lines,
+            ]);
+            data.lines = (data.lines || []).map((line) => {
+                const previous = count.lines.find((row) => row.id === line.id);
+                return {
+                    ...line,
+                    countedInput: previous?.countedInput || "",
+                    touched: Boolean(previous?.touched),
+                };
+            });
+            this.state.count = data;
+            if (!silent) {
+                this.showToast("Conteo guardado.");
+            }
+            return true;
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
+            return false;
+        } finally {
+            this.state.countSaving = false;
+        }
+    }
+
+    async applyCount() {
+        const count = this.state.count;
+        if (!count || this.state.countSaving) {
+            return;
+        }
+        if (!this.touchedCountLines().length) {
+            this.showToast("Captura al menos una cantidad contada.");
+            return;
+        }
+        const saved = await this.saveCount(true);
+        if (!saved) {
+            return;
+        }
+        this.state.countSaving = true;
+        try {
+            await this.orm.call("pos.config", "lr_count_apply", [
+                this.pos.config.id,
+                count.id,
+            ]);
+            this.state.countOpen = false;
+            this.state.count = null;
+            await this.load();
+            this.showToast("Conteo aplicado al inventario.");
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
+        } finally {
+            this.state.countSaving = false;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Reintento de eventos
+    // ------------------------------------------------------------------
+    pendingEvents() {
+        return this.state.data?.events || [];
+    }
+
+    async retryEvent(event) {
+        if (this.state.retrying) {
+            return;
+        }
+        this.state.retrying = true;
+        try {
+            const state = await this.orm.call("pos.config", "lr_event_retry", [
+                this.pos.config.id,
+                event.id,
+            ]);
+            await this.load();
+            this.showToast(
+                state === "applied"
+                    ? `Evento ${event.name} aplicado.`
+                    : `El evento ${event.name} volvió a quedar en error.`
+            );
+        } catch (error) {
+            this.showToast(this.errorMessage(error));
+        } finally {
+            this.state.retrying = false;
+        }
+    }
+
+    async retryAll() {
+        if (this.state.retrying) {
+            return;
+        }
+        this.state.retrying = true;
+        let applied = 0;
+        let failed = 0;
+        try {
+            for (const event of this.pendingEvents()) {
+                try {
+                    const state = await this.orm.call("pos.config", "lr_event_retry", [
+                        this.pos.config.id,
+                        event.id,
+                    ]);
+                    if (state === "applied") {
+                        applied += 1;
+                    } else {
+                        failed += 1;
+                    }
+                } catch {
+                    failed += 1;
+                }
+            }
+            await this.load();
+            this.showToast(
+                failed
+                    ? `${applied} eventos aplicados, ${failed} siguen en error.`
+                    : `${applied} eventos aplicados.`
+            );
+        } finally {
+            this.state.retrying = false;
         }
     }
 

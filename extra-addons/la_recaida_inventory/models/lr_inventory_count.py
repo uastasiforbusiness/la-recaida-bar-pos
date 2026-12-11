@@ -86,6 +86,8 @@ class LrInventoryCount(models.Model):
         """
         self.ensure_one()
         quant_model = self.env["stock.quant"].sudo()
+        quants_by_line = {}
+        split_lines = self.env["lr.inventory.count.line"]
         for line in self.line_ids.filtered("is_counted"):
             quants = quant_model.search(
                 [
@@ -103,14 +105,35 @@ class LrInventoryCount(models.Model):
                         "que se abrió la hoja. Vuelve a contar y guarda de nuevo."
                     )
                 )
-            quant = quants[:1]
-            if quant and quant.is_outdated:
+            if len(quants) > 1:
+                # Varios quants del mismo producto en la ubicación solo pueden
+                # diferir por lote, paquete o propietario. La hoja guarda un
+                # total por producto, así que no hay forma de repartirlo entre
+                # ellos sin inventar el lote: se rechaza antes de escribir.
+                split_lines |= line
+                continue
+            if quants and quants.is_outdated:
                 raise UserError(
                     self.env._(
                         "El recuento está desactualizado: el stock cambió desde "
                         "el último conteo. Actualiza la cantidad y vuelve a guardar."
                     )
                 )
+            quants_by_line[line.id] = quants
+        if split_lines:
+            names = ", ".join(
+                split_lines.product_id.mapped("display_name")[:5]
+            )
+            raise UserError(
+                self.env._(
+                    "Estos productos tienen varias existencias (lote, paquete o "
+                    "propietario distinto) en la ubicación: %(products)s. "
+                    "Ajusta cada lote desde Inventario > Ajustes de inventario.",
+                    products=names,
+                )
+            )
+        for line in self.line_ids.filtered("is_counted"):
+            quant = quants_by_line.get(line.id)
             if quant:
                 quant.write({"inventory_quantity": line.counted_qty})
             else:
@@ -122,7 +145,7 @@ class LrInventoryCount(models.Model):
                     }
                 )
             result = quant.action_apply_inventory()
-            if isinstance(result, dict) and result.get("res_model") == "stock.inventory.conflict":
+            if isinstance(result, dict) and result.get("res_model") == "stock.inventory_conflict":
                 raise UserError(
                     self.env._(
                         "El recuento está desactualizado: resuelve el conflicto "

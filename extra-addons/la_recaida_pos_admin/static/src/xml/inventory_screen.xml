@@ -2,10 +2,13 @@
 <templates id="template" xml:space="preserve">
 
     <t t-name="la_recaida_pos_admin.LrInventoryScreen" t-translation="off">
-        <div class="lr-inv-screen">
+        <div class="lr-inv-screen" data-lr-screen="inventory">
             <header class="lr-inv-head">
                 <button type="button" class="lr-inv-back" t-on-click="() => this.back()"
-                        title="Volver al POS" aria-label="Volver al POS">←</button>
+                        title="Volver al POS" aria-label="Volver al POS">
+                    <t t-set="name" t-value="'back'"/>
+                    <t t-call="la_recaida_branding.LrGlyph"/>
+                </button>
                 <div class="lr-inv-title">
                     <h1>Inventario</h1>
                     <p>Existencias, mínimo y agotados del POS</p>
@@ -41,6 +44,13 @@
                            t-on-change="() => this.toggleAuto86()"/>
                     <span>86 automático por mínimo</span>
                 </label>
+                <div class="lr-inv-tools" t-if="this.state.data and this.state.data.can_edit">
+                    <button type="button" class="lr-inv-btn"
+                            t-on-click="() => this.openWaste()">Registrar merma</button>
+                    <button type="button" class="lr-inv-btn"
+                            t-att-disabled="this.state.countLoading"
+                            t-on-click="() => this.openCount()">Conteo físico</button>
+                </div>
             </div>
 
             <div class="lr-inv-message" t-if="this.state.loading">Cargando inventario...</div>
@@ -54,6 +64,43 @@
                     <article><span>86 / agotados</span><strong t-out="this.state.data.counts.out_of_stock"/></article>
                     <article><span>Ubicaciones</span><strong t-out="this.state.data.counts.locations"/></article>
                 </div>
+
+                <article class="lr-inv-card lr-inv-events"
+                         t-if="this.state.data.can_edit and this.pendingEvents().length">
+                    <header class="lr-inv-card-head">
+                        <div>
+                            <strong>Eventos de consumo sin aplicar</strong>
+                            <small>El cobro y el KDS no se bloquearon; reintenta aquí el descuento de stock.</small>
+                        </div>
+                        <button type="button" class="lr-inv-btn lr-inv-btn-danger"
+                                t-att-disabled="this.state.retrying"
+                                t-on-click="() => this.retryAll()"
+                                t-out="this.state.retrying ? 'Reintentando...' : 'Reintentar todos'"/>
+                    </header>
+                    <table class="lr-inv-table">
+                        <thead>
+                            <tr><th>Evento</th><th>Orden</th><th>Tipo</th><th>Estación</th><th>Intentos</th><th>Error</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="this.pendingEvents()" t-as="event" t-key="event.id">
+                                <td>
+                                    <strong t-out="event.name"/>
+                                    <small t-out="event.state"/>
+                                </td>
+                                <td t-out="event.order"/>
+                                <td t-out="event.kind_label"/>
+                                <td t-out="event.station"/>
+                                <td class="lr-inv-number" t-out="event.attempts"/>
+                                <td class="lr-inv-event-error" t-out="event.last_error"/>
+                                <td class="lr-inv-actions">
+                                    <button type="button" class="lr-inv-btn"
+                                            t-att-disabled="this.state.retrying"
+                                            t-on-click="() => this.retryEvent(event)">Reintentar</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </article>
 
                 <article class="lr-inv-card" t-if="this.visibleProducts().length">
                     <table class="lr-inv-table">
@@ -138,6 +185,134 @@
                                 t-att-disabled="this.state.saving"
                                 t-on-click="() => this.save()"
                                 t-out="this.state.saving ? 'Guardando...' : 'Guardar'"/>
+                    </footer>
+                </aside>
+            </div>
+
+            <div class="lr-inv-modal" t-if="this.state.wasteOpen">
+                <div class="lr-inv-backdrop" t-on-click="() => this.closeWaste()"/>
+                <aside class="lr-inv-panel" aria-label="Registrar merma">
+                    <header class="lr-inv-panel-head">
+                        <div>
+                            <h2>Registrar merma</h2>
+                            <p>Descuenta stock de una ubicación interna.</p>
+                        </div>
+                        <button type="button" class="lr-inv-close" t-on-click="() => this.closeWaste()"
+                                aria-label="Cerrar">×</button>
+                    </header>
+                    <div class="lr-inv-panel-body">
+                        <label class="lr-inv-field">
+                            <span>Producto</span>
+                            <select t-on-change="(ev) => this.onWasteProductChange(ev)">
+                                <option t-foreach="this.wasteProducts()" t-as="product" t-key="product.id"
+                                        t-att-value="product.product_id"
+                                        t-att-selected="this.state.wasteDraft.productId === product.product_id"
+                                        t-out="product.name"/>
+                            </select>
+                        </label>
+                        <label class="lr-inv-field">
+                            <span>Ubicación</span>
+                            <select t-on-change="(ev) => this.onWasteLocationChange(ev)">
+                                <option t-foreach="this.state.data.locations" t-as="location" t-key="location.id"
+                                        t-att-value="location.id"
+                                        t-att-selected="this.state.wasteDraft.locationId === location.id"
+                                        t-out="location.complete_name"/>
+                            </select>
+                        </label>
+                        <label class="lr-inv-field">
+                            <span>Cantidad</span>
+                            <input type="number" min="0" step="0.01"
+                                   t-att-value="this.state.wasteDraft.qty"
+                                   t-on-input="(ev) => this.onWasteQtyInput(ev)"/>
+                        </label>
+                        <label class="lr-inv-field">
+                            <span>Motivo</span>
+                            <select t-on-change="(ev) => this.onWasteReasonChange(ev)">
+                                <option t-foreach="this.state.data.waste_reasons" t-as="reason" t-key="reason.value"
+                                        t-att-value="reason.value"
+                                        t-att-selected="this.state.wasteDraft.reason === reason.value"
+                                        t-out="reason.label"/>
+                            </select>
+                        </label>
+                        <label class="lr-inv-field" t-if="this.state.wasteDraft.reason === 'other'">
+                            <span>Describe el motivo</span>
+                            <input type="text"
+                                   t-att-value="this.state.wasteDraft.reasonText"
+                                   t-on-input="(ev) => this.state.wasteDraft.reasonText = ev.target.value"/>
+                        </label>
+                        <label class="lr-inv-field">
+                            <span>Nota (opcional)</span>
+                            <input type="text"
+                                   t-att-value="this.state.wasteDraft.note"
+                                   t-on-input="(ev) => this.state.wasteDraft.note = ev.target.value"/>
+                        </label>
+                    </div>
+                    <footer class="lr-inv-panel-foot">
+                        <button type="button" class="lr-inv-btn" t-on-click="() => this.closeWaste()">Cancelar</button>
+                        <button type="button" class="lr-inv-btn lr-inv-btn-primary"
+                                t-att-disabled="this.state.wasteSaving"
+                                t-on-click="() => this.saveWaste()"
+                                t-out="this.state.wasteSaving ? 'Registrando...' : 'Registrar merma'"/>
+                    </footer>
+                </aside>
+            </div>
+
+            <div class="lr-inv-modal" t-if="this.state.countOpen">
+                <div class="lr-inv-backdrop" t-on-click="() => this.closeCount()"/>
+                <aside class="lr-inv-panel lr-inv-panel-wide" aria-label="Conteo físico">
+                    <header class="lr-inv-panel-head">
+                        <div>
+                            <h2 t-out="this.state.count ? this.state.count.name : 'Conteo físico'"/>
+                            <p>Captura lo contado; deja vacío lo que no cuentes.</p>
+                        </div>
+                        <button type="button" class="lr-inv-close" t-on-click="() => this.closeCount()"
+                                aria-label="Cerrar">×</button>
+                    </header>
+                    <div class="lr-inv-panel-body">
+                        <label class="lr-inv-field">
+                            <span>Ubicación</span>
+                            <select t-on-change="(ev) => this.onCountLocationChange(ev)">
+                                <option t-foreach="this.state.data.locations" t-as="location" t-key="location.id"
+                                        t-att-value="location.id"
+                                        t-att-selected="this.state.countLocationId === location.id"
+                                        t-out="location.complete_name"/>
+                            </select>
+                        </label>
+                        <div class="lr-inv-message" t-if="this.state.countLoading">Abriendo hoja de conteo...</div>
+                        <table class="lr-inv-table lr-inv-count-table" t-elif="this.state.count">
+                            <thead>
+                                <tr><th>Producto</th><th>Esperado</th><th>Contado</th><th>Motivo</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="this.state.count.lines" t-as="line" t-key="line.id">
+                                    <td>
+                                        <strong t-out="line.name"/>
+                                        <small t-out="line.uom"/>
+                                    </td>
+                                    <td class="lr-inv-number" t-out="this.formatQty(line.expected_qty)"/>
+                                    <td>
+                                        <input class="lr-inv-count-input" type="number" min="0" step="0.01"
+                                               t-att-value="line.countedInput"
+                                               t-on-input="(ev) => this.onCountedInput(line, ev)"/>
+                                    </td>
+                                    <td>
+                                        <input class="lr-inv-count-input" type="text" placeholder="Opcional"
+                                               t-att-value="line.reason"
+                                               t-on-input="(ev) => line.reason = ev.target.value"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <footer class="lr-inv-panel-foot">
+                        <button type="button" class="lr-inv-btn" t-on-click="() => this.closeCount()">Cerrar</button>
+                        <button type="button" class="lr-inv-btn"
+                                t-att-disabled="this.state.countSaving or !this.state.count"
+                                t-on-click="() => this.saveCount()"
+                                t-out="this.state.countSaving ? 'Guardando...' : 'Guardar'"/>
+                        <button type="button" class="lr-inv-btn lr-inv-btn-primary"
+                                t-att-disabled="this.state.countSaving or !this.state.count"
+                                t-on-click="() => this.applyCount()">Aplicar conteo</button>
                     </footer>
                 </aside>
             </div>

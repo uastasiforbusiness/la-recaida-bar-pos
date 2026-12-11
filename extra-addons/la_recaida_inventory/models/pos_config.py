@@ -86,6 +86,15 @@ class PosConfig(models.Model):
     def lr_inventory_data(self, config_id):
         data = super().lr_inventory_data(config_id)
         config = self._lr_admin_config(config_id)
+        data.update(
+            {
+                "events": self._lr_pending_events_data(config),
+                "waste_reasons": [
+                    {"value": value, "label": label}
+                    for value, label in self.env["lr.waste"]._fields["reason"].selection
+                ],
+            }
+        )
         ingredients = self._lr_inventory_ingredients(config)
         if not ingredients:
             return data
@@ -153,10 +162,42 @@ class PosConfig(models.Model):
                     "products": len(rows),
                     "low_stock": low_stock,
                     "ingredients": len(templates),
+                    "events": len(data.get("events") or []),
                 },
             }
         )
         return data
+
+    def _lr_pending_events_data(self, config):
+        """Eventos de consumo que no se aplicaron; la consola los reintenta."""
+        events = (
+            self.env["lr.consume.event"]
+            .sudo()
+            .search(
+                [
+                    ("state", "in", ("pending", "error")),
+                    ("company_id", "=", config.company_id.id),
+                ],
+                order="id asc",
+                limit=50,
+            )
+        )
+        kind_labels = dict(events._fields["kind"].selection)
+        station_labels = dict(events._fields["station"].selection)
+        return [
+            {
+                "id": event.id,
+                "name": event.name,
+                "kind": event.kind,
+                "kind_label": kind_labels.get(event.kind, event.kind),
+                "state": event.state,
+                "station": station_labels.get(event.station, ""),
+                "attempts": event.attempts,
+                "last_error": (event.last_error or "")[:300],
+                "order": event.order_id.name or "",
+            }
+            for event in events
+        ]
 
     def _lr_inventory_ingredients(self, config):
         """Ingredientes con receta publicada de la compañía."""

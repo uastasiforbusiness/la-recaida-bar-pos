@@ -2,11 +2,12 @@
 <templates id="template" xml:space="preserve">
 
     <t t-name="la_recaida_pos_admin.LrAdminScreen" t-translation="off">
-        <div class="lr-admin-screen">
+        <div class="lr-admin-screen" data-lr-screen="admin">
             <header class="lr-admin-head">
                 <button type="button" class="lr-admin-back" t-on-click="() => this.back()"
                         title="Volver al POS" aria-label="Volver al POS">
-                    ←
+                    <t t-set="name" t-value="'back'"/>
+                    <t t-call="la_recaida_branding.LrGlyph"/>
                 </button>
                 <div class="lr-admin-title">
                     <h1>Consola La Recaída</h1>
@@ -20,11 +21,12 @@
                 </button>
             </header>
 
-            <nav class="lr-admin-tabs" aria-label="Secciones de administración">
+            <nav class="lr-admin-tabs" role="tablist" aria-label="Secciones de administración">
                 <button t-foreach="this.tabs" t-as="tab" t-key="tab.key"
-                        type="button"
+                        type="button" role="tab"
                         class="lr-admin-tab"
                         t-att-class="{'lr-active': this.state.tab === tab.key}"
+                        t-att-aria-selected="this.state.tab === tab.key ? 'true' : 'false'"
                         t-on-click="() => this.setTab(tab.key)"
                         t-out="tab.label"/>
             </nav>
@@ -954,7 +956,7 @@
                                 <h2>Sistema y auditoría</h2>
                                 <p>Estado técnico, respaldo y registro de cambios.</p>
                             </div>
-                            <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.loadSystem()">Actualizar</button>
+                            <button type="button" class="lr-admin-btn-primary" t-on-click="() => this.loadSystem()">Recargar auditoría</button>
                         </div>
 
                         <div class="lr-admin-message" t-if="this.state.systemLoading">Cargando estado...</div>

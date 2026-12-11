@@ -1,119 +1,20 @@
 /* ======================================================================
    La Recaída Bar — consola de encargado
-   Usa los tokens de pos_shell.css cuando están disponibles.
+   Solo layout propio. Cabecera, botones, tarjetas, tablas, píldoras,
+   campos y diálogo ya están en branding: components.css.
    ====================================================================== */
 
 .pos .lr-admin-screen {
-    --lr-admin-line: var(--lr-line, rgba(255, 255, 255, 0.07));
-    --lr-admin-line-2: var(--lr-line-2, rgba(255, 255, 255, 0.12));
-    --lr-admin-bg: var(--lr-bg, #0a0a0a);
-    --lr-admin-surface: var(--lr-surface, #121212);
-    --lr-admin-tile: var(--lr-tile, #161616);
-    --lr-admin-elevated: var(--lr-elevated, #181818);
-    --lr-admin-text: var(--lr-text, #fafafa);
-    --lr-admin-muted: var(--lr-muted, #8e8e93);
-    --lr-admin-accent: var(--lr-accent, #e59a24);
-    --lr-admin-sand: var(--lr-sand, #dfc498);
-    --lr-admin-radius: 12px;
-
     position: relative;
     z-index: 1;
     height: 100%;
     overflow-y: auto;
     padding: 18px 24px 40px;
-    background: var(--lr-admin-bg);
-    color: var(--lr-admin-text);
+    background: var(--lr-bg);
+    color: var(--lr-text);
 }
 
-.pos .lr-admin-head {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 4px 0 16px;
-    border-bottom: 1px solid var(--lr-admin-line);
-}
-
-.pos .lr-admin-back,
-.pos .lr-admin-refresh {
-    border: 1px solid var(--lr-admin-line-2);
-    background: var(--lr-admin-tile);
-    color: var(--lr-admin-text);
-    border-radius: 10px;
-    min-height: 42px;
-    padding: 0 16px;
-    font: inherit;
-    cursor: pointer;
-}
-
-.pos .lr-admin-back {
-    width: 42px;
-    padding: 0;
-    font-size: 20px;
-    line-height: 1;
-}
-
-.pos .lr-admin-back:hover,
-.pos .lr-admin-refresh:hover {
-    border-color: var(--lr-admin-accent);
-    color: var(--lr-admin-accent);
-}
-
-.pos .lr-admin-refresh:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
-.pos .lr-admin-title {
-    flex: 1;
-    min-width: 0;
-}
-
-.pos .lr-admin-title h1 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.2px;
-}
-
-.pos .lr-admin-title p {
-    margin: 2px 0 0;
-    color: var(--lr-admin-muted);
-    font-size: 12px;
-}
-
-.pos .lr-admin-tabs {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding: 14px 0 16px;
-    border-bottom: 1px solid var(--lr-admin-line);
-    scrollbar-width: thin;
-}
-
-.pos .lr-admin-tab {
-    flex: 0 0 auto;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--lr-admin-muted);
-    border-radius: 999px;
-    padding: 9px 14px;
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.pos .lr-admin-tab:hover {
-    color: var(--lr-admin-text);
-    background: var(--lr-admin-tile);
-}
-
-.pos .lr-admin-tab.lr-active {
-    background: var(--lr-admin-accent);
-    border-color: var(--lr-admin-accent);
-    color: #120a00;
-    font-weight: 600;
-}
+/* Cabecera y pestañas: components.css (alias .lr-admin-head/.lr-admin-tabs). */
 
 .pos .lr-admin-main {
     padding-top: 20px;
@@ -132,16 +33,9 @@
     gap: 16px;
 }
 
-.pos .lr-admin-section-head h2,
-.pos .lr-admin-card-head h2 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-}
-
 .pos .lr-admin-section-head p {
     margin: 4px 0 0;
-    color: var(--lr-admin-muted);
+    color: var(--lr-muted);
     font-size: 12px;
 }
 
@@ -151,56 +45,13 @@
     gap: 12px;
 }
 
-.pos .lr-admin-kpi {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 16px;
-    background: var(--lr-admin-surface);
-    border: 1px solid var(--lr-admin-line);
-    border-radius: var(--lr-admin-radius);
-}
-
-.pos .lr-admin-kpi span {
-    color: var(--lr-admin-muted);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-}
-
-.pos .lr-admin-kpi strong {
-    font-size: 26px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.pos .lr-admin-kpi small {
-    color: var(--lr-admin-muted);
-    font-size: 11px;
-}
-
 .pos .lr-admin-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
 }
 
-.pos .lr-admin-card {
-    background: var(--lr-admin-surface);
-    border: 1px solid var(--lr-admin-line);
-    border-radius: var(--lr-admin-radius);
-    padding: 16px;
-    min-width: 0;
-}
-
-.pos .lr-admin-card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
+/* Filas de detalle: lista de definición, no tabla. */
 .pos .lr-admin-rows {
     display: flex;
     flex-direction: column;
@@ -213,7 +64,7 @@
     justify-content: space-between;
     gap: 16px;
     padding: 9px 0;
-    border-top: 1px solid var(--lr-admin-line);
+    border-top: 1px solid var(--lr-line);
 }
 
 .pos .lr-admin-rows > div:first-child {
@@ -221,7 +72,7 @@
 }
 
 .pos .lr-admin-rows dt {
-    color: var(--lr-admin-muted);
+    color: var(--lr-muted);
     font-weight: 400;
     font-size: 12px;
 }
@@ -245,17 +96,17 @@
     align-items: flex-start;
     gap: 2px;
     padding: 12px;
-    border: 1px solid var(--lr-admin-line);
+    border: 1px solid var(--lr-line);
     border-radius: 10px;
-    background: var(--lr-admin-tile);
-    color: var(--lr-admin-text);
+    background: var(--lr-tile);
+    color: var(--lr-text);
     font: inherit;
     text-align: left;
     cursor: pointer;
 }
 
 .pos .lr-admin-action:hover {
-    border-color: var(--lr-admin-accent);
+    border-color: var(--lr-accent);
 }
 
 .pos .lr-admin-action strong {
@@ -264,7 +115,7 @@
 }
 
 .pos .lr-admin-action span {
-    color: var(--lr-admin-muted);
+    color: var(--lr-muted);
     font-size: 11px;
 }
 
@@ -373,13 +224,13 @@
     flex-direction: column;
     gap: 4px;
     padding: 12px 14px;
-    background: var(--lr-admin-tile);
-    border: 1px solid var(--lr-admin-line);
+    background: var(--lr-tile);
+    border: 1px solid var(--lr-line);
     border-radius: 10px;
 }
 
 .pos .lr-admin-mini span {
-    color: var(--lr-admin-muted);
+    color: var(--lr-muted);
     font-size: 11px;
 }
 
@@ -389,22 +240,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-.pos .lr-admin-pill {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid rgba(34, 197, 94, 0.35);
-    color: #22c55e;
-    border-radius: 999px;
-    padding: 2px 9px;
-    font-size: 11px;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.pos .lr-admin-pill-off {
-    border-color: rgba(255, 255, 255, 0.12);
-    color: var(--lr-admin-muted);
-}
+/* Píldoras: components.css (alias .lr-admin-pill). */
 
 .pos .lr-admin-chips {
     display: flex;
@@ -416,99 +252,118 @@
     display: inline-flex;
     align-items: baseline;
     gap: 5px;
-    border: 1px solid var(--lr-admin-line);
-    background: var(--lr-admin-tile);
+    border: 1px solid var(--lr-line);
+    background: var(--lr-tile);
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 12px;
 }
 
 .pos .lr-admin-chip small {
-    color: var(--lr-admin-muted);
+    color: var(--lr-muted);
     font-size: 10px;
-}
-
-.pos .lr-admin-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-}
-
-.pos .lr-admin-table th {
-    text-align: left;
-    color: var(--lr-admin-muted);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    font-weight: 500;
-    padding: 0 8px 8px;
-    border-bottom: 1px solid var(--lr-admin-line);
-}
-
-.pos .lr-admin-table td {
-    padding: 10px 8px;
-    border-bottom: 1px solid var(--lr-admin-line);
-    vertical-align: middle;
-}
-
-.pos .lr-admin-table tr:last-child td {
-    border-bottom: 0;
 }
 
 .pos .lr-admin-cell-action {
     text-align: right;
 }
 
-.pos .lr-admin-btn-primary,
-.pos .lr-admin-btn-small {
-    border-radius: 9px;
-    border: 1px solid var(--lr-admin-accent);
-    background: var(--lr-admin-accent);
-    color: #120a00;
-    font: inherit;
-    font-weight: 600;
+/* La casilla ocupa las dos columnas del diálogo. */
+.pos .lr-admin-check {
+    grid-column: 1 / -1;
+}
+
+/* Botones y avisos: components.css (alias .lr-admin-btn-primary,
+   .lr-admin-btn-small, .lr-admin-message, .lr-admin-error). */
+
+.pos .lr-admin-file-btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.pos .lr-admin-file-btn input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
     cursor: pointer;
 }
 
-.pos .lr-admin-btn-primary {
-    padding: 10px 16px;
-    font-size: 12px;
-    white-space: nowrap;
+.pos .lr-admin-card .lr-admin-btn-small {
+    margin-top: 8px;
 }
 
-.pos .lr-admin-btn-small {
-    padding: 6px 10px;
+.pos .lr-admin-hint {
+    margin: 0;
+    color: var(--lr-muted);
     font-size: 11px;
-    background: transparent;
-    color: var(--lr-admin-accent);
 }
 
-.pos .lr-admin-btn-primary:hover,
-.pos .lr-admin-btn-small:hover {
-    filter: brightness(1.08);
+/* Buscador: solo el ancho mínimo; el resto sale de components.css. */
+.pos .lr-admin-search {
+    min-width: 240px;
 }
 
-.pos .lr-admin-message {
-    padding: 26px;
-    border: 1px dashed var(--lr-admin-line-2);
-    border-radius: var(--lr-admin-radius);
-    color: var(--lr-admin-muted);
-    text-align: center;
-    font-size: 13px;
+.pos .lr-admin-table-wrap {
+    max-height: 440px;
+    overflow: auto;
+    border: 1px solid var(--lr-line);
+    border-radius: 8px;
 }
 
-.pos .lr-admin-error,
-.pos .lr-admin-denied {
-    border-color: rgba(255, 84, 73, 0.45);
-    color: #ff7369;
+.pos .lr-admin-audit-table th {
+    position: sticky;
+    top: 0;
+    background: var(--lr-surface);
+    z-index: 1;
 }
 
-/* ------------------------------------------------------------------ */
-/* Tema claro                                                        */
-/* ------------------------------------------------------------------ */
-body.pos.lr-theme-light .lr-admin-pill {
-    border-color: rgba(22, 128, 57, 0.35);
-    color: #168039;
+.pos .lr-admin-audit-table td small {
+    display: block;
+    color: var(--lr-muted);
+    font-size: 10px;
+}
+
+.pos .lr-admin-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.pos .lr-admin-roles span {
+    border: 1px solid var(--lr-line);
+    background: var(--lr-tile);
+    border-radius: 999px;
+    padding: 4px 9px;
+    color: var(--lr-muted);
+    font-size: 11px;
+}
+
+/* Reserva simple de mesa */
+.pos .lr-admin-chips .lr-reservation-chip {
+    border: 1px solid var(--lr-line);
+    background: var(--lr-tile);
+    color: var(--lr-text);
+    border-radius: 999px;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.pos .lr-admin-chips .lr-reservation-chip:hover {
+    border-color: var(--lr-accent);
+}
+
+.pos .lr-admin-chips .lr-reservation-chip.lr-reserved {
+    border-color: var(--lr-warn);
+    background: var(--lr-warn-soft);
+}
+
+.pos .lr-admin-chips .lr-reservation-chip small {
+    color: var(--lr-muted);
 }
 
 /* ------------------------------------------------------------------ */
@@ -529,10 +384,6 @@ body.pos.lr-theme-light .lr-admin-pill {
         padding: 12px 12px 30px;
     }
 
-    .pos .lr-admin-head {
-        flex-wrap: wrap;
-    }
-
     .pos .lr-admin-grid,
     .pos .lr-admin-actions {
         grid-template-columns: 1fr;
@@ -551,288 +402,4 @@ body.pos.lr-theme-light .lr-admin-pill {
         overflow-x: auto;
         white-space: nowrap;
     }
-}
-
-/* ------------------------------------------------------------------ */
-/* Fase 4: impresoras, estaciones y modal                              */
-/* ------------------------------------------------------------------ */
-.pos .lr-admin-actions-inline {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-}
-.pos .lr-admin-row-actions {
-    display: flex;
-    gap: 6px;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-}
-.pos .lr-admin-btn-small-danger {
-    border-color: rgba(255, 84, 73, 0.45);
-    color: #ff7369;
-}
-.pos .lr-admin-select {
-    min-height: 34px;
-    border: 1px solid var(--lr-admin-line-2);
-    background: var(--lr-admin-tile);
-    color: var(--lr-admin-text);
-    border-radius: 8px;
-    padding: 4px 8px;
-    font: inherit;
-    font-size: 12px;
-}
-.pos .lr-admin-select:focus {
-    outline: 0;
-    border-color: var(--lr-admin-accent);
-}
-.pos .lr-admin-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 1070;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-}
-.pos .lr-admin-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.58);
-}
-.pos .lr-admin-dialog {
-    position: relative;
-    width: min(520px, 96vw);
-    max-height: 92vh;
-    overflow-y: auto;
-    background: var(--lr-admin-surface);
-    border: 1px solid var(--lr-admin-line-2);
-    border-radius: 14px;
-    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
-}
-.pos .lr-admin-dialog-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 18px 20px;
-    border-bottom: 1px solid var(--lr-admin-line);
-}
-.pos .lr-admin-dialog-head h2 {
-    margin: 0;
-    font-size: 17px;
-}
-.pos .lr-admin-dialog-head p {
-    margin: 3px 0 0;
-    color: var(--lr-admin-muted);
-    font-size: 11px;
-}
-.pos .lr-admin-dialog-close {
-    border: 0;
-    background: transparent;
-    color: var(--lr-admin-muted);
-    font-size: 26px;
-    line-height: 1;
-    cursor: pointer;
-}
-.pos .lr-admin-dialog-close:hover {
-    color: var(--lr-admin-text);
-}
-.pos .lr-admin-dialog-body {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 18px 20px;
-}
-.pos .lr-admin-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 11px;
-    color: var(--lr-admin-muted);
-}
-.pos .lr-admin-field > span {
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-.pos .lr-admin-field input,
-.pos .lr-admin-field select {
-    min-height: 40px;
-    border: 1px solid var(--lr-admin-line-2);
-    background: var(--lr-admin-tile);
-    color: var(--lr-admin-text);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font: inherit;
-    font-size: 13px;
-}
-.pos .lr-admin-field input:focus,
-.pos .lr-admin-field select:focus {
-    outline: 0;
-    border-color: var(--lr-admin-accent);
-}
-.pos .lr-admin-check {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--lr-admin-text);
-    font-size: 12px;
-}
-.pos .lr-admin-check input {
-    accent-color: var(--lr-admin-accent);
-}
-.pos .lr-admin-dialog-foot {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 14px 20px;
-    border-top: 1px solid var(--lr-admin-line);
-}
-@media (max-width: 600px) {
-    .pos .lr-admin-dialog-body {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* ------------------------------------------------------------------ */
-/* Fase 6: periodos y reportes                                        */
-/* ------------------------------------------------------------------ */
-.pos .lr-admin-periods {
-    display: inline-flex;
-    border: 1px solid var(--lr-admin-line-2);
-    border-radius: 10px;
-    overflow: hidden;
-    background: var(--lr-admin-tile);
-}
-.pos .lr-admin-periods button {
-    border: 0;
-    background: transparent;
-    color: var(--lr-admin-muted);
-    font: inherit;
-    font-size: 12px;
-    padding: 9px 14px;
-    cursor: pointer;
-}
-.pos .lr-admin-periods button.lr-active {
-    background: var(--lr-admin-accent);
-    color: #120a00;
-    font-weight: 600;
-}
-
-/* ------------------------------------------------------------------ */
-/* Fase 7: configuración completa                                     */
-/* ------------------------------------------------------------------ */
-.pos .lr-admin-field textarea {
-    min-height: 58px;
-    resize: vertical;
-    border: 1px solid var(--lr-admin-line-2);
-    background: var(--lr-admin-tile);
-    color: var(--lr-admin-text);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font: inherit;
-    font-size: 12px;
-}
-.pos .lr-admin-field select[multiple] {
-    min-height: 86px;
-}
-.pos .lr-admin-file-btn {
-    display: inline-flex;
-    align-items: center;
-    position: relative;
-    overflow: hidden;
-}
-.pos .lr-admin-file-btn input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-    width: 100%;
-}
-.pos .lr-admin-hint {
-    margin: 0;
-    color: var(--lr-admin-muted);
-    font-size: 11px;
-}
-.pos .lr-admin-card .lr-admin-btn-small {
-    margin-top: 8px;
-}
-
-/* ------------------------------------------------------------------ */
-/* Fase 8: sistema y auditoría                                        */
-/* ------------------------------------------------------------------ */
-.pos .lr-admin-search {
-    min-height: 36px;
-    min-width: 240px;
-    border: 1px solid var(--lr-admin-line-2);
-    background: var(--lr-admin-tile);
-    color: var(--lr-admin-text);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font: inherit;
-    font-size: 12px;
-}
-.pos .lr-admin-search:focus {
-    outline: 0;
-    border-color: var(--lr-admin-accent);
-}
-.pos .lr-admin-table-wrap {
-    max-height: 440px;
-    overflow: auto;
-    border: 1px solid var(--lr-admin-line);
-    border-radius: 8px;
-}
-.pos .lr-admin-audit-table th {
-    position: sticky;
-    top: 0;
-    background: var(--lr-admin-surface);
-    z-index: 1;
-}
-.pos .lr-admin-audit-table td small {
-    display: block;
-    color: var(--lr-admin-muted);
-    font-size: 10px;
-}
-
-/* ------------------------------------------------------------------ */
-/* P2: terminales, roles y exportaciones                              */
-/* ------------------------------------------------------------------ */
-.pos .lr-admin-roles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 12px;
-}
-.pos .lr-admin-roles span {
-    border: 1px solid var(--lr-admin-line);
-    background: var(--lr-admin-tile);
-    border-radius: 999px;
-    padding: 4px 9px;
-    color: var(--lr-admin-muted);
-    font-size: 11px;
-}
-
-/* Reserva simple de mesa */
-.pos .lr-admin-chips .lr-reservation-chip {
-    border: 1px solid var(--lr-admin-line);
-    background: var(--lr-admin-tile);
-    color: var(--lr-admin-text);
-    border-radius: 999px;
-    padding: 8px 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-}
-.pos .lr-admin-chips .lr-reservation-chip:hover {
-    border-color: var(--lr-admin-accent);
-}
-.pos .lr-admin-chips .lr-reservation-chip.lr-reserved {
-    border-color: var(--lr-admin-warning, #e59a24);
-    background: rgba(229, 154, 36, 0.12);
-}
-.pos .lr-admin-chips .lr-reservation-chip small {
-    color: var(--lr-admin-muted);
 }
