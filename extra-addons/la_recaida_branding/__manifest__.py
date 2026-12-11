@@ -1,6 +1,6 @@
 {
     "name": "La Recaída Branding",
-    "version": "20.0.2.11.0",
+    "version": "20.0.2.12.0",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Identidad visual, shell de módulos y tema oscuro del POS",

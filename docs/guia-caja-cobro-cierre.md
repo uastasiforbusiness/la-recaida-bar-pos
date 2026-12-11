@@ -5,7 +5,7 @@ Tres cosas distintas. No se mezclan.
 ## 1. Cobrar (todos los días, por cuenta)
 
 1. Abre la mesa u orden y agrega los productos.
-2. Botón **Cobrar** del menú lateral (o el botón de pago de la pantalla).
+2. Botón **Pagar** de la pantalla de la orden (el del core, en el panel de la orden).
 3. Elige el método de pago. Si es efectivo, solo puede cobrar quien tiene abierta su gaveta.
 4. El cambio se calcula solo. Nunca ajustes el total a mano.
 

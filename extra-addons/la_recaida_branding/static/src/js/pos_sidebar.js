@@ -13,7 +13,6 @@ import { PaymentScreen } from "@point_of_sale/app/screens/payment_screen/payment
 import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
 import { TextInputPopup } from "@point_of_sale/app/components/popups/text_input_popup/text_input_popup";
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
-import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { user } from "@web/core/user";
 import { LR_TOOL_SOURCES } from "./tools_screen";
@@ -27,7 +26,6 @@ const MODULES = [
     { key: "inventario", label: "Inventario", icon: "box", title: "Control de Stock" },
     { key: "personal", label: "Empleados", icon: "users", title: "Empleados" },
     { key: "configuracion", label: "Configuración", icon: "settings", title: "Centro de control La Recaida" },
-    { key: "caja", label: "Cobrar", icon: "cash", title: "Cobrar cuenta", group: "Venta" },
 ];
 
 export class LrSidebar extends Component {
@@ -37,8 +35,11 @@ export class LrSidebar extends Component {
         this.pos = usePos();
         const stored = sessionStorage.getItem("lr_active_module");
         this.state = proxy({
-            // "mesas" fue un módulo propio antes de la fusión: se normaliza.
-            module: !stored || stored === "mesas" || stored === "impresion" ? "comandas" : stored,
+            // "mesas", "impresion" y "caja" fueron módulos/botones propios: se normaliza.
+            module:
+                !stored || stored === "mesas" || stored === "impresion" || stored === "caja"
+                    ? "comandas"
+                    : stored,
             canConfigure: false,
         });
         Promise.all([
@@ -66,9 +67,6 @@ export class LrSidebar extends Component {
         // propio para él (fusión de módulos, 2026-12-11).
         if (screen === "FloorScreen" || screen === "ProductScreen") {
             return "comandas";
-        }
-        if (screen === "PaymentScreen") {
-            return "caja";
         }
         if (screen === "LrCatalogScreen") {
             return "carta";
@@ -101,21 +99,6 @@ export class LrSidebar extends Component {
         sessionStorage.setItem("lr_active_module", module);
     }
 
-    async _openPay() {
-        const order = this.pos.getOrder();
-        if (order && order.lines && order.lines.length) {
-            this.pos.pay();
-            return;
-        }
-        this.pos.dialog.add(AlertDialog, {
-            title: _t("Cobrar"),
-            body: _t(
-                "Abre una mesa u orden con productos para cobrar. " +
-                    "La gaveta y el cierre de turno están en la consola del encargado (Configuración)."
-            ),
-        });
-    }
-
     async go(module) {
         if (module === "configuracion") {
             this._setModule(module);
@@ -134,9 +117,6 @@ export class LrSidebar extends Component {
                 break;
             case "carta":
                 this.pos.navigate("LrCatalogScreen");
-                break;
-            case "caja":
-                await this._openPay();
                 break;
             case "personal": {
                 const hasStaff = this.pos.router?.registeredScreens?.().has("LrEmployeeScreen");
@@ -189,7 +169,7 @@ export class LrTopbarTitle extends Component {
             LrAdminScreen: "Consola de encargado",
             LrEmployeeScreen: "Personal",
             LrInventoryScreen: "Inventario",
-            PaymentScreen: "Caja",
+            PaymentScreen: "Cobrar",
             TicketScreen: "Cuentas abiertas",
         };
         return titles[screen] || "La Recaída Bar";
