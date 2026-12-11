@@ -107,6 +107,64 @@
                             </article>
                         </div>
 
+                        <article class="lr-admin-card lr-close-card">
+                            <div class="lr-admin-card-head">
+                                <h2>Cierre de turno</h2>
+                                <span class="lr-admin-pill"
+                                      t-out="this.state.data.drawer ? 'Gaveta: ' + this.state.data.drawer.employee_name : 'Sin gaveta'"/>
+                            </div>
+                            <ul class="lr-close-list">
+                                <li t-foreach="this.state.data.close_checklist || []" t-as="item" t-key="item.key">
+                                    <span>
+                                        <t t-out="item.label"/>
+                                        <small t-if="item.detail"> — <t t-out="item.detail"/> (<t t-out="item.count"/>)</small>
+                                    </span>
+                                    <span class="lr-admin-pill"
+                                          t-att-class="'lr-close-' + (item.ok ? 'ok' : item.severity)"
+                                          t-out="this.checklistLabel(item)"/>
+                                </li>
+                            </ul>
+                            <div t-if="this.state.canManage">
+                                <div t-if="this.state.data.drawer">
+                                    <dl class="lr-admin-rows">
+                                        <div><dt>Empleado</dt><dd t-out="this.state.data.drawer.employee_name"/></div>
+                                        <div><dt>Estado</dt><dd t-out="this.state.data.drawer.state === 'open' ? 'Abierta' : 'Por contar'"/></div>
+                                        <div><dt>Fondo inicial</dt><dd t-out="this.formatMoney(this.state.data.drawer.opening_amount)"/></div>
+                                        <div><dt>Efectivo esperado</dt><dd t-out="this.formatMoney(this.state.data.drawer.expected_amount)"/></div>
+                                    </dl>
+                                    <label class="lr-close-count">
+                                        <span>Conteo real de efectivo</span>
+                                        <input type="number" min="0" step="0.01" placeholder="0.00"
+                                               t-att-value="this.state.drawerCounted"
+                                               t-on-input="(ev) => this.onDrawerCounted(ev)"/>
+                                    </label>
+                                    <button type="button" class="lr-admin-action"
+                                            t-att-disabled="this.state.drawerBusy"
+                                            t-on-click="() => this.closeDrawer()">
+                                        <strong>Contar y cerrar gaveta</strong>
+                                        <span>Registra sobrante o faltante</span>
+                                    </button>
+                                </div>
+                                <div t-elif="this.state.data.session.state === 'opened'" class="lr-close-open">
+                                    <label>
+                                        <span>Empleado de la gaveta</span>
+                                        <select t-on-change="(ev) => this.onDrawerEmployee(ev)">
+                                            <option value="">Selecciona un empleado</option>
+                                            <option t-foreach="this.state.data.employees || []" t-as="emp" t-key="emp.id"
+                                                    t-att-value="emp.id" t-out="emp.name"/>
+                                        </select>
+                                    </label>
+                                    <button type="button" class="lr-admin-action"
+                                            t-att-disabled="this.state.drawerBusy"
+                                            t-on-click="() => this.openDrawer()">
+                                        <strong>Abrir gaveta de empleado</strong>
+                                        <span>Usa el fondo fijo configurado</span>
+                                    </button>
+                                </div>
+                                <p class="lr-close-error" t-if="this.state.drawerError" t-out="this.state.drawerError"/>
+                            </div>
+                        </article>
+
                         <div class="lr-admin-mini-grid">
                             <article class="lr-admin-mini"><span>Mesas</span><strong t-out="this.state.data.counts.tables"/></article>
                             <article class="lr-admin-mini"><span>Productos</span><strong t-out="this.state.data.counts.products"/></article>
@@ -564,7 +622,7 @@
                                 <div class="lr-admin-card-head"><h2>Turnos y corte Z</h2></div>
                                 <table class="lr-admin-table" t-if="this.state.reports.sessions.length">
                                     <thead>
-                                        <tr><th>Turno</th><th>Estado</th><th>Inicio</th><th>Órdenes</th><th>Pagos</th><th>Diferencia</th><th></th></tr>
+                                        <tr><th>Turno</th><th>Estado</th><th>Inicio</th><th>Órdenes</th><th>Pagos</th><th>Diferencia</th><th>Depósito</th><th></th></tr>
                                     </thead>
                                     <tbody>
                                         <tr t-foreach="this.state.reports.sessions" t-as="session" t-key="session.id">
@@ -574,7 +632,19 @@
                                             <td t-out="session.orders"/>
                                             <td t-out="this.formatMoney(session.total_payments)"/>
                                             <td t-out="this.formatMoney(session.difference)"/>
+                                            <td>
+                                                <span t-if="session.deposit_registered" t-out="this.formatMoney(session.deposit_amount)"/>
+                                                <span t-elif="session.state === 'closed'">Pendiente</span>
+                                            </td>
                                             <td class="lr-admin-cell-action">
+                                                <span t-if="session.state === 'closed' and !session.deposit_registered and this.state.canManage" class="lr-deposit-register">
+                                                    <input type="number" min="0" step="0.01" placeholder="Monto"
+                                                           t-att-value="this.state.depositDrafts[session.id] || ''"
+                                                           t-on-input="(ev) => this.onDepositInput(ev, session.id)"/>
+                                                    <button type="button" class="lr-admin-btn-small"
+                                                            t-att-disabled="this.state.depositBusy"
+                                                            t-on-click="() => this.registerDeposit(session)">Registrar depósito</button>
+                                                </span>
                                                 <button type="button" class="lr-admin-btn-small"
                                                         t-on-click="() => this.printZ(session)">Imprimir Z</button>
                                             </td>
@@ -652,6 +722,31 @@
                                            t-att-checked="this.state.config.values.restrict_price_control"
                                            t-on-change="(ev) => this.setConfigField('restrict_price_control', ev.target.checked)"/>
                                     <span>Restringir cambio de precios</span>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Fondo fijo de gaveta</span>
+                                    <input type="number" min="0" step="0.01"
+                                           t-att-disabled="!this.state.config.can_edit"
+                                           t-att-value="this.state.config.values.lr_cash_float_amount"
+                                           t-on-input="(ev) => this.setConfigField('lr_cash_float_amount', ev.target.value)"/>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.lr_drawer_require_note"
+                                           t-on-change="(ev) => this.setConfigField('lr_drawer_require_note', ev.target.checked)"/>
+                                    <span>Exigir nota si hay diferencia en gaveta</span>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.lr_drawer_deposit_required"
+                                           t-on-change="(ev) => this.setConfigField('lr_drawer_deposit_required', ev.target.checked)"/>
+                                    <span>Exigir depósito al banco al cerrar el día</span>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.lr_drawer_block_clocked_in"
+                                           t-on-change="(ev) => this.setConfigField('lr_drawer_block_clocked_in', ev.target.checked)"/>
+                                    <span>Bloquear cierre con empleados sin salida</span>
                                 </label>
                             </article>
 

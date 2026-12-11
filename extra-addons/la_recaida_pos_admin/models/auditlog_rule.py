@@ -13,6 +13,7 @@ AUDIT_RULES = (
     ("audit_rule_kds_printer", "kds.printer", "Auditoria kds.printer"),
     ("audit_rule_lr_pos_operation", "lr.pos.operation", "Auditoria lr.pos.operation"),
     ("audit_rule_lr_reservation", "lr.table.reservation", "Auditoria lr.table.reservation"),
+    ("audit_rule_lr_pos_cash_drawer", "lr.pos.cash.drawer", "Auditoria lr.pos.cash.drawer"),
 )
 
 

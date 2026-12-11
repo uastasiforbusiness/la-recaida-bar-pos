@@ -66,6 +66,12 @@ export class LrAdminScreen extends Component {
             systemLoading: false,
             systemError: "",
             systemQuery: "",
+            drawerEmployeeId: "",
+            drawerCounted: "",
+            drawerBusy: false,
+            drawerError: "",
+            depositDrafts: {},
+            depositBusy: false,
         });
         onMounted(() => this._init());
         onWillUpdateProps((nextProps) => {
@@ -166,6 +172,89 @@ export class LrAdminScreen extends Component {
             this.state.error = this._errorMessage(error);
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    onDrawerEmployee(ev) {
+        this.state.drawerEmployeeId = ev.target.value || "";
+    }
+
+    onDrawerCounted(ev) {
+        this.state.drawerCounted = ev.target.value || "";
+    }
+
+    checklistLabel(item) {
+        if (item.ok) {
+            return "OK";
+        }
+        return { error: "Bloquea", warning: "Aviso", info: "Info" }[item.severity] || "Aviso";
+    }
+
+    async openDrawer() {
+        const employeeId = this.toInt(this.state.drawerEmployeeId, 0);
+        if (!employeeId || this.state.drawerBusy) {
+            return;
+        }
+        this.state.drawerBusy = true;
+        this.state.drawerError = "";
+        try {
+            await this.orm.call("pos.config", "lr_open_drawer_for_employee", [
+                this.pos.config.id,
+                employeeId,
+            ]);
+            await this.load();
+        } catch (error) {
+            this.state.drawerError = this._errorMessage(error);
+        } finally {
+            this.state.drawerBusy = false;
+        }
+    }
+
+    async closeDrawer() {
+        const drawer = this.state.data?.drawer;
+        const counted = parseFloat(this.state.drawerCounted);
+        if (!drawer?.id || Number.isNaN(counted) || this.state.drawerBusy) {
+            return;
+        }
+        this.state.drawerBusy = true;
+        this.state.drawerError = "";
+        try {
+            await this.orm.call("pos.config", "lr_close_drawer", [
+                this.pos.config.id,
+                drawer.id,
+                counted,
+            ]);
+            this.state.drawerCounted = "";
+            await this.load();
+        } catch (error) {
+            this.state.drawerError = this._errorMessage(error);
+        } finally {
+            this.state.drawerBusy = false;
+        }
+    }
+
+    onDepositInput(ev, sessionId) {
+        this.state.depositDrafts[sessionId] = ev.target.value || "";
+    }
+
+    async registerDeposit(session) {
+        const amount = parseFloat(this.state.depositDrafts[session.id]);
+        if (Number.isNaN(amount) || this.state.depositBusy) {
+            return;
+        }
+        this.state.depositBusy = true;
+        try {
+            await this.orm.call("pos.config", "lr_register_deposit", [
+                this.pos.config.id,
+                session.id,
+                amount,
+            ]);
+            await this.loadReports();
+            await this.load();
+        } catch (error) {
+            this.state.reportsError = this._errorMessage(error);
+        } finally {
+            this.state.depositBusy = false;
         }
     }
 
@@ -614,6 +703,7 @@ export class LrAdminScreen extends Component {
                     <tr><td>Apertura</td><td class="r">${money(data.session.opening_balance)}</td></tr>
                     <tr><td>Cierre</td><td class="r">${money(data.session.closing_balance)}</td></tr>
                     <tr><td>Diferencia</td><td class="r">${money(data.session.difference)}</td></tr>
+                    <tr><td>Depósito</td><td class="r">${data.session.deposit_registered ? money(data.session.deposit_amount) : "Sin registrar"}</td></tr>
                 </table>
                 <h2>Formas de pago</h2>
                 <table>${payments || "<tr><td>Sin pagos</td><td></td></tr>"}</table>

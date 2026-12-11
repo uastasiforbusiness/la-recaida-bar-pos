@@ -71,6 +71,7 @@ class TestAdminServices(TransactionCase):
             "kds.printer",
             "lr.table.reservation",
             "lr.pos.operation",
+            "lr.pos.cash.drawer",
         ):
             self.assertIn(model_name, models)
 
@@ -116,6 +117,134 @@ class TestAdminServices(TransactionCase):
         self.assertIn(("pos.order", "create"), logged)
         self.assertIn(("pos.order", "write"), logged)
         self.assertIn(("pos.session", "write"), logged)
+
+    def test_close_checklist_and_drawer_from_console(self):
+        journal = self.env["account.journal"].search(
+            [("company_id", "=", self.env.company.id), ("type", "=", "sale")],
+            limit=1,
+        )
+        config = self.env["pos.config"].create(
+            {
+                "name": "Drawer Checklist POS",
+                "closing_journal_id": journal.id,
+                "module_pos_hr": True,
+            }
+        )
+        cashier = self.env["hr.employee"].create({"name": "Cajero Checklist"})
+        self.env["hr.employee"].lr_pos_employee_save(
+            config.id, cashier.id, {"name": cashier.name, "role": "cashier"}
+        )
+        session = self.env["pos.session"].create({"config_id": config.id})
+        session.write(
+            {
+                "state": "opened",
+                "employee_id": cashier.id,
+                "logged_employee_ids": [(6, 0, [cashier.id])],
+            }
+        )
+        self.env["pos.order"].create(
+            {
+                "session_id": session.id,
+                "config_id": config.id,
+                "amount_tax": 0,
+                "amount_total": 0,
+                "amount_paid": 0,
+                "amount_return": 0,
+                "state": "draft",
+            }
+        )
+        self.env["hr.attendance"].create(
+            {
+                "employee_id": cashier.id,
+                "check_in": session.start_at or session.create_date,
+            }
+        )
+        manager_config = config.with_user(self.manager)
+        snapshot = manager_config.lr_admin_snapshot(config.id)
+        items = {item["key"]: item for item in snapshot["close_checklist"]}
+        self.assertEqual(
+            set(items),
+            {
+                "draft_orders",
+                "drawer",
+                "clocked_in",
+                "tipped_paid",
+                "paid_pending",
+                "deposit",
+            },
+        )
+        self.assertTrue(items["deposit"]["ok"])
+        self.assertEqual(items["draft_orders"]["count"], 1)
+        self.assertEqual(items["draft_orders"]["severity"], "error")
+        self.assertFalse(items["draft_orders"]["ok"])
+        self.assertEqual(items["clocked_in"]["count"], 1)
+        self.assertEqual(items["clocked_in"]["severity"], "warning")
+        self.assertTrue(items["drawer"]["ok"])
+        self.assertFalse(snapshot["drawer"])
+
+        drawer = manager_config.lr_open_drawer_for_employee(config.id, cashier.id)
+        self.assertEqual(drawer["employee_id"], cashier.id)
+        snapshot = manager_config.lr_admin_snapshot(config.id)
+        self.assertEqual(snapshot["drawer"]["id"], drawer["id"])
+
+        with self.assertRaises(AccessError):
+            config.with_user(self.cashier).lr_close_drawer(
+                config.id, drawer["id"], 0.0
+            )
+
+        closed = manager_config.lr_close_drawer(config.id, drawer["id"], 0.0)
+        self.assertEqual(closed["state"], "closed")
+        snapshot = manager_config.lr_admin_snapshot(config.id)
+        self.assertFalse(snapshot["drawer"])
+        items = {item["key"]: item for item in snapshot["close_checklist"]}
+        self.assertTrue(items["drawer"]["ok"])
+
+        with self.assertRaises(UserError):
+            manager_config.lr_register_deposit(config.id, session.id, 1500.0)
+        session.write({"state": "closed"})
+        self.assertFalse(session.lr_day_complete)
+        snapshot = manager_config.lr_admin_snapshot(config.id)
+        items = {item["key"]: item for item in snapshot["close_checklist"]}
+        self.assertEqual(items["deposit"]["count"], 1)
+        self.assertEqual(items["deposit"]["severity"], "warning")
+
+        config.lr_drawer_deposit_required = False
+        snapshot = manager_config.lr_admin_snapshot(config.id)
+        items = {item["key"]: item for item in snapshot["close_checklist"]}
+        self.assertTrue(items["deposit"]["ok"])
+        config.lr_drawer_deposit_required = True
+
+        manager_config.lr_config_save(
+            config.id,
+            {"lr_cash_float_amount": 250.0, "lr_drawer_require_note": False},
+        )
+        self.assertEqual(config.lr_cash_float_amount, 250.0)
+        self.assertFalse(config.lr_drawer_require_note)
+        config.lr_drawer_require_note = True
+        config_data = manager_config.lr_config_data(config.id)
+        self.assertEqual(config_data["values"]["lr_cash_float_amount"], 250.0)
+        self.assertTrue(config_data["values"]["lr_drawer_deposit_required"])
+
+        with self.assertRaises(AccessError):
+            config.with_user(self.cashier).lr_register_deposit(
+                config.id, session.id, 1500.0
+            )
+
+        registered = manager_config.lr_register_deposit(config.id, session.id, 1500.0)
+        self.assertTrue(registered["deposit_registered"])
+        self.assertTrue(registered["day_complete"])
+        self.assertEqual(registered["deposit_amount"], 1500.0)
+        self.assertTrue(session.lr_day_complete)
+
+        reports = manager_config.lr_reports_data(config.id, "today")
+        row = next(row for row in reports["sessions"] if row["id"] == session.id)
+        self.assertTrue(row["deposit_registered"])
+        self.assertEqual(row["deposit_amount"], 1500.0)
+        z_data = manager_config.lr_session_z(config.id, session.id)
+        self.assertEqual(z_data["session"]["deposit_amount"], 1500.0)
+        snapshot = manager_config.lr_admin_snapshot(config.id)
+        items = {item["key"]: item for item in snapshot["close_checklist"]}
+        self.assertTrue(items["deposit"]["ok"])
 
     def test_pos_manager_can_edit_catalog_and_inventory(self):
         manager_config = self.config.with_user(self.manager)
