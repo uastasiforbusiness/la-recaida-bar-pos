@@ -265,7 +265,7 @@ export class LrEmployeeScreen extends Component {
 
     capabilityGroups() {
         return [
-            { title: "Pagos", keys: ["lr_can_pay", "lr_can_discount", "lr_can_change_price", "lr_can_refund", "lr_can_cash_in_out"] },
+            { title: "Pagos", keys: ["lr_can_pay", "lr_can_discount", "lr_can_change_price", "lr_can_refund", "lr_can_cash_in_out", "lr_blind_cash_close"] },
             { title: "Órdenes", keys: ["lr_can_take_orders", "lr_can_delete_unsent_line", "lr_can_delete_sent_line", "lr_can_delete_order"] },
         ];
     }
@@ -277,6 +277,7 @@ export class LrEmployeeScreen extends Component {
             lr_can_change_price: "Cambiar precio",
             lr_can_refund: "Reembolsar",
             lr_can_cash_in_out: "Entradas/salidas de caja",
+            lr_blind_cash_close: "Arqueo ciego (no ver el esperado)",
             lr_can_take_orders: "Tomar órdenes",
             lr_can_delete_unsent_line: "Borrar línea antes de enviar",
             lr_can_delete_sent_line: "Borrar línea enviada a KDS",

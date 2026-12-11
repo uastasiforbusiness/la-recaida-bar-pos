@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t
+        t-name="la_recaida_employees.BlindClosePopup"
+        t-inherit="point_of_sale.ClosePosPopup"
+        t-inherit-mode="extension"
+    >
+        <!-- El monto esperado de efectivo no se muestra en arqueo ciego. -->
+        <xpath
+            expr="//span[@t-out='this.pos.formatCurrency(this.props.default_cash_details.amount)']"
+            position="replace"
+        >
+            <span
+                t-if="!this.isBlindCashClose()"
+                t-out="this.pos.formatCurrency(this.props.default_cash_details.amount)"
+            />
+        </xpath>
+        <!-- Tampoco su desglose (fondo inicial y cobros en efectivo). -->
+        <xpath
+            expr="//div[contains(@class,'border-start')][contains(., 'Opening')]"
+            position="attributes"
+        >
+            <attribute name="t-if">!this.isBlindCashClose()</attribute>
+        </xpath>
+        <xpath
+            expr="//div[contains(@class,'border-start')][contains(., 'Payments in')]"
+            position="attributes"
+        >
+            <attribute name="t-if">!this.isBlindCashClose()</attribute>
+        </xpath>
+        <!-- La diferencia aparece recién cuando hay un conteo tecleado. -->
+        <xpath
+            expr="//div[contains(@class,'border-start')][contains(., 'Difference')][1]"
+            position="attributes"
+        >
+            <attribute name="t-if">this.showDifference()</attribute>
+        </xpath>
+    </t>
+</templates>

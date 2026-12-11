@@ -1,10 +1,10 @@
-# Checklist de despliegue — `la_recaida_employees` 20.0.3.1.0 (E1–E3 + R12)
+# Checklist de despliegue — `la_recaida_employees` 20.0.3.2.0 (E1–E3 + R12 + R16)
 
 | | |
 |---|---|
 | **Documento** | Runbook de la ventana de despliegue de E1–E3 |
 | **Fecha** | 2026-12-11 |
-| **Alcance** | `la_recaida_employees` 20.0.3.1.0 + `la_recaida_pos_ops` 20.0.1.8.0 (E1–E3 + R12) |
+| **Alcance** | `la_recaida_employees` 20.0.3.2.0 + `la_recaida_pos_ops` 20.0.1.8.0 (E1–E3 + R12 + R16) |
 | **Base destino** | `odoo_pos` (producción local), POS config **2** |
 | **Base de ensayo** | `odoo_pos_test` |
 | **Estado** | Listo para ejecutar; **no se ha tocado producción** |
@@ -20,8 +20,10 @@ cancelación) + capacidad efectiva por rol (B4) + bypass de split en `pos_ops` +
 **R12** (borrar línea antes de KDS libre; después de KDS solo encargado, con registro
 en `lr.pos.operation`).
 
-**No entra (resto de Fase 5b):** R15 (aprobación por token/PIN sin cambiar sesión) y
-R16 (arqueo ciego). En R12 la “aprobación” v1 es el cambio de cajero nativo: el
+**No entra (resto de Fase 5b):** R15 (aprobación por token/PIN sin cambiar sesión).
+**R16 (arqueo ciego)** entra: el servidor deja de mandar el efectivo esperado al
+cajero sin permiso; los tours de QA (`?debug=1&tour=…`) son opt-in y no se ejecutan
+en la suite normal. En R12 la “aprobación” v1 es el cambio de cajero nativo: el
 encargado borra con su PIN y la operación queda auditada con producto, cantidad y
 estado de KDS. **No existe modo `log`**: los guards quedan en vigor al terminar el
 `-u`. El paso 7 del blueprint §8 (“modo observación con `guard_mode = log`”) **no aplica**:
@@ -188,7 +190,7 @@ docker compose logs --tail=200 odoo
 ```
 
 - [ ] Exit 0 y sin tracebacks.
-- [ ] Versión instalada = `20.0.3.1.0` (employees) y `20.0.1.8.0` (pos_ops), paso 3.5.
+- [ ] Versión instalada = `20.0.3.2.0` (employees) y `20.0.1.8.0` (pos_ops), paso 3.5.
 
 ### 3.4 Aplicar el backfill de presets (paso crítico)
 
@@ -224,7 +226,7 @@ print(env["ir.module.module"].search([
 PY
 ```
 
-Esperado: `la_recaida_employees` `20.0.3.1.0` y `la_recaida_pos_ops` `20.0.1.8.0`,
+Esperado: `la_recaida_employees` `20.0.3.2.0` y `la_recaida_pos_ops` `20.0.1.8.0`,
 ambos `installed`. En la caja 2: **hard
 reload** (Ctrl+Shift+R) o cerrar sesión del POS y volver a abrir, para que el service
 worker suelte el JS viejo. El archivo nuevo es `pos_actor_patches.js`; si el navegador
@@ -256,8 +258,10 @@ no lo carga, la caja “funciona” pero sin atribución y B2/B6 no aplican.
 | 17 | Cajero borra una línea **no enviada** | Permitido (R12) |
 | 18 | Cajero intenta borrar una línea **ya enviada** | Denegado con mensaje de encargado |
 | 19 | Encargado borra la línea enviada | Permitido; queda registro `delete_sent_line` con producto y cantidad |
+| 20 | Cierre de caja como **cajero** (R16) | No ve el efectivo esperado ni la diferencia; el conteo empieza vacío |
+| 21 | Cierre de caja como **encargado** | Ve esperado, desglose y diferencia como siempre |
 
-- [ ] 19/19. Cualquier fallo en 8, 9, 11 o 13 es **criterio de rollback** (paso 6).
+- [ ] 21/21. Cualquier fallo en 8, 9, 11 o 13 es **criterio de rollback** (paso 6).
 
 ### 3.7 Cierre de la ventana
 
@@ -302,9 +306,9 @@ PY
 
 ## 5. Criterios de aceptación
 
-1. `-u` sin errores y módulos en `20.0.3.1.0` / `20.0.1.8.0`.
+1. `-u` sin errores y módulos en `20.0.3.2.0` / `20.0.1.8.0`.
 2. Backfill aplicado; tercera corrida dry-run con “a ajustar: 0”.
-3. Smoke test 19/19.
+3. Smoke test 21/21.
 4. Sin `AccessError` en operación normal durante el primer turno.
 5. Ninguna orden pagada ni sesión cerrada alterada (invariantes I4).
 6. Bitácora actualizada con commit, backup y hora.
@@ -346,7 +350,8 @@ la caja para ocultar el efecto del rollback.
 |---|---|
 | §8.7 modo `log` antes de `enforce` | **No implementado**. No hay `guard_mode`; el guard queda activo al desplegar. La observación se hace con logs + auditlog del primer turno |
 | R12 borrar línea antes/después de KDS | **Implementado**: `lr_can_delete_unsent_line` (libre por rol) y `lr_can_delete_sent_line` (manager), guard en `pos_ops` con registro `delete_sent_line`. `lr_can_delete_line` queda obsoleto y oculto |
+| R16 arqueo ciego | **Implementado**: `lr_blind_cash_close`; el servidor omite el esperado, el conteo no se prellena y la diferencia aparece al teclear |
 | R15 aprobación por token | Pendiente; v1 usa cambio de cajero nativo |
-| R16 arqueo ciego | Pendiente |
 | Versión de `pos_ops` | `20.0.1.8.0` (bump por split y por R12); ahora depende de `la_recaida_employees` |
+| Tours de QA | `static/tests/tours/qa_tours.js`, opt-in con `--test-tags lr_qa_tour` o `?debug=1&tour=…`. No hay Chrome en el contenedor: no se pudieron ejecutar aquí |
 | Backfill en upgrades | `post_init_hook` no corre en `-u`; paso manual obligatorio (3.4) |

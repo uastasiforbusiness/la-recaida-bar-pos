@@ -169,7 +169,7 @@ pruebas está en `tests/test_pos_guards.py`.
 | 3 — Login y cambio de cajero | Implementada | Grid de avatares; QA visual pendiente |
 | 4 — Pantalla Personal | Implementada (núcleo) | Falta Escape/confirmación de cambios sin guardar |
 | 5 — Propinas | Parcial | Día actual; pooling no decidido |
-| 5b — Refinamientos de industria | Parcial | R12 hecho; R11, R13/R14 y R16 pendientes; R15 piloto posterior |
+| 5b — Refinamientos de industria | Parcial | R12 y R16 hechos; R11 y R13/R14 pendientes; R15 piloto posterior |
 | 6 — QA y despliegue | Pendiente | Requiere ventana y backup |
 
 ### Fase 0 — Línea base y congelar contrato (½ día)
@@ -349,10 +349,13 @@ Fleksa, Tabres, OWASP y PCI (ver §10). Van después del núcleo funcional, no a
       44 h en 2028: desde la 45; 42 h en 2029: desde la 43; 40 h en 2030: desde
       la 41). Ninguna constante hardcodeada. Tolerancias y límites (12 al doble,
       4 al triple) configurables por compañía, con default alineado a la reforma LFT.
-- [ ] **R16 — Arqueo ciego opcional.** Permiso `lr_blind_cash_close` (o reutilizar el
-      patrón Toast): cerrar caja sin ver el monto esperado, salvo permiso explícito
-      (default `True` en manager, `False` en los demás roles). Reduce el sesgo de
-      “cuadrar” el faltante (invariante I5).
+- [x] **R16 — Arqueo ciego opcional.** Implementado el 2026-12-11.
+      `lr_blind_cash_close` (preset `True` en manager, `False` en los demás roles).
+      `pos.session.get_closing_control_data` **omite en servidor** `amount`,
+      `opening` y `payment_amount` del efectivo cuando el actor no tiene el permiso,
+      y marca `blind`; el frontend no prellena el conteo y oculta la diferencia
+      hasta que el cajero teclea lo contado. Reduce el sesgo de “cuadrar” el
+      faltante (invariante I5). Los tours de QA visual son opt-in (`lr_qa_tour`).
 - **Archivos:** `models/hr_employee.py` (capacidades nuevas),
   `la_recaida_pos_ops/__manifest__.py` (dependencia), `la_recaida_pos_ops/models/pos_order_line.py`
   (guard por estado KDS, delegando en employees), `static/src/js/*` (flujo de aprobación),

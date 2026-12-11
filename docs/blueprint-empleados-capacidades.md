@@ -473,6 +473,7 @@ es la caja (B), que ya está reflejada en E3 y en la matriz de pruebas.
 | Caja (B2) | `models/res_users.py`, `models/pos_session.py`, `static/src/js/pos_actor_patches.js` | Permiso extendido con actor + capacidad + sesión; popup envía actor; botón visible por capacidad |
 | Cancelación (B6) | `static/src/js/pos_actor_patches.js` | `deleteOrders` inyecta `current_cashier_id` solo en `cancel_order_from_pos` y restaura el servicio |
 | Split | `la_recaida_pos_ops/models/split_check.py` | Escrituras estructurales con `lr_skip_capacity_check`; no bloquea mover/copiar líneas |
+| R16 | `models/hr_employee.py`, `models/pos_session.py`, `models/hr_employee_public.py`, `static/src/js/pos_blind_close.js`, `static/src/xml/pos_blind_close.xml` | `lr_blind_cash_close` (manager `True`, resto `False`); el servidor omite el efectivo esperado y su desglose al actor sin permiso, el conteo no se prellena y la diferencia aparece al teclear. Tours QA opt-in |
 | R12 | `models/hr_employee.py`, `models/pos_order_line.py`, `models/hr_employee_public.py`, `la_recaida_pos_ops/models/pos_order_line.py`, `models/operation.py` | `lr_can_delete_unsent_line` (True en los cuatro roles) y `lr_can_delete_sent_line` (False salvo manager). El guard post-KDS vive en `pos_ops` (depende de employees) y registra `delete_sent_line` con producto, cantidad y estado. `lr_can_delete_line` queda obsoleto y oculto |
 | Pruebas | `tests/test_pos_guards.py` | 23 pruebas P0 (B1–B6, caja, archivo, skip context) |
 
@@ -489,7 +490,8 @@ es la caja (B), que ya está reflejada en E3 y en la matriz de pruebas.
 - R12 llegó en la misma entrega: sí agrega campos (`lr_can_delete_unsent_line`,
   `lr_can_delete_sent_line`). No se creó migración de valor del campo viejo: el
   backfill por rol sobrescribe presets y los overrides manuales se revisan en la
-  ficha tras el despliegue. El arqueo ciego (R16) sigue pendiente.
+  ficha tras el despliegue. R16 también llegó: oculta el esperado en servidor, no
+  solo en la UI, y queda opt-in en los tours de QA.
 
 **Evidencia:** `ruff`, `ty` y `oxlint` limpios; 44 tests post-install de employees
 en verde; regresión de branding, pos_ops, kds, inventario, pos_config, pos_standard

@@ -5,6 +5,30 @@ from odoo.exceptions import AccessError
 class PosSession(models.Model):
     _inherit = "pos.session"
 
+    def get_closing_control_data(self):
+        """R16: arqueo ciego sin permiso no revela el efectivo esperado.
+
+        El dato se omite en servidor (no solo en la UI): sin `amount`,
+        `opening` ni `payment_amount`, el cajero debe contar a ciegas y el
+        dialogo no puede prellenar el conteo. `blind` avisa al frontend para
+        ocultar las filas de diferencia hasta que haya un conteo tecleado.
+        """
+        data = super().get_closing_control_data()
+        actor = self.env["hr.employee"]._lr_actor_employee()
+        if not actor:
+            return data
+        if actor._lr_has_capability(
+            "lr_blind_cash_close", config=self.config_id
+        ):
+            return data
+        cash = data.get("default_cash_details")
+        if cash:
+            cash.pop("amount", None)
+            cash.pop("opening", None)
+            cash.pop("payment_amount", None)
+            cash["blind"] = True
+        return data
+
     def try_cash_in_out(self, _type, amount, reason, partner_id):
         # Decision §4.2.1 (opcion B): el cajero mueve efectivo con su PIN.
         # El core ya valida `_has_cash_move_permission` (extendido en
