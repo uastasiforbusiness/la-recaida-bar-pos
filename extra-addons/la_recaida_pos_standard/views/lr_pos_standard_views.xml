@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="lr_pos_standard_view_form" model="ir.ui.view">
+        <field name="name">lr.pos.standard.view.form</field>
+        <field name="model">lr.pos.standard</field>
+        <field name="arch" type="xml">
+            <form string="Estandar POS">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivado" bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="sequence"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Operación">
+                        <group>
+                            <field name="kds_enabled"/>
+                            <field name="reservations"/>
+                            <field name="split_bill"/>
+                        </group>
+                        <group>
+                            <field name="tips"/>
+                            <field name="inventory_86"/>
+                            <field name="theme"/>
+                        </group>
+                    </group>
+                    <group string="POS que lo usan">
+                        <field name="config_ids" readonly="1">
+                            <list>
+                                <field name="name"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </list>
+                        </field>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="lr_pos_standard_view_list" model="ir.ui.view">
+        <field name="name">lr.pos.standard.view.list</field>
+        <field name="model">lr.pos.standard</field>
+        <field name="arch" type="xml">
+            <list string="Estandares POS">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="theme"/>
+                <field name="kds_enabled"/>
+                <field name="reservations"/>
+                <field name="split_bill"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="lr_pos_standard_view_search" model="ir.ui.view">
+        <field name="name">lr.pos.standard.view.search</field>
+        <field name="model">lr.pos.standard</field>
+        <field name="arch" type="xml">
+            <search string="Estandares POS">
+                <field name="name"/>
+                <filter name="active" string="Activos" domain="[('active', '=', True)]"/>
+                <filter name="archived" string="Archivados" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="lr_pos_standard_action" model="ir.actions.act_window">
+        <field name="name">Estandar POS</field>
+        <field name="res_model">lr.pos.standard</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Crea el estandar del POS</p>
+            <p>Los toggles del estandar se aplican a los POS que lo tengan asignado.</p>
+        </field>
+    </record>
+
+    <menuitem
+        id="lr_pos_standard_menu"
+        name="Estandar POS"
+        parent="la_recaida_pos_config.lr_config_menu"
+        action="lr_pos_standard_action"
+        sequence="10"
+        groups="la_recaida_pos_config.group_lr_config_viewer"/>
+</odoo>

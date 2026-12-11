@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="lr_pos_standard_default" model="lr.pos.standard">
+        <field name="name">Estandar La Recaida</field>
+        <field name="sequence">10</field>
+        <field name="kds_enabled" eval="True"/>
+        <field name="reservations" eval="True"/>
+        <field name="split_bill" eval="True"/>
+        <field name="tips" eval="True"/>
+        <field name="inventory_86" eval="True"/>
+        <field name="theme">dark</field>
+    </record>
+</odoo>

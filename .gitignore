@@ -27,6 +27,8 @@ extra-addons/*
 !extra-addons/la_recaida_pos_ops/**
 !extra-addons/la_recaida_inventory/
 !extra-addons/la_recaida_inventory/**
+!extra-addons/la_recaida_pos_standard/
+!extra-addons/la_recaida_pos_standard/**
 
 # Python
 __pycache__/

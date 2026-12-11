@@ -1,0 +1,26 @@
+{
+    "name": "La Recaída POS Standard",
+    "version": "20.0.1.0.0",
+    "category": "Point of Sale",
+    "author": "La Recaída Bar",
+    "summary": "Núcleo de activación del POS estándar: toggles y valores del bar",
+    "depends": [
+        "point_of_sale",
+        "pos_restaurant",
+        "la_recaida_branding",
+        "la_recaida_kds",
+        "la_recaida_pos_config",
+        "la_recaida_employees",
+        "la_recaida_pos_ops",
+        "la_recaida_pos_admin",
+    ],
+    "data": [
+        "security/la_recaida_pos_standard_security.xml",
+        "security/ir.access.csv",
+        "data/lr_pos_standard_data.xml",
+        "views/lr_pos_standard_views.xml",
+    ],
+    "post_init_hook": "post_init_hook",
+    "installable": True,
+    "license": "LGPL-3",
+}

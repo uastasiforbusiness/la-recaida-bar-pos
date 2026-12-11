@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_lr_pos_standard_viewer,lr.pos.standard lectura,lr.pos.standard,la_recaida_pos_config.group_lr_config_viewer,r,
+access_lr_pos_standard_manager,lr.pos.standard edicion,lr.pos.standard,la_recaida_pos_config.group_lr_config_manager,crud,
+access_lr_pos_standard_pos_manager,lr.pos.standard encargados POS,lr.pos.standard,point_of_sale.group_pos_manager,crud,
