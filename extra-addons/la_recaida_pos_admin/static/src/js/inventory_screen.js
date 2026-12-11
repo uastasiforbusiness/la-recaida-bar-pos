@@ -92,6 +92,9 @@ export class LrInventoryScreen extends Component {
             if (this.state.filter === "ingredients" && !product.is_ingredient) {
                 return false;
             }
+            if (this.state.filter === "products" && product.is_ingredient) {
+                return false;
+            }
             if (this.state.filter === "low" && !low) {
                 return false;
             }
