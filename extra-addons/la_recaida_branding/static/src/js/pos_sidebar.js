@@ -27,6 +27,7 @@ const MODULES = [
     { key: "inventario", label: "Inventario", icon: "box", title: "Control de Stock" },
     { key: "personal", label: "Empleados", icon: "users", title: "Empleados" },
     { key: "configuracion", label: "Configuración", icon: "settings", title: "Centro de control La Recaida" },
+    { key: "caja", label: "Cobrar", icon: "cash", title: "Cobrar cuenta", group: "Venta" },
 ];
 
 export class LrSidebar extends Component {
@@ -100,28 +101,19 @@ export class LrSidebar extends Component {
         sessionStorage.setItem("lr_active_module", module);
     }
 
-    async _openCash() {
+    async _openPay() {
         const order = this.pos.getOrder();
         if (order && order.lines && order.lines.length) {
             this.pos.pay();
             return;
         }
-        // Sin orden que cobrar, "Caja" es el cuadre/cierre de turno.
-        if (this.pos.session.state !== "opened") {
-            this.pos.dialog.add(AlertDialog, {
-                title: _t("Caja"),
-                body: _t("El turno todavía no está abierto."),
-            });
-            return;
-        }
-        if (!(await user.hasGroup("point_of_sale.group_pos_manager"))) {
-            this.pos.dialog.add(AlertDialog, {
-                title: _t("Caja"),
-                body: _t("Abre una mesa u orden para cobrar. El cierre de turno es solo para encargados."),
-            });
-            return;
-        }
-        await this.pos.closeSession();
+        this.pos.dialog.add(AlertDialog, {
+            title: _t("Cobrar"),
+            body: _t(
+                "Abre una mesa u orden con productos para cobrar. " +
+                    "La gaveta y el cierre de turno están en la consola del encargado (Configuración)."
+            ),
+        });
     }
 
     async go(module) {
@@ -144,7 +136,7 @@ export class LrSidebar extends Component {
                 this.pos.navigate("LrCatalogScreen");
                 break;
             case "caja":
-                await this._openCash();
+                await this._openPay();
                 break;
             case "personal": {
                 const hasStaff = this.pos.router?.registeredScreens?.().has("LrEmployeeScreen");
