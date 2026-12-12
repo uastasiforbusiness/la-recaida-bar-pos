@@ -71,6 +71,47 @@ class TestKdsComandas(CommonPosTest):
     def _board(self):
         return self.env["pos.order.line"]._kds_board_lines("bar")
 
+    def test_general_customer_note_is_printed(self):
+        order = self._create_order()
+        order.write({"general_customer_note": "SIN CEBOLLA QA"})
+        payload = self.env["kds.printer"]._ticket_bytes(
+            order, "bar", order.lines
+        )
+        text = payload.decode("cp437")
+        self.assertIn("NOTA CLIENTE", text)
+        self.assertIn("SIN CEBOLLA QA", text)
+
+        from odoo.addons.la_recaida_kds.controllers.kds import KdsController
+
+        html = KdsController()._kds_ticket_html(order, "bar")
+        self.assertIn("SIN CEBOLLA QA", html)
+
+    def test_thermal_delta_prints_only_added_line(self):
+        order = self._create_order()
+        original = order.lines
+        original.customer_note = "ORIGINAL"
+        added = self.env["pos.order.line"].create(
+            {
+                "order_id": order.id,
+                "product_id": self.kds_product.id,
+                "qty": 1.0,
+                "price_unit": 10.0,
+                "price_subtotal": 10.0,
+                "price_subtotal_incl": 10.0,
+                "customer_note": "AGREGADA",
+            }
+        )
+        payload = self.env["kds.printer"]._ticket_bytes(
+            order,
+            "bar",
+            original | added,
+            qty_by_line={added.id: 1.0},
+        )
+        text = payload.decode("cp437")
+        self.assertIn("AGREGADA", text)
+        self.assertIn("AGREGADO", text)
+        self.assertNotIn("ORIGINAL", text)
+
     def test_mesa_ticket_reprint_includes_all_checks(self):
         floor = self.env["restaurant.floor"].create({"name": "QA KDS Mesa"})
         table = self.env["restaurant.table"].create(

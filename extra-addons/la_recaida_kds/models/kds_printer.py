@@ -122,6 +122,14 @@ class KdsPrinter(models.Model):
         if qty_by_line:
             # Ticket de delta: solo lo agregado a una comanda ya enviada.
             label += " - AGREGADO"
+            delta = {
+                line_id: qty
+                for line_id, qty in qty_by_line.items()
+                if qty and qty > 0
+            }
+            lines = lines.filtered(lambda line: line.id in delta)
+            if not lines:
+                return b""
         if order.table_id:
             table = f"Mesa {order.table_id.table_number}"
         elif order.floating_order_name:
@@ -141,6 +149,12 @@ class KdsPrinter(models.Model):
         out += b"\x1d!\x01" + _enc(label) + b"\n" + b"\x1d!\x00"
         out += b"\x1ba\x00"                  # left
         out += _enc(f"{table}  {now.strftime('%H:%M')}\n")
+        note = (order.general_customer_note or "").strip()
+        if note:
+            out += b"\x1d!\x01" + _enc("NOTA CLIENTE") + b"\n" + b"\x1d!\x00"
+            for raw in note.splitlines() or [""]:
+                for chunk in _wrap(raw, COLS):
+                    out += _enc(chunk) + b"\n"
         out += b"-" * COLS + b"\n"
         for line in lines:
             raw_qty = (qty_by_line or {}).get(line.id, line.qty)
@@ -189,6 +203,8 @@ class KdsPrinter(models.Model):
         if not printers:
             return False
         payload = self._ticket_bytes(order, station, lines, qty_by_line=qty_by_line)
+        if not payload:
+            return False
         targets = [(printer.ip, int(printer.port or 9100)) for printer in printers]
         self.env.cr.postcommit.add(lambda: _send_many(targets, payload))
         return True
