@@ -1,0 +1,25 @@
+/* Ocultar tarjetas de empleado en la pantalla de login del POS (PIN).
+ *
+ * Estas tarjetas son renderizadas por el core de Odoo POS (modulos
+ * point_of_sale / pos_hr). Como no se editan addons de terceros, se
+ * ocultan desde aqui con CSS. Si el core cambia los nombres de clase,
+ * ajustar los selectores abajo.
+ */
+.pos .login-overlay .screen-login .employee-card,
+.pos .login-overlay .screen-login .cashier-card,
+.pos .login-overlay .screen-login .pos-employee-card,
+.pos .login-overlay .screen-login .employee-button,
+.pos .login-overlay .screen-login .avatar-circle,
+.pos .login-overlay .screen-login .employee-avatar,
+.pos .login-overlay .screen-login [class*="employee-card"],
+.pos .login-overlay .screen-login [class*="cashier-card"],
+.pos .login-overlay .screen-login .pos-login-employee-card {
+    display: none !important;
+}
+
+/* Ocultar tambien el contenedor de lista de empleados si queda vacio */
+.pos .login-overlay .screen-login .employee-list,
+.pos .login-overlay .screen-login .cashier-list,
+.pos .login-overlay .screen-login .employee-grid {
+    display: none !important;
+}
