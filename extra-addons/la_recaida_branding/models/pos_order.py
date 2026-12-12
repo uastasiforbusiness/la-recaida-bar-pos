@@ -63,8 +63,16 @@ class PosOrder(models.Model):
                 return True
         return False
 
-    def _lr_check_pay_capability(self, payments):
-        """Rechaza escritura de pagos si el actor no tiene capacidad de cobro."""
+    def _lr_check_pay_role(self, payments):
+        """Rechaza escritura de pagos si el rol POS del actor no puede cobrar.
+
+        Nombre propio: la_recaida_employees define _lr_check_pay_capability
+        (capacidad efectiva lr_can_pay, recibe el vals completo) sobre el
+        mismo modelo. Reusar ese nombre sombrea este guard en el MRO y
+        cambia el contrato del argumento (lista de comandos vs dict), lo
+        que rompia todo write sin payment_ids. Ambos guards conviven: rol
+        aqui, capacidad efectiva alla.
+        """
         if not self._lr_has_pay_write_commands(payments):
             return
         if not self.config_id.module_pos_hr:
@@ -84,9 +92,9 @@ class PosOrder(models.Model):
     def create(self, vals_list):
         # B3/A-1: al alta de orden con pagos, el actor debe poder cobrar.
         for vals in vals_list:
-            self._lr_check_pay_capability(vals.get("payment_ids"))
+            self._lr_check_pay_role(vals.get("payment_ids"))
         return super().create(vals_list)
 
     def write(self, vals):
-        self._lr_check_pay_capability(vals.get("payment_ids"))
+        self._lr_check_pay_role(vals.get("payment_ids"))
         return super().write(vals)

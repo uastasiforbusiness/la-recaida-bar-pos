@@ -206,6 +206,24 @@ class TestPosCapabilityGuards(TransactionCase):
             current_cashier_id=self.cashier.id
         )._lr_check_pay_capability({"payment_ids": [(4, 1)]})
 
+    def test_write_without_payment_ids_does_not_raise(self):
+        # Regresion comanda: el sync del POS escribe la orden sin pagos
+        # (p. ej. partner_id al sincronizar una orden en preparacion).
+        # Ese write no debe tocar el guard de cobro ni fallar.
+        result = self.order.with_context(
+            current_cashier_id=self.supervisor.id
+        ).write({"partner_id": False})
+        self.assertTrue(result)
+
+    def test_b4_supervised_role_cannot_write_payment_even_with_capability(self):
+        # Defensa en profundidad: con lr_can_pay en True, el guard de rol
+        # de branding sigue impidiendo cobrar a un supervised.
+        self.supervisor.sudo().write({"lr_can_pay": True})
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                current_cashier_id=self.supervisor.id
+            ).write({"payment_ids": [(4, 1)]})
+
     def test_b4_archive_revokes_capabilities(self):
         self.env["hr.employee"].lr_pos_employee_archive(
             self.config.id, self.spare.id, archive=True

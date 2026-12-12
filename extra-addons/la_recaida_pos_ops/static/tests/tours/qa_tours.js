@@ -16,8 +16,8 @@ import { negateStep } from "@point_of_sale/../tests/generic_helpers/utils";
 import { registry } from "@web/core/registry";
 
 function openRegisterAs(name, pin) {
+    // El PIN se muestra directo al montar el login (sin tarjeta previa).
     return [
-        Chrome.clickBtn("Open Register"),
         ...PosHr.loginScreenIsShown(),
         ...PosHr.login(name, pin),
         Dialog.confirm("Open Register"),

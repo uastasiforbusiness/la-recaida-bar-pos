@@ -6,6 +6,8 @@
  *    la página el campo queda inerte. Se añade envío por Enter propio.
  * 2) En una tablet no hay tecla Enter: se inyecta un botón táctil
  *    (ámbar) junto al campo para desbloquear.
+ * 3) Con pos_hr la tarjeta intermedia «Desbloquear caja registradora»
+ *    sobra: se abre el PIN directo al montar la pantalla.
  */
 
 import { patch } from "@web/core/utils/patch";
@@ -48,6 +50,11 @@ patch(LoginScreen.prototype, {
         if (!this.pos.config.module_pos_hr || !this.state) {
             return;
         }
+
+        // PIN directo: pos_hr muestra el campo solo con pos.login, que su
+        // patch activa en openRegister(). Llamarlo aqui (setup, antes del
+        // primer render) evita el clic a la tarjeta intermedia.
+        this.openRegister();
 
         // Envío por Enter aunque `pos.login` no esté activo.
         useListener(window, "keypress", async (ev) => {
