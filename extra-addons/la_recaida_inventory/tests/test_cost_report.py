@@ -55,6 +55,37 @@ class TestCostReport(TransactionCase):
         self.assertEqual(self.recipe.margin_pc, 60.0)
         self.assertEqual(self.sold.list_price, 50.0)
 
+    def test_product_without_recipe_uses_its_own_cost(self):
+        product = self.env["product.product"].create(
+            {
+                "name": "Cerveza QA sin receta",
+                "is_storable": True,
+                "available_in_pos": True,
+                "list_price": 40.0,
+                "standard_price": 14.2,
+            }
+        )
+        self.assertEqual(product.lr_cost_source, "standard")
+        self.assertAlmostEqual(product.lr_cost_estimated, 14.2)
+        self.assertAlmostEqual(product.lr_margin, 25.8)
+        self.assertAlmostEqual(product.lr_margin_pc, 64.5)
+
+    def test_published_recipe_wins_over_the_product_cost(self):
+        self.sold.standard_price = 5.0
+        self.env.invalidate_all()
+        self.assertEqual(self.sold.lr_cost_source, "recipe")
+        self.assertAlmostEqual(self.sold.lr_cost_estimated, 20.0)
+        self.assertAlmostEqual(self.sold.lr_margin, 30.0)
+
+    def test_product_without_cost_is_reported_as_missing(self):
+        product = self.env["product.product"].create(
+            {"name": "Sin costo QA", "is_storable": True, "list_price": 10.0}
+        )
+        self.assertEqual(product.lr_cost_source, "none")
+        self.assertEqual(product.lr_cost_estimated, 0.0)
+        self.assertFalse(product.lr_margin)
+        self.assertFalse(product.lr_margin_pc)
+
     def test_archived_recipe_has_no_current_cost(self):
         self.recipe.current_version_id.action_archive()
         self.assertEqual(self.recipe.cost_estimated, 0.0)

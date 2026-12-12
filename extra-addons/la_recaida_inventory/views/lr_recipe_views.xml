@@ -120,42 +120,42 @@
     </record>
 
     <record id="view_lr_recipe_cost_list" model="ir.ui.view">
-        <field name="name">lr.recipe.cost.list</field>
-        <field name="model">lr.recipe</field>
+        <field name="name">product.product.lr.cost.list</field>
+        <field name="model">product.product</field>
         <field name="arch" type="xml">
-            <list create="0" edit="0" decoration-danger="margin &lt; 0">
+            <list create="0" edit="0" decoration-danger="lr_margin &lt; 0"
+                  decoration-warning="lr_cost_source == 'none'">
                 <field name="name"/>
-                <field name="product_id"/>
-                <field name="current_version_id"/>
-                <field name="cost_estimated" sum="1"/>
-                <field name="sale_price" sum="1"/>
-                <field name="margin" sum="1"/>
-                <field name="margin_pc"/>
+                <field name="lr_cost_source"/>
+                <field name="lr_cost_estimated" sum="1"/>
+                <field name="lst_price" string="Precio de carta" sum="1"/>
+                <field name="lr_margin" sum="1"/>
+                <field name="lr_margin_pc"/>
             </list>
         </field>
     </record>
 
     <record id="view_lr_recipe_cost_pivot" model="ir.ui.view">
-        <field name="name">lr.recipe.cost.pivot</field>
-        <field name="model">lr.recipe</field>
+        <field name="name">product.product.lr.cost.pivot</field>
+        <field name="model">product.product</field>
         <field name="arch" type="xml">
             <pivot>
-                <field name="product_id" type="row"/>
-                <field name="cost_estimated" type="measure" string="Costo estimado"/>
-                <field name="sale_price" type="measure" string="Precio de carta"/>
-                <field name="margin" type="measure" string="Margen"/>
+                <field name="product_tmpl_id" type="row"/>
+                <field name="lr_cost_estimated" type="measure" string="Costo estimado"/>
+                <field name="lst_price" type="measure" string="Precio de carta"/>
+                <field name="lr_margin" type="measure" string="Margen"/>
             </pivot>
         </field>
     </record>
 
     <record id="action_lr_recipe_cost" model="ir.actions.act_window">
         <field name="name">Costeo de barra</field>
-        <field name="res_model">lr.recipe</field>
-        <field name="view_mode">list,pivot,form</field>
-        <field name="context">{'search_default_active': 1}</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[("product_tmpl_id.available_in_pos", "=", True), ("product_tmpl_id.type", "!=", "service")]</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Sin recetas publicadas</p>
-            <p>El costo sale de la versión publicada y sus ingredientes. Este reporte no modifica el precio de carta.</p>
+            <p class="o_view_nocontent_smiling_face">Sin productos en la carta</p>
+            <p>El costo sale de la receta publicada; si el producto no tiene receta, se usa su costo de inventario. Este reporte no modifica el precio de carta.</p>
         </field>
     </record>
 </odoo>
