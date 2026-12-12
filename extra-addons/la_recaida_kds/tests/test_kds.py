@@ -1,7 +1,9 @@
 from unittest import mock
 
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
+from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
 
@@ -54,6 +56,30 @@ class TestKdsComandas(CommonPosTest):
         return self.env["restaurant.order.course"].create(
             {"order_id": order.id, "name": name, "fired": fired}
         )
+
+    def test_client_cannot_clear_kds_sent_at(self):
+        line = self._create_order().lines
+        with self.assertRaises(AccessError):
+            line.write({"kds_sent_at": False})
+        self.assertTrue(line.kds_sent_at)
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"kds_sent_at": False}
+        )
+        self.assertFalse(line.kds_sent_at)
+
+    def test_printer_rejects_non_private_targets(self):
+        values = {"name": "QA printer", "station": "bar", "port": 9100}
+        for ip in ("8.8.8.8", "127.0.0.1", "169.254.169.254", "not-an-ip"):
+            with self.assertRaises(ValidationError):
+                self.env["kds.printer"].create({**values, "ip": ip})
+        with self.assertRaises(ValidationError):
+            self.env["kds.printer"].create(
+                {**values, "ip": "192.168.1.50", "port": 0}
+            )
+        printer = self.env["kds.printer"].create(
+            {**values, "ip": "192.168.1.50"}
+        )
+        self.assertTrue(printer)
 
     def _create_course_line(self, order, course, qty=1):
         return self.env["pos.order.line"].create(
@@ -191,7 +217,7 @@ class TestKdsComandas(CommonPosTest):
     def test_payment_does_not_send_unsent_line(self):
         order = self._create_order()
         line = order.lines
-        line.kds_sent_at = False
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
         self.assertNotIn(line, self._board())
 
         order.write({"state": "paid"})
@@ -230,7 +256,7 @@ class TestKdsComandas(CommonPosTest):
 
     def test_qty_increase_on_unsent_line_does_not_print(self):
         line = self._create_order().lines
-        line.kds_sent_at = False
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
         with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
             line.write({"qty": 5})
         queue.assert_not_called()

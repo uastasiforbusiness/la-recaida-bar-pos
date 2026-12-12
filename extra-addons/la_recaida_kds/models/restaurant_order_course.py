@@ -1,5 +1,7 @@
 from odoo import fields, models
 
+from .pos_order_line import _LR_KDS_INTERNAL
+
 
 class RestaurantOrderCourse(models.Model):
     _inherit = "restaurant.order.course"
@@ -18,6 +20,8 @@ class RestaurantOrderCourse(models.Model):
             pending = to_fire.mapped("line_ids").filtered(
                 lambda line: line.kds_state != "done" and not line.kds_sent_at
             )
-            pending.write({"kds_sent_at": fields.Datetime.now()})
+            pending.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+                {"kds_sent_at": fields.Datetime.now()}
+            )
             pending._kds_visible_lines()._kds_print()
         return res

@@ -1,3 +1,4 @@
+import ipaddress
 import logging
 import re
 import socket
@@ -5,7 +6,7 @@ import textwrap
 from threading import Thread
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -75,6 +76,27 @@ class KdsPrinter(models.Model):
         help="Vacío: atiende todas las mesas de las salas. Con mesas: solo esas.",
     )
     active = fields.Boolean(default=True)
+
+    @api.constrains("ip", "port")
+    def _check_network_target(self):
+        for printer in self:
+            host = (printer.ip or "").strip()
+            try:
+                address = ipaddress.ip_address(host)
+            except ValueError:
+                raise ValidationError(
+                    self.env._("La direccion de la impresora no es una IP valida.")
+                )
+            if address.is_loopback or address.is_link_local or not address.is_private:
+                raise ValidationError(
+                    self.env._(
+                        "La impresora debe estar en la red privada del bar."
+                    )
+                )
+            if not 1 <= int(printer.port or 0) <= 65535:
+                raise ValidationError(
+                    self.env._("El puerto de la impresora no es valido.")
+                )
 
     def _lr_accepts(self, order):
         """Una impresora sin alcance imprime todo; con alcance, solo su zona."""

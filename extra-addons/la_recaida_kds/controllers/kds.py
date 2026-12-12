@@ -522,7 +522,7 @@ class KdsController(http.Controller):
         return (
             request.env["pos.order.line"]
             .sudo()
-            ._kds_pickup_data(config.company_id)
+            ._kds_pickup_data(config=config)
         )
 
     @http.route("/kds/set", auth="user", type="jsonrpc")
@@ -568,7 +568,7 @@ class KdsController(http.Controller):
         self._check()
         oid = _int_or_none(order_id)
         order = request.env["pos.order"].browse(oid or 0).exists()
-        if not order:
+        if not order or not order.has_access("read"):
             return request.not_found()
         station = station if station in STATIONS else "bar"
         html = self._kds_ticket_html(order, station)
@@ -640,7 +640,7 @@ class KdsController(http.Controller):
         self._check()
         oid = _int_or_none(order_id)
         order = request.env["pos.order"].browse(oid or 0).exists()
-        if not order:
+        if not order or not order.has_access("read"):
             return request.not_found()
         rows = []
         total = 0.0

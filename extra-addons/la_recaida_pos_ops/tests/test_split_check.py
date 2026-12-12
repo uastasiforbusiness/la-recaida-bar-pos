@@ -1,6 +1,7 @@
 from unittest import mock
 
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
+from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -269,7 +270,7 @@ class TestSplitCheck(CommonPosTest):
             {"order_id": root.id, "name": "Fuerte", "fired": False}
         )
         root.lines.course_id = course
-        root.lines.kds_sent_at = False
+        root.lines.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
         total_before = root.amount_total
 
         result = self._split(root, root.lines, 1, label="Cuenta B")
@@ -386,8 +387,9 @@ class TestSplitCheck(CommonPosTest):
         )
         line = order.lines
         line.course_id = course
-        line.kds_sent_at = False
-        line.kds_state = "new"
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"kds_sent_at": False, "kds_state": "new"}
+        )
         self.assertFalse(line.kds_sent_at)
 
         result = self._split(order, line, 1)
