@@ -1,0 +1,113 @@
+/*
+ * La Recaída Bar — panel de auditoría.
+ * La tarjeta, la tabla, la píldora y el botón vienen de la consola de
+ * encargado (lr-admin-*). Aquí solo va lo propio del evento: gravedad,
+ * importes, encabezado fijo y texto para lectores de pantalla.
+ */
+
+.pos .lr-audit-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
+}
+
+/* Objetivo táctil cómodo en pantalla de 15" (>=44 px; WCAG 2.5.8 pide 24). */
+.pos .lr-audit-period,
+.pos .lr-audit-export {
+    min-height: 44px;
+    min-width: 64px;
+    font-size: 0.95rem;
+}
+
+.pos .lr-audit-period:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+.pos .lr-admin-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #2b2b2b;
+    color: #ffffff;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* La consola deja la tabla en 12 px; en la tablet de 15" se lee de lejos.
+   Sube un punto el cuerpo y el encabezado, sin cambiar la densidad del resto. */
+.pos .lr-admin-table {
+    font-size: 0.88rem;
+}
+
+.pos .lr-admin-table thead th {
+    font-size: 0.78rem;
+}
+
+.pos .lr-admin-table tbody td {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.pos .lr-admin-table .lr-audit-num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.pos .lr-admin-table .lr-audit-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 22rem;
+}
+
+.pos .lr-admin-table td.lr-audit-empty {
+    text-align: center;
+    padding: 1.25rem 0.75rem;
+}
+
+.pos .lr-audit-badge {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.5rem;
+    border: 1px solid #e05a5a;
+    background: rgba(224, 90, 90, 0.25);
+    color: #ffffff;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+}
+
+/* La gravedad se muestra con texto además del color (WCAG 1.4.1). */
+.pos .lr-audit-sev {
+    display: inline-block;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.pos .lr-audit-sev-critical {
+    color: #ff9d9d;
+}
+
+.pos .lr-audit-sev-warn {
+    color: #ffcc80;
+}
+
+.pos .lr-audit-kpi-critical strong {
+    color: #ff9d9d;
+}
+
+/* Texto solo para lectores de pantalla. */
+.pos .lr-audit-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

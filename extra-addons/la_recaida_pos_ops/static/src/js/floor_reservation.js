@@ -14,6 +14,17 @@ import { lrNotifyError } from "@la_recaida_branding/js/notify";
 // La posición de una mesa vive en el transform CSS del elemento arrastrado.
 const LR_TRANSLATE_RE = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/;
 
+// Fecha/hora en el formato crudo del servidor (UTC, "YYYY-MM-DD HH:MM:SS").
+// Los campos Datetime del modelo del POS no aceptan ISO con T/Z.
+function lrRawNow() {
+    const now = new Date();
+    const pad = (value) => String(value).padStart(2, "0");
+    return (
+        `${now.getUTCFullYear()}-${pad(now.getUTCMonth() + 1)}-${pad(now.getUTCDate())}` +
+        ` ${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`
+    );
+}
+
 function lrReadTranslate(element) {
     const match = LR_TRANSLATE_RE.exec(element?.style?.transform || "");
     if (!match) {
@@ -242,7 +253,9 @@ patch(FloorPlan.prototype, {
                 state,
             ]);
             table.lr_floor_state = state || false;
-            table.lr_floor_state_since = state ? new Date().toISOString() : false;
+            // Campo Datetime del modelo del POS: se guarda en formato servidor
+            // ("YYYY-MM-DD HH:MM:SS"); un ISO con T/Z rompe la reactividad.
+            table.lr_floor_state_since = state ? lrRawNow() : false;
         } catch (error) {
             lrNotifyError(this.pos, error, {
                 title: _t("No se cambió el estado de la mesa"),

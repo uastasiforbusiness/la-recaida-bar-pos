@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_lr_audit_root" name="Auditoría La Recaída"
+              parent="point_of_sale.menu_point_root" sequence="28"
+              groups="la_recaida_audit.group_lr_audit_viewer,la_recaida_audit.group_lr_audit_external"/>
+
+    <menuitem id="menu_lr_audit_dashboard_owner" name="Dashboard del dueño"
+              parent="menu_lr_audit_root" action="action_lr_audit_dashboard_owner"
+              sequence="0" groups="la_recaida_audit.group_lr_audit_manager"/>
+    <menuitem id="menu_lr_audit_dashboard_manager" name="Dashboard del encargado"
+              parent="menu_lr_audit_root" action="action_lr_audit_dashboard_manager"
+              sequence="0" groups="la_recaida_audit.group_lr_audit_viewer"/>
+
+    <menuitem id="menu_lr_audit_event" name="Eventos de auditoría"
+              parent="menu_lr_audit_root" action="action_lr_audit_event" sequence="1"/>
+    <menuitem id="menu_lr_audit_exceptions" name="Excepciones"
+              parent="menu_lr_audit_root" action="action_lr_audit_exceptions" sequence="2"/>
+    <menuitem id="menu_lr_audit_review" name="Revisión diaria"
+              parent="menu_lr_audit_root" action="action_lr_audit_review" sequence="3"/>
+    <menuitem id="menu_lr_audit_voids" name="Anulaciones después del cobro"
+              parent="menu_lr_audit_root" action="action_lr_audit_voids_after_payment"
+              sequence="4"/>
+    <menuitem id="menu_lr_audit_rate" name="Tasa por mesero"
+              parent="menu_lr_audit_root" action="action_lr_audit_rate_by_employee"
+              sequence="5"/>
+    <menuitem id="menu_lr_audit_report" name="Resumen de auditoría (PDF/CSV)"
+              parent="menu_lr_audit_root" action="action_lr_audit_report" sequence="6"/>
+    <menuitem id="menu_lr_audit_cash" name="Arqueo por turno"
+              parent="menu_lr_audit_root" action="action_lr_audit_cash" sequence="7"/>
+    <menuitem id="menu_lr_audit_tips" name="Propinas por empleado"
+              parent="menu_lr_audit_root" action="action_lr_audit_tips" sequence="8"/>
+    <menuitem id="menu_lr_audit_payments" name="Formas de pago"
+              parent="menu_lr_audit_root" action="action_lr_audit_payments" sequence="9"/>
+    <menuitem id="menu_lr_audit_sales" name="Ventas por empleado y hora"
+              parent="menu_lr_audit_root" action="action_lr_audit_sales" sequence="10"/>
+    <menuitem id="menu_lr_audit_pmix" name="PMIX (productos vendidos)"
+              parent="menu_lr_audit_root" action="action_lr_audit_pmix" sequence="11"/>
+    <menuitem id="menu_lr_audit_kds" name="Comandas y KDS"
+              parent="menu_lr_audit_root" action="action_lr_audit_kds" sequence="12"/>
+    <menuitem id="menu_lr_audit_sessions" name="Sesiones y cierre"
+              parent="menu_lr_audit_root" action="action_lr_audit_sessions" sequence="13"/>
+    <menuitem id="menu_lr_audit_technical" name="Bitácora técnica"
+              parent="menu_lr_audit_root" action="action_lr_audit_technical" sequence="14"/>
+    <menuitem id="menu_lr_audit_pack" name="Paquetes de evidencia"
+              parent="menu_lr_audit_root" action="action_lr_audit_pack" sequence="15"/>
+
+    <menuitem id="menu_lr_audit_waste_root" name="Mermas y consumo"
+              parent="menu_lr_audit_root" sequence="16"
+              groups="la_recaida_audit.group_lr_audit_viewer"/>
+    <menuitem id="menu_lr_audit_waste" name="Mermas"
+              parent="menu_lr_audit_waste_root" action="action_lr_audit_waste" sequence="1"/>
+    <menuitem id="menu_lr_audit_consume" name="Consumo de ingredientes"
+              parent="menu_lr_audit_waste_root" action="action_lr_audit_consume" sequence="2"/>
+
+    <menuitem id="menu_lr_audit_catalog" name="Catálogos"
+              parent="menu_lr_audit_root" sequence="20"
+              groups="la_recaida_audit.group_lr_audit_manager"/>
+    <menuitem id="menu_lr_audit_kind" name="Tipos de evento"
+              parent="menu_lr_audit_catalog" action="action_lr_audit_kind" sequence="1"/>
+    <menuitem id="menu_lr_audit_reason" name="Motivos"
+              parent="menu_lr_audit_catalog" action="action_lr_audit_reason" sequence="2"/>
+</odoo>

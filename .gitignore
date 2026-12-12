@@ -50,3 +50,5 @@ reference/
 
 # Backups de pg_dump (nunca commitear dumps de base de datos)
 backups/
+!extra-addons/la_recaida_audit/
+!extra-addons/la_recaida_audit/**

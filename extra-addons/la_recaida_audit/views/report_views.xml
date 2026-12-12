@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Arqueo y diferencias de caja ===================== -->
+    <record id="view_lr_audit_cash_list" model="ir.ui.view">
+        <field name="name">lr.audit.cash.list</field>
+        <field name="model">lr.pos.cash.drawer</field>
+        <field name="arch" type="xml">
+            <list string="Arqueo por turno" create="false" edit="false" delete="false"
+                  decoration-danger="difference_amount &lt; 0"
+                  decoration-warning="difference_amount &gt; 0">
+                <field name="started_at"/>
+                <field name="closed_at"/>
+                <field name="employee_id"/>
+                <field name="session_id"/>
+                <field name="state"/>
+                <field name="opening_amount" sum="Fondo"/>
+                <field name="expected_amount" sum="Esperado"/>
+                <field name="counted_amount" sum="Contado"/>
+                <field name="difference_amount" sum="Diferencia"/>
+                <field name="counted_by_id"/>
+                <field name="note" optional="show"/>
+                <field name="config_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_cash_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.cash.pivot</field>
+        <field name="model">lr.pos.cash.drawer</field>
+        <field name="arch" type="xml">
+            <pivot string="Diferencias por empleado">
+                <field name="employee_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="difference_amount" type="measure"/>
+                <field name="expected_amount" type="measure"/>
+                <field name="counted_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_cash_search" model="ir.ui.view">
+        <field name="name">lr.audit.cash.search</field>
+        <field name="model">lr.pos.cash.drawer</field>
+        <field name="arch" type="xml">
+            <search string="Arqueo por turno">
+                <field name="employee_id"/>
+                <field name="session_id"/>
+                <field name="counted_by_id"/>
+                <field name="note"/>
+                <filter name="filter_date" string="Fecha de cierre" date="closed_at"/>
+                <filter name="filter_closed" string="Cerradas" domain="[('state', '=', 'closed')]"/>
+                <filter name="filter_difference" string="Con diferencia" domain="[('difference_amount', '!=', 0)]"/>
+                <filter name="filter_short" string="Faltante" domain="[('difference_amount', '&lt;', 0)]"/>
+                <filter name="filter_over" string="Sobrante" domain="[('difference_amount', '&gt;', 0)]"/>
+                <group>
+                    <filter name="group_employee" string="Empleado" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_session" string="Sesión" context="{'group_by': 'session_id'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_cash" model="ir.actions.act_window">
+        <field name="name">Arqueo por turno</field>
+        <field name="res_model">lr.pos.cash.drawer</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="view_lr_audit_cash_search"/>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin gavetas en el periodo</p>
+            <p>Esperado contra contado por empleado y turno. El sobrante o faltante queda registrado, nunca se “cuadra” moviendo el esperado.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Propinas ===================== -->
+    <record id="view_lr_audit_tips_list" model="ir.ui.view">
+        <field name="name">lr.audit.tips.list</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <list string="Propinas" create="false" edit="false" delete="false">
+                <field name="order_id"/>
+                <field name="lr_employee_id"/>
+                <field name="product_id"/>
+                <field name="qty"/>
+                <field name="price_unit"/>
+                <field name="price_subtotal_incl" sum="Propina"/>
+                <field name="full_product_name" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_tips_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.tips.pivot</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Propinas por empleado">
+                <field name="lr_employee_id" type="row"/>
+                <field name="price_subtotal_incl" type="measure"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_tips_search" model="ir.ui.view">
+        <field name="name">lr.audit.tips.search</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <search string="Propinas">
+                <field name="order_id"/>
+                <field name="lr_employee_id"/>
+                <field name="product_id"/>
+                <filter name="filter_date" string="Fecha" date="lr_order_date"/>
+                <filter name="filter_tips" string="Solo propinas" domain="[('lr_is_tip', '=', True)]"/>
+                <group>
+                    <filter name="group_employee" string="Empleado" context="{'group_by': 'lr_employee_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'lr_order_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_tips" model="ir.actions.act_window">
+        <field name="name">Propinas por empleado</field>
+        <field name="res_model">pos.order.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="view_lr_audit_tips_search"/>
+        <field name="domain">[('lr_is_tip', '=', True)]</field>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin propinas en el periodo</p>
+            <p>La propina se deriva de la línea del producto configurado en el POS, no de pos.order.tip_amount. No forma parte de la base gravable.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Formas de pago ===================== -->
+    <record id="view_lr_audit_payments_list" model="ir.ui.view">
+        <field name="name">lr.audit.payments.list</field>
+        <field name="model">pos.payment</field>
+        <field name="arch" type="xml">
+            <list string="Pagos y depósito" create="false" edit="false" delete="false">
+                <field name="payment_date"/>
+                <field name="pos_order_id"/>
+                <field name="payment_method_id"/>
+                <field name="employee_id"/>
+                <field name="amount" sum="Monto"/>
+                <field name="is_change"/>
+                <field name="session_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_payments_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.payments.pivot</field>
+        <field name="model">pos.payment</field>
+        <field name="arch" type="xml">
+            <pivot string="Pagos por método">
+                <field name="payment_method_id" type="row"/>
+                <field name="employee_id" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_payments_search" model="ir.ui.view">
+        <field name="name">lr.audit.payments.search</field>
+        <field name="model">pos.payment</field>
+        <field name="arch" type="xml">
+            <search string="Pagos y depósito">
+                <field name="pos_order_id"/>
+                <field name="payment_method_id"/>
+                <field name="employee_id"/>
+                <filter name="filter_date" string="Fecha" date="payment_date"/>
+                <filter name="filter_no_change" string="Sin cambio" domain="[('is_change', '=', False)]"/>
+                <group>
+                    <filter name="group_method" string="Método" context="{'group_by': 'payment_method_id'}"/>
+                    <filter name="group_employee" string="Empleado" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'payment_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_payments" model="ir.actions.act_window">
+        <field name="name">Formas de pago</field>
+        <field name="res_model">pos.payment</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="view_lr_audit_payments_search"/>
+        <field name="context">{'search_default_filter_date': 1, 'search_default_filter_no_change': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin pagos en el periodo</p>
+            <p>Efectivo, tarjeta y transferencia por empleado. El cambio es un pago negativo: revisa que la suma de pagos cuadre con el total de la cuenta.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Ventas por día y hora ===================== -->
+    <record id="view_lr_audit_sales_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.sales.pivot</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Ventas por empleado">
+                <field name="employee_id" type="row"/>
+                <field name="date_order" interval="day" type="col"/>
+                <field name="amount_total" type="measure"/>
+                <field name="amount_tax" type="measure"/>
+                <field name="tip_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_sales_graph" model="ir.ui.view">
+        <field name="name">lr.audit.sales.graph</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <graph string="Venta por hora" type="bar">
+                <field name="date_order" interval="hour"/>
+                <field name="amount_total" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_sales_search" model="ir.ui.view">
+        <field name="name">lr.audit.sales.search</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <search string="Ventas">
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="session_id"/>
+                <field name="table_id"/>
+                <field name="partner_id"/>
+                <filter name="filter_date" string="Fecha" date="date_order"/>
+                <filter name="filter_paid" string="Cobradas" domain="[('state', 'in', ['paid', 'done', 'invoiced'])]"/>
+                <filter name="filter_deleted_line" string="Con línea borrada" domain="[('has_deleted_line', '=', True)]"/>
+                <group>
+                    <filter name="group_employee" string="Empleado" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'date_order:day'}"/>
+                    <filter name="group_hour" string="Hora" context="{'group_by': 'date_order:hour'}"/>
+                    <filter name="group_session" string="Sesión" context="{'group_by': 'session_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_sales" model="ir.actions.act_window">
+        <field name="name">Ventas por empleado y hora</field>
+        <field name="res_model">pos.order</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="view_lr_audit_sales_search"/>
+        <field name="context">{'search_default_filter_date': 1, 'search_default_filter_paid': 1, 'search_default_group_employee': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin ventas en el periodo</p>
+            <p>Es la base para calcular la tasa de voids y cortesías de cada mesero. Incluye las cuentas editadas y con líneas borradas.</p>
+        </field>
+    </record>
+
+    <!-- ===================== KDS ===================== -->
+    <record id="view_lr_audit_kds_list" model="ir.ui.view">
+        <field name="name">lr.audit.kds.list</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <list string="Comandas y KDS" create="false" edit="false" delete="false">
+                <field name="kds_sent_at"/>
+                <field name="order_id"/>
+                <field name="product_id"/>
+                <field name="qty"/>
+                <field name="kds_station"/>
+                <field name="kds_state"/>
+                <field name="kds_started_at" optional="show"/>
+                <field name="kds_ready_at" optional="show"/>
+                <field name="kds_done_at" optional="show"/>
+                <field name="lr_kds_event" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_kds_search" model="ir.ui.view">
+        <field name="name">lr.audit.kds.search</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <search string="Comandas y KDS">
+                <field name="order_id"/>
+                <field name="product_id"/>
+                <filter name="filter_date" string="Enviadas" date="kds_sent_at"/>
+                <filter name="filter_cancelled" string="Canceladas" domain="[('lr_kds_event', '=', 'cancel')]"/>
+                <group>
+                    <filter name="group_station" string="Estación" context="{'group_by': 'kds_station'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'kds_state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_kds" model="ir.actions.act_window">
+        <field name="name">Comandas y KDS</field>
+        <field name="res_model">pos.order.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="view_lr_audit_kds_search"/>
+        <field name="domain">[('kds_sent_at', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin comandas enviadas</p>
+            <p>Tiempos de preparación y entrega por estación. Una comanda tardada se ve aquí; nunca bloquea el cobro.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Bitácora técnica (auditlog) ===================== -->
+    <record id="view_lr_audit_technical_list" model="ir.ui.view">
+        <field name="name">lr.audit.technical.list</field>
+        <field name="model">auditlog.log</field>
+        <field name="arch" type="xml">
+            <list string="Bitácora técnica" create="false" edit="false" delete="false">
+                <field name="create_date"/>
+                <field name="user_id"/>
+                <field name="model_id"/>
+                <field name="method"/>
+                <field name="name"/>
+                <field name="res_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_technical_search" model="ir.ui.view">
+        <field name="name">lr.audit.technical.search</field>
+        <field name="model">auditlog.log</field>
+        <field name="arch" type="xml">
+            <search string="Bitácora técnica">
+                <field name="user_id"/>
+                <field name="model_id"/>
+                <field name="name"/>
+                <field name="res_id"/>
+                <filter name="filter_date" string="Fecha" date="create_date"/>
+                <group>
+                    <filter name="group_model" string="Modelo" context="{'group_by': 'model_id'}"/>
+                    <filter name="group_user" string="Usuario" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_technical" model="ir.actions.act_window">
+        <field name="name">Bitácora técnica (auditlog)</field>
+        <field name="res_model">auditlog.log</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_lr_audit_technical_search"/>
+        <field name="domain">[('model_id.model', 'in', ['pos.order', 'pos.order.line', 'pos.session', 'pos.payment', 'pos.config', 'hr.employee', 'lr.pos.cash.drawer', 'lr.pos.operation', 'product.template', 'product.product'])]</field>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin cambios registrados</p>
+            <p>Captura técnica campo a campo de auditlog, limitada a los modelos del POS. Es la pista; la evidencia es el evento de auditoría.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Sesiones ===================== -->
+    <record id="view_lr_audit_sessions_list" model="ir.ui.view">
+        <field name="name">lr.audit.sessions.list</field>
+        <field name="model">pos.session</field>
+        <field name="arch" type="xml">
+            <list string="Sesiones y cierre" create="false" edit="false" delete="false"
+                  decoration-danger="closing_difference &lt; 0"
+                  decoration-warning="closing_difference &gt; 0">
+                <field name="name"/>
+                <field name="config_id"/>
+                <field name="employee_id"/>
+                <field name="state"/>
+                <field name="start_at"/>
+                <field name="stop_at"/>
+                <field name="opening_balance" sum="Apertura"/>
+                <field name="closing_balance" sum="Cierre"/>
+                <field name="closing_difference" sum="Diferencia"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_sessions_search" model="ir.ui.view">
+        <field name="name">lr.audit.sessions.search</field>
+        <field name="model">pos.session</field>
+        <field name="arch" type="xml">
+            <search string="Sesiones y cierre">
+                <field name="name"/>
+                <field name="config_id"/>
+                <field name="employee_id"/>
+                <filter name="filter_date" string="Apertura" date="start_at"/>
+                <filter name="filter_closed" string="Cerradas" domain="[('state', '=', 'closed')]"/>
+                <group>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_config" string="POS" context="{'group_by': 'config_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_sessions" model="ir.actions.act_window">
+        <field name="name">Sesiones y cierre</field>
+        <field name="res_model">pos.session</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_lr_audit_sessions_search"/>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin sesiones en el periodo</p>
+            <p>Apertura, cierre y diferencia de cada turno, para el cuadre contra el corte Z y el estado de cuenta.</p>
+        </field>
+    </record>
+</odoo>

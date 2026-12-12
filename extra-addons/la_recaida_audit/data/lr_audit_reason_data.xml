@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="reason_error_captura" model="lr.audit.reason">
+            <field name="code">error_captura</field>
+            <field name="name">Error de captura</field>
+            <field name="requires_approver" eval="False"/>
+            <field name="kind_ids" eval="[Command.link(ref('kind_void')), Command.link(ref('kind_line_deleted_sent')), Command.link(ref('kind_price_override'))]"/>
+        </record>
+        <record id="reason_agotado_86" model="lr.audit.reason">
+            <field name="code">agotado_86</field>
+            <field name="name">Producto agotado (86)</field>
+            <field name="requires_approver" eval="False"/>
+            <field name="kind_ids" eval="[Command.link(ref('kind_void')), Command.link(ref('kind_line_deleted_sent'))]"/>
+        </record>
+        <record id="reason_cortesia_autorizada" model="lr.audit.reason">
+            <field name="code">cortesia_autorizada</field>
+            <field name="name">Cortesía autorizada</field>
+            <field name="requires_note" eval="True"/>
+            <field name="kind_ids" eval="[Command.link(ref('kind_comp')), Command.link(ref('kind_discount_override'))]"/>
+        </record>
+        <record id="reason_cliente_inconforme" model="lr.audit.reason">
+            <field name="code">cliente_inconforme</field>
+            <field name="name">Cliente inconforme</field>
+            <field name="kind_ids" eval="[Command.link(ref('kind_void')), Command.link(ref('kind_comp')), Command.link(ref('kind_refund_override')), Command.link(ref('kind_discount_override'))]"/>
+        </record>
+        <record id="reason_producto_danado" model="lr.audit.reason">
+            <field name="code">producto_danado</field>
+            <field name="name">Producto dañado</field>
+            <field name="kind_ids" eval="[Command.link(ref('kind_void')), Command.link(ref('kind_line_deleted_sent'))]"/>
+        </record>
+        <record id="reason_error_cocina" model="lr.audit.reason">
+            <field name="code">error_cocina</field>
+            <field name="name">Error de cocina</field>
+            <field name="kind_ids" eval="[Command.link(ref('kind_void')), Command.link(ref('kind_comp')), Command.link(ref('kind_line_deleted_sent'))]"/>
+        </record>
+        <record id="reason_prueba_calidad" model="lr.audit.reason">
+            <field name="code">prueba_calidad</field>
+            <field name="name">Prueba de calidad</field>
+            <field name="requires_note" eval="True"/>
+            <field name="kind_ids" eval="[Command.link(ref('kind_comp'))]"/>
+        </record>
+        <record id="reason_cancelacion_fiscal" model="lr.audit.reason">
+            <field name="code">cancelacion_fiscal</field>
+            <field name="name">Cancelación fiscal (CFDI)</field>
+            <field name="requires_note" eval="True"/>
+            <field name="kind_ids" eval="[Command.link(ref('kind_cancel_order')), Command.link(ref('kind_refund_override'))]"/>
+        </record>
+    </data>
+</odoo>

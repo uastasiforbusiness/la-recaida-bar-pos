@@ -5,7 +5,6 @@
 /* Paleta: superficies oscuras, acentos ambar y arena. Tokens en tokens.css. */
 .pos {
     background-color: var(--lr-bg);
-    color: var(--lr-text);
 }
 
 /* 1. Quitar el logo pequeno de Odoo en la barra superior. */
@@ -41,7 +40,6 @@
     background-color: var(--lr-surface);
     border: 1px solid var(--lr-border);
     border-radius: 10px;
-    color: var(--lr-text);
 }
 .pos .product:hover {
     border-color: var(--lr-accent);
@@ -55,9 +53,6 @@
 .pos .order {
     border-color: var(--lr-border);
 }
-.pos .order .orderline .info {
-    color: var(--lr-muted);
-}
 
 /* 6. Marca de agua: logo fiel (sin filtros de color ni invert),
       centrada y sutil en el area de trabajo. */
@@ -65,7 +60,6 @@
     content: "";
     position: fixed;
     inset: 0;
-    z-index: 0;
     pointer-events: none;
     background-image: url("/la_recaida_branding/static/src/img/logo.png");
     background-repeat: no-repeat;
@@ -180,11 +174,6 @@
     border-radius: 9999px;
     background: var(--lr-ok);
     box-shadow: 0 0 0 2px var(--lr-bg);
-}
-
-/* Ocultar el título de la pantalla de apertura. */
-.pos .login-overlay .fs-1.fw-bold {
-    display: none !important;
 }
 
 /* ---- Barra central de NIP ----------------------------------------- */
@@ -339,7 +328,6 @@
 }
 .pos .floor-screen .o_fp_canvas {
     background: var(--lr-bg) !important;
-    background-image: none !important;
 }
 .pos .floor-selector .btn {
     background: var(--lr-tile) !important;
@@ -426,8 +414,6 @@
     color: var(--lr-text) !important;
     box-shadow: none !important;
 }
-.pos .order .orderline,
-.pos .orderline { border-bottom: 1px solid var(--lr-line) !important; }
 .pos .order .orderline .product-name,
 .pos .order .orderline .name { color: var(--lr-text) !important; }
 .pos .order .orderline .info,
@@ -589,10 +575,6 @@
 .pos .payment-screen .payment-total,
 .pos .payment-screen .total {
     color: var(--lr-text) !important;
-}
-.pos .payment-screen .total-amount,
-.pos .payment-screen .due-total {
-    font-family: "Geist Mono", ui-monospace, monospace !important;
 }
 
 /* --- Órdenes / comandas --- */

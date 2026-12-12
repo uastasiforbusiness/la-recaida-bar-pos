@@ -157,6 +157,42 @@ class TestKdsComandas(CommonPosTest):
         self.assertFalse(line.kds_done_at)
         self.assertNotIn(line, self._board())
 
+    def test_qty_increase_on_sent_line_prints_only_delta(self):
+        order = self._create_order()
+        line = order.lines
+        self.assertTrue(line.kds_sent_at)
+        self.assertEqual(line.qty, 2)
+
+        with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
+            line.write({"qty": 3})
+        queue.assert_called_once()
+        _args, kwargs = queue.call_args
+        self.assertEqual(kwargs["qty_by_line"], {line.id: 1})
+        self.assertEqual(line.lr_kds_event, "modified")
+        self.assertIn(line, self._board())
+
+        # El ticket del delta trae solo lo agregado, no el total (3x).
+        payload = self.env["kds.printer"]._ticket_bytes(
+            order, "bar", line, qty_by_line={line.id: 1}
+        )
+        self.assertIn(b"AGREGADO", payload)
+        self.assertIn(b"1x KDS Test Beer", payload)
+        self.assertNotIn(b"3x KDS Test Beer", payload)
+
+        # Reescribir la misma cantidad o bajarla no reimprime el delta.
+        with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
+            line.write({"qty": 3})
+            line.write({"qty": 2})
+        queue.assert_not_called()
+
+    def test_qty_increase_on_unsent_line_does_not_print(self):
+        line = self._create_order().lines
+        line.kds_sent_at = False
+        with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
+            line.write({"qty": 5})
+        queue.assert_not_called()
+        self.assertFalse(line.kds_sent_at)
+
     def test_state_timestamps_and_recall(self):
         line = self._create_order().lines
         line.kds_set_state("preparing")

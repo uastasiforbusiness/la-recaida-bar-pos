@@ -66,6 +66,26 @@ class PosConfig(models.Model):
             or user.has_group(ADMIN_VIEWER_GROUP)
         )
 
+    def _lr_admin_is_auditor(self):
+        """Punto de extensión: la auditoría decide quién entra a su pestaña."""
+        return False
+
+    @api.model
+    def lr_admin_access(self, config_id=None):
+        """Permiso de la consola para el usuario actual, resuelto en el servidor.
+
+        El POS no trae `session_info.groups` completo, así que el cliente no
+        puede decidir con `user.hasGroup`. Aquí manda el ORM, que sí ve los
+        grupos implicados de `lr_is_pos_manager`.
+        """
+        self._lr_admin_config(config_id)
+        can_view = self._lr_admin_is_viewer()
+        return {
+            "can_access": can_view or self._lr_admin_is_auditor(),
+            "can_view": can_view,
+            "can_manage": self._lr_admin_is_manager(),
+        }
+
     def _lr_admin_require_viewer(self):
         if not self._lr_admin_is_viewer():
             raise AccessError(

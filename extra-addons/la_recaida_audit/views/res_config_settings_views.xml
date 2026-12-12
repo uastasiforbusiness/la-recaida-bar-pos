@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_lr_audit" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.lr.audit</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="la_recaida_pos_config.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='la_recaida_pos_config']/div" position="inside">
+                <block title="9. Auditoría y reportes" id="lr_audit_block">
+                    <setting string="Umbrales de excepción"
+                             help="Porcentaje de voids y cortesías sobre la venta del empleado. Solo alerta.">
+                        <field name="lr_audit_void_max_pct"/>
+                        <field name="lr_audit_comp_max_pct"/>
+                    </setting>
+                    <setting string="Revisión y retención">
+                        <field name="lr_audit_review_required"/>
+                        <field name="lr_audit_retention_years"/>
+                    </setting>
+                    <setting string="Reportes">
+                        <button name="%(la_recaida_audit.action_lr_audit_report)d"
+                                type="action" string="Resumen de auditoría"
+                                icon="fa-file-text-o" class="btn-link"/>
+                        <button name="%(la_recaida_audit.action_lr_audit_pack)d"
+                                type="action" string="Paquetes de evidencia"
+                                icon="fa-archive" class="btn-link"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

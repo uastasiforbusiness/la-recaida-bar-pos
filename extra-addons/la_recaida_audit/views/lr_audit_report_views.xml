@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_audit_report_form" model="ir.ui.view">
+        <field name="name">lr.audit.report.form</field>
+        <field name="model">lr.audit.report</field>
+        <field name="arch" type="xml">
+            <form string="Resumen de auditoría">
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="config_id"/>
+                    </group>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="currency_id"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_export_pdf" string="PDF" type="object"
+                            class="btn-primary" icon="fa-file-pdf"/>
+                    <button name="action_export_csv" string="CSV" type="object"
+                            icon="fa-file-excel-o"/>
+                    <button string="Cerrar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_report" model="ir.actions.act_window">
+        <field name="name">Resumen de auditoría</field>
+        <field name="res_model">lr.audit.report</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="cron_lr_audit_review" model="ir.cron">
+            <field name="name">Auditoría: revisión diaria de excepciones</field>
+            <field name="model_id" ref="model_lr_audit_review"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_generate_reviews()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now().replace(hour=11, minute=0, second=0, microsecond=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+</odoo>

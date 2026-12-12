@@ -247,10 +247,6 @@ export function lrNotify(
     });
 }
 
-export function lrNotifyWarning(pos, message, { title = _t("Aviso"), hint = "" } = {}) {
-    return lrNotify(pos, { level: "warning", title, message, hint });
-}
-
 /** Error con motivo y corrección; el detalle técnico solo va a consola. */
 export function lrNotifyError(pos, error, { title = "", message = "", hint = "", buttons } = {}) {
     const explained = lrExplainError(error);

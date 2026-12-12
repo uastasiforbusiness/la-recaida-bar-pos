@@ -27,6 +27,24 @@ const MODULES = [
     { key: "configuracion", label: "Configuración", icon: "settings", title: "Consola de encargado", group: "Sistema" },
 ];
 
+// sessionStorage puede estar bloqueado (modo privado, políticas de tablet):
+// un acceso sin proteger tumbaria todo el bundle del POS al importarse.
+function lrSessionGet(key) {
+    try {
+        return sessionStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function lrSessionSet(key, value) {
+    try {
+        sessionStorage.setItem(key, value);
+    } catch {
+        // Preferencia solo para esta sesión en memoria.
+    }
+}
+
 export class LrSidebar extends Component {
     static template = "la_recaida_branding.LrSidebar";
 
@@ -45,7 +63,7 @@ export class LrSidebar extends Component {
         const railExpanded =
             railPref === null ? window.innerWidth >= 1280 : railPref === "expanded";
         document.body.classList.toggle("lr-sidebar-expanded", railExpanded);
-        const stored = sessionStorage.getItem("lr_active_module");
+        const stored = lrSessionGet("lr_active_module");
         this.state = proxy({
             // "mesas", "impresion" y "caja" fueron módulos/botones propios: se normaliza.
             module:
@@ -74,10 +92,6 @@ export class LrSidebar extends Component {
         const list = this.modules();
         const index = list.findIndex((m) => m.key === module.key);
         return index === 0 || list[index - 1].group !== module.group;
-    }
-
-    collapsed() {
-        return !document.body.classList.contains("lr-sidebar-expanded");
     }
 
     isLogin() {
@@ -119,7 +133,7 @@ export class LrSidebar extends Component {
 
     _setModule(module) {
         this.state.module = module;
-        sessionStorage.setItem("lr_active_module", module);
+        lrSessionSet("lr_active_module", module);
     }
 
     async go(module) {
@@ -324,6 +338,14 @@ function lrHasDestination(order) {
     return Boolean(order.floating_order_name) && !lrIsAutoName(order);
 }
 
+async function lrClearFloatingName(pos, order) {
+    if (order.isSynced) {
+        await pos.data.write("pos.order", [order.id], { floating_order_name: "" });
+    } else {
+        order.floating_order_name = "";
+    }
+}
+
 // Solo las cuentas con líneas y que no son reembolsos necesitan destino.
 function lrNeedsDestination(order) {
     return Boolean(order && order.lines?.length && !order.isRefund);
@@ -347,7 +369,7 @@ const LR_SENT_STORAGE_KEY = "lr_sent_order_uuids";
 
 function lrLocalSentUuids() {
     try {
-        return new Set(JSON.parse(sessionStorage.getItem(LR_SENT_STORAGE_KEY) || "[]"));
+        return new Set(JSON.parse(lrSessionGet(LR_SENT_STORAGE_KEY) || "[]"));
     } catch {
         return new Set();
     }
@@ -357,13 +379,9 @@ function lrMarkSentLocally(order) {
     if (!order?.uuid) {
         return;
     }
-    try {
-        const uuids = lrLocalSentUuids();
-        uuids.add(order.uuid);
-        sessionStorage.setItem(LR_SENT_STORAGE_KEY, JSON.stringify([...uuids]));
-    } catch {
-        // sessionStorage no disponible: la marca del servidor basta.
-    }
+    const uuids = lrLocalSentUuids();
+    uuids.add(order.uuid);
+    lrSessionSet(LR_SENT_STORAGE_KEY, JSON.stringify([...uuids]));
 }
 
 function lrOrderWasSent(order) {
@@ -609,18 +627,25 @@ export class LrOrderHeader extends Component {
     }
 
     async choosePreset(preset) {
-        const order = this.order();
+        let order = this.order();
         if (!order || order.finalized || !preset || this.state.switching) {
             return;
         }
         if (order.preset_id?.id === preset.id) {
-            this.state.typeGateOpen = false;
-            // Salón ya aplicado (preset por defecto): elegirlo abre el plano
-            // tal como el módulo Salón, para asignar la mesa de inmediato.
-            if (preset.identification === "none" && !order.table_id) {
-                this.pos.navigate("FloorScreen");
+            // Barra/Para llevar sin nombre real todavía no es una elección
+            // completa (quedó el nombre automático): se sigue abajo para
+            // volver a preguntar el nombre en vez de cerrar sin destino.
+            const missingName =
+                preset.identification === "name" && !order.table_id && !lrHasDestination(order);
+            if (!missingName) {
+                this.state.typeGateOpen = false;
+                // Salón ya aplicado (preset por defecto): elegirlo abre el plano
+                // tal como el módulo Salón, para asignar la mesa de inmediato.
+                if (preset.identification === "none" && !order.table_id) {
+                    this.pos.navigate("FloorScreen");
+                }
+                return;
             }
-            return;
         }
         // Tras enviar a estación el tipo no cambia en silencio: solo un
         // encargado, con motivo registrado en lr.pos.operation, puede
@@ -654,19 +679,32 @@ export class LrOrderHeader extends Component {
                 Boolean(order.floating_order_name) &&
                 (preset.identification === "none" || lrIsAutoName(order));
             if (clearName) {
-                if (order.isSynced) {
-                    await this.pos.data.write("pos.order", [order.id], {
-                        floating_order_name: "",
-                    });
-                } else {
-                    order.floating_order_name = "";
-                }
+                await lrClearFloatingName(this.pos, order);
             }
             await this.pos.selectPreset(preset, order, false);
+            // El popup de nombre puede cambiar la orden activa (transferir a
+            // otra cuenta abierta): las comprobaciones van sobre esa orden.
+            order = this.pos.getOrder() || order;
             // Si se canceló el nombre, el tipo no cambia: barra y para llevar
-            // siempre llevan identificación.
-            if (preset.identification === "name" && !order.floating_order_name) {
-                order.setPreset(previous || this.pos.config.default_preset_id);
+            // siempre llevan identificación. El popup trae precargado el
+            // número de seguimiento, así que aceptar sin escribir deja el
+            // nombre automático: eso también es cancelar, no un destino.
+            if (preset.identification === "name" && !lrHasDestination(order)) {
+                const keptAutoName = Boolean(order.floating_order_name) && lrIsAutoName(order);
+                if (keptAutoName) {
+                    await lrClearFloatingName(this.pos, order);
+                    this.pos.notification.add(
+                        _t("El número automático no cuenta: escribe el nombre del cliente."),
+                        { type: "warning" }
+                    );
+                }
+                const revertTo =
+                    previous && previous.id !== preset.id
+                        ? previous
+                        : this.pos.config.default_preset_id;
+                if (revertTo) {
+                    order.setPreset(revertTo);
+                }
             }
             // El cambio quedó aplicado: registrar el motivo en la operación
             // auditada. Si el registro falla se avisa, pero el cambio no se
@@ -711,7 +749,7 @@ export class LrOrderHeader extends Component {
  * ocultar sin cerrar la mesa y la preferencia sobrevive a la navegación.
  */
 const salonUi = proxy({
-    menuHidden: sessionStorage.getItem("lr_salon_menu_hidden") === "1",
+    menuHidden: lrSessionGet("lr_salon_menu_hidden") === "1",
 });
 
 /*
@@ -874,7 +912,7 @@ export class LrSalonCart extends Component {
     // Ocultar la carta no cierra la mesa: la orden y el carrito siguen vivos.
     toggleMenu() {
         salonUi.menuHidden = !salonUi.menuHidden;
-        sessionStorage.setItem("lr_salon_menu_hidden", salonUi.menuHidden ? "1" : "0");
+        lrSessionSet("lr_salon_menu_hidden", salonUi.menuHidden ? "1" : "0");
     }
 
     // En Odoo 20 quantityStr es un objeto {qtyStr, ...}, no texto: sin esto

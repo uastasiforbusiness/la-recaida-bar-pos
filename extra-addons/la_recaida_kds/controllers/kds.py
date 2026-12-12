@@ -1,3 +1,5 @@
+import json
+
 from markupsafe import escape
 from odoo import fields, http
 from odoo.http import request
@@ -282,7 +284,7 @@ h1{font-family:'Plus Jakarta Sans',sans-serif;font-size:28px;font-weight:600}
 </div>
 <script>
 const CONFIG_ID = %(config_id)d;
-const TOKEN = "%(token)s";
+const TOKEN = %(token)s;
 
 function esc(value) {
   const node = document.createElement("div");
@@ -439,14 +441,14 @@ class KdsController(http.Controller):
                 ticket["order_ids"].append(order.id)
             ticket["paid"] = ticket["paid"] and order.state in ("paid", "done")
             event = line.lr_kds_event or "new"
-            if EVENT_RANK[event] > EVENT_RANK[ticket["event"]]:
+            if EVENT_RANK.get(event, 0) > EVENT_RANK.get(ticket["event"], 0):
                 ticket["event"] = event
             if not ticket["order_note"] and order.general_customer_note:
                 ticket["order_note"] = order.general_customer_note
             sent = line.kds_sent_at
             minutes = int((now - sent).total_seconds() // 60) if sent else 0
             ticket["minutes"] = max(ticket["minutes"], minutes)
-            if order_state[line.kds_state] < order_state[ticket["state"]]:
+            if order_state.get(line.kds_state, 0) < order_state.get(ticket["state"], 0):
                 ticket["state"] = line.kds_state
             ticket["lines"].append(
                 {
@@ -499,7 +501,11 @@ class KdsController(http.Controller):
         config = self._lr_pickup_config(config_id, token)
         if not config:
             raise request.not_found()
-        html = PICKUP % {"config_id": config.id, "token": token}
+        # El token se incrusta en JavaScript: json.dumps lo entrecomilla y
+        # escapa comillas o barras invertidas si el token se personalizó; "<"
+        # se neutraliza para que no pueda cerrar el bloque <script>.
+        token_js = json.dumps(token).replace("<", "\\u003c")
+        html = PICKUP % {"config_id": config.id, "token": token_js}
         return request.make_response(
             html, headers=[("Content-Type", "text/html; charset=utf-8")]
         )

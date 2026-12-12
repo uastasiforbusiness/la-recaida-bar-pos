@@ -1,0 +1,220 @@
+from datetime import datetime, time, timedelta
+
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError
+
+OWNER = "owner"
+MANAGER = "manager"
+ROLES = {
+    OWNER: "Dueño / gerencia",
+    MANAGER: "Encargado",
+}
+
+
+class LrAuditDashboard(models.TransientModel):
+    _name = "lr.audit.dashboard"
+    _description = "Dashboard de auditoría por rol"
+
+    @api.model
+    def _lr_check_role(self, role):
+        user = self.env.user
+        if user.has_group("base.group_system") or user.has_group(
+            "la_recaida_audit.group_lr_audit_manager"
+        ):
+            return role if role in ROLES else OWNER
+        if user.has_group("la_recaida_audit.group_lr_audit_viewer"):
+            return MANAGER
+        raise AccessError(_("Solo el dueño o un encargado pueden ver este dashboard."))
+
+    @api.model
+    def _lr_period_bounds(self, period):
+        today = fields.Date.context_today(self)
+        if period == "week":
+            start_date = today - timedelta(days=today.weekday())
+        elif period == "month":
+            start_date = today.replace(day=1)
+        elif period == "quarter":
+            start_date = today.replace(month=((today.month - 1) // 3) * 3 + 1, day=1)
+        else:
+            start_date = today
+        return (
+            datetime.combine(start_date, time.min),
+            datetime.combine(today, time.max),
+            start_date,
+            today,
+        )
+
+    @api.model
+    def lr_dashboard(self, role=MANAGER, period=None):
+        """KPIs por rol, solo lectura y sin SQL propio.
+
+        El dueño ve el mes de la compañía completa; el encargado ve el día de
+        su POS. Todo sale de primitivas listas para JSON: un catálogo
+        incompleto no puede romper la vista.
+        """
+        role = self._lr_check_role(role)
+        period = period or ("month" if role == OWNER else "today")
+        start, end, start_date, end_date = self._lr_period_bounds(period)
+        company = self.env.company
+        currency = company.currency_id
+
+        def money(value):
+            return currency.round(value or 0.0)
+
+        Order = self.env["pos.order"]
+        order_domain = [
+            ("company_id", "=", company.id),
+            ("date_order", ">=", start),
+            ("date_order", "<=", end),
+            ("state", "in", ("paid", "done", "invoiced")),
+        ]
+        orders = Order.search(order_domain)
+        sales = money(sum(orders.mapped("amount_total")))
+        order_count = len(orders)
+        tips = money(
+            sum(orders.lines.filtered("lr_is_tip").mapped("price_subtotal_incl"))
+        )
+
+        Event = self.env["lr.audit.event"]
+        event_domain = [
+            ("company_id", "=", company.id),
+            ("occurred_at", ">=", start),
+            ("occurred_at", "<=", end),
+        ]
+        events = Event.search(event_domain)
+        codes = {kind.id: kind.code for kind in events.kind_id}
+        voids_amount = 0.0
+        comps_amount = 0.0
+        for event in events:
+            code = codes.get(event.kind_id.id, "")
+            if code in ("void", "void_after_payment", "line_deleted_sent"):
+                voids_amount += event.amount or 0.0
+            elif code == "comp":
+                comps_amount += event.amount or 0.0
+
+        drawer_difference = sum(
+            self.env["lr.pos.cash.drawer"]
+            .search(
+                [
+                    ("session_id.company_id", "=", company.id),
+                    ("state", "=", "closed"),
+                    ("closed_at", ">=", start),
+                    ("closed_at", "<=", end),
+                ]
+            )
+            .mapped("difference_amount")
+        )
+
+        waste = self.env["lr.waste"].search(
+            [
+                ("company_id", "=", company.id),
+                ("date", ">=", start),
+                ("date", "<=", end),
+            ]
+        )
+        consume_domain = [
+            ("company_id", "=", company.id),
+            ("create_date", ">=", start),
+            ("create_date", "<=", end),
+        ]
+        consume = self.env["lr.consume.event"].search(consume_domain)
+        reviews = self.env["lr.audit.review"].search(
+            [("company_id", "=", company.id), ("date", ">=", start_date)]
+        )
+
+        top_kinds = []
+        for kind, count, amount in Event._read_group(
+            event_domain, ["kind_id"], ["id:count", "amount:sum"]
+        ):
+            if not kind:
+                continue
+            top_kinds.append(
+                {
+                    "name": kind.name,
+                    "code": kind.code,
+                    "severity": kind.severity,
+                    "count": count or 0,
+                    "amount": money(amount),
+                }
+            )
+        top_kinds.sort(key=lambda row: (-row["count"], row["code"]))
+        top_kinds = top_kinds[:8]
+
+        employees = []
+        for employee, count in Event._read_group(
+            event_domain + [("severity", "in", ("warn", "critical"))],
+            ["employee_id"],
+            ["id:count"],
+        ):
+            if employee:
+                employees.append({"name": employee.name, "count": count or 0})
+        employees.sort(key=lambda row: (-row["count"], row["name"]))
+        employees = employees[:8]
+
+        raw_series = [
+            (day, money(amount))
+            for day, amount in Order._read_group(
+                order_domain, ["date_order:day"], ["amount_total:sum"]
+            )
+            if day
+        ]
+        raw_series.sort(key=lambda row: row[0])
+        max_series = max([amount for _day, amount in raw_series] or [0.0]) or 1.0
+        series = [
+            {
+                "label": day.strftime("%d/%m"),
+                "amount": amount,
+                "pct": round(amount / max_series * 100.0, 1),
+            }
+            for day, amount in raw_series
+        ]
+
+        return {
+            "role": role,
+            "role_label": ROLES[role],
+            "period": period,
+            "period_label": {
+                "today": "Hoy",
+                "week": "Esta semana",
+                "month": "Este mes",
+                "quarter": "Este trimestre",
+            }.get(period, period),
+            "date_from": str(start_date),
+            "date_to": str(end_date),
+            "currency": currency.symbol or "$",
+            "kpis": {
+                "sales": sales,
+                "orders": order_count,
+                "ticket": money(sales / order_count) if order_count else 0.0,
+                "tips": tips,
+                "voids_amount": money(voids_amount),
+                "voids_count": len(
+                    [event for event in events if codes.get(event.kind_id.id) in
+                     ("void", "void_after_payment", "line_deleted_sent")]
+                ),
+                "comps_amount": money(comps_amount),
+                "exceptions": len(
+                    events.filtered(lambda event: event.severity in ("warn", "critical"))
+                ),
+                "critical": len(
+                    events.filtered(lambda event: event.severity == "critical")
+                ),
+                "missing_approver": len(events.filtered("missing_approver")),
+                "drawer_difference": money(drawer_difference),
+                "waste_count": len(waste),
+                "waste_qty": sum(waste.mapped("qty")),
+                "consume_count": len(consume),
+                "consume_errors": len(
+                    consume.filtered(lambda event: event.state == "error")
+                ),
+                "reviews_pending": len(
+                    reviews.filtered(lambda review: review.state == "draft")
+                ),
+                "reviews_done": len(
+                    reviews.filtered(lambda review: review.state == "done")
+                ),
+            },
+            "top_kinds": top_kinds,
+            "employees": employees,
+            "series": series,
+        }

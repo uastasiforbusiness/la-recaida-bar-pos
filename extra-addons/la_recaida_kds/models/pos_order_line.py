@@ -122,14 +122,18 @@ class PosOrderLine(models.Model):
                 line.kds_done_at = False
         return True
 
-    def _kds_print(self):
+    def _kds_print(self, qty_by_line=None):
         try:
             groups = {}
             for line in self:
                 groups.setdefault((line.order_id, line.kds_station), self.browse())
                 groups[(line.order_id, line.kds_station)] |= line
             for (order, station), group in groups.items():
-                self.env["kds.printer"]._queue_ticket(order, station, group)
+                queue = self.env["kds.printer"]._queue_ticket
+                if qty_by_line:
+                    queue(order, station, group, qty_by_line=qty_by_line)
+                else:
+                    queue(order, station, group)
         except Exception:  # nunca romper la creación o el envío de la orden
             _logger.exception("KDS: fallo al imprimir comanda")
 
@@ -252,6 +256,20 @@ class PosOrderLine(models.Model):
             ):
                 if line.qty < previous_qty.get(line.id, line.qty):
                     line._lr_flag_partial_cancel(line.order_id.id, line.kds_station)
+            increased = self.filtered(
+                lambda l: l._kds_visible()
+                and l.qty > previous_qty.get(l.id, l.qty)
+            )
+            if increased:
+                increased.write({"lr_kds_event": "modified"})
+                if not self.env.context.get("lr_skip_kds_print"):
+                    # Solo el delta: imprimir line.qty duplicaria lo ya enviado.
+                    increased._kds_print(
+                        qty_by_line={
+                            line.id: line.qty - previous_qty[line.id]
+                            for line in increased
+                        }
+                    )
         return res
 
     def unlink(self):

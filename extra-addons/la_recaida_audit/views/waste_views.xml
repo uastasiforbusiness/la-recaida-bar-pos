@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================== Mermas ===================== -->
+    <record id="view_lr_audit_waste_list" model="ir.ui.view">
+        <field name="name">lr.audit.waste.list</field>
+        <field name="model">lr.waste</field>
+        <field name="arch" type="xml">
+            <list string="Mermas" create="false" edit="false" delete="false">
+                <field name="date"/>
+                <field name="name" optional="show"/>
+                <field name="product_id"/>
+                <field name="qty" sum="Cantidad"/>
+                <field name="uom_id" groups="uom.group_uom"/>
+                <field name="reason"/>
+                <field name="source"/>
+                <field name="employee_id"/>
+                <field name="order_id" optional="show"/>
+                <field name="location_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_waste_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.waste.pivot</field>
+        <field name="model">lr.waste</field>
+        <field name="arch" type="xml">
+            <pivot string="Mermas por motivo">
+                <field name="reason" type="row"/>
+                <field name="source" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_waste_graph" model="ir.ui.view">
+        <field name="name">lr.audit.waste.graph</field>
+        <field name="model">lr.waste</field>
+        <field name="arch" type="xml">
+            <graph string="Mermas por día" type="bar">
+                <field name="date" interval="day"/>
+                <field name="qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_waste_search" model="ir.ui.view">
+        <field name="name">lr.audit.waste.search</field>
+        <field name="model">lr.waste</field>
+        <field name="arch" type="xml">
+            <search string="Mermas">
+                <field name="product_id"/>
+                <field name="employee_id"/>
+                <field name="order_id"/>
+                <field name="reason"/>
+                <filter name="filter_date" string="Fecha" date="date"/>
+                <filter name="filter_manual" string="Capturadas por encargado"
+                        domain="[('source', '=', 'manual')]"/>
+                <filter name="filter_consume" string="Derivadas del consumo"
+                        domain="[('source', '=', 'consume')]"/>
+                <group>
+                    <filter name="group_reason" string="Motivo" context="{'group_by': 'reason'}"/>
+                    <filter name="group_product" string="Producto" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_employee" string="Empleado" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'date:day'}"/>
+                    <filter name="group_source" string="Origen" context="{'group_by': 'source'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_waste" model="ir.actions.act_window">
+        <field name="name">Mermas</field>
+        <field name="res_model">lr.waste</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="view_lr_audit_waste_search"/>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin mermas en el periodo</p>
+            <p>Producto perdido por caducidad, derrame, daño o cancelación después de preparar. Las derivadas del consumo ya descontaron stock; las manuales generan su movimiento. No se edita la cantidad de una merma que ya movió inventario.</p>
+        </field>
+    </record>
+
+    <!-- ===================== Consumo de ingredientes ===================== -->
+    <record id="view_lr_audit_consume_list" model="ir.ui.view">
+        <field name="name">lr.audit.consume.list</field>
+        <field name="model">lr.consume.event</field>
+        <field name="arch" type="xml">
+            <list string="Consumo de ingredientes" create="false" edit="false" delete="false"
+                  decoration-danger="state == 'error'"
+                  decoration-warning="state == 'pending'"
+                  decoration-muted="state == 'reverted'">
+                <field name="create_date"/>
+                <field name="name" optional="show"/>
+                <field name="kind"/>
+                <field name="state"/>
+                <field name="order_id"/>
+                <field name="station"/>
+                <field name="qty_signed" sum="Cantidad POS"/>
+                <field name="recipe_id" optional="show"/>
+                <field name="attempts" optional="hide"/>
+                <field name="last_error" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_consume_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.consume.pivot</field>
+        <field name="model">lr.consume.event</field>
+        <field name="arch" type="xml">
+            <pivot string="Consumo por tipo y estación">
+                <field name="kind" type="row"/>
+                <field name="station" type="col"/>
+                <field name="qty_signed" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_consume_search" model="ir.ui.view">
+        <field name="name">lr.audit.consume.search</field>
+        <field name="model">lr.consume.event</field>
+        <field name="arch" type="xml">
+            <search string="Consumo de ingredientes">
+                <field name="order_id"/>
+                <field name="recipe_id"/>
+                <field name="employee_id"/>
+                <filter name="filter_date" string="Fecha" date="create_date"/>
+                <filter name="filter_error" string="Con error" domain="[('state', '=', 'error')]"/>
+                <filter name="filter_pending" string="Pendientes" domain="[('state', '=', 'pending')]"/>
+                <filter name="filter_reverted" string="Revertidos" domain="[('state', '=', 'reverted')]"/>
+                <group>
+                    <filter name="group_kind" string="Tipo" context="{'group_by': 'kind'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_station" string="Estación" context="{'group_by': 'station'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_consume" model="ir.actions.act_window">
+        <field name="name">Consumo de ingredientes</field>
+        <field name="res_model">lr.consume.event</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="search_view_id" ref="view_lr_audit_consume_search"/>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin consumo registrado</p>
+            <p>Cada evento es el delta de una línea POS contra su receta congelada. Un error o un pendiente aquí explica un faltante de inventario; no se corrige borrando el evento, se reintenta o se documenta la merma.</p>
+        </field>
+    </record>
+
+    <!-- ===================== PMIX ===================== -->
+    <record id="view_lr_audit_pmix_list" model="ir.ui.view">
+        <field name="name">lr.audit.pmix.list</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <list string="PMIX" create="false" edit="false" delete="false">
+                <field name="lr_order_date"/>
+                <field name="order_id"/>
+                <field name="product_id"/>
+                <field name="qty" sum="Unidades"/>
+                <field name="price_unit"/>
+                <field name="price_subtotal_incl" sum="Venta"/>
+                <field name="lr_employee_id" optional="show"/>
+                <field name="lr_is_tip" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_pmix_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.pmix.pivot</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Mezcla de productos">
+                <field name="product_id" type="row"/>
+                <field name="lr_order_date" interval="day" type="col"/>
+                <field name="qty" type="measure"/>
+                <field name="price_subtotal_incl" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_pmix_search" model="ir.ui.view">
+        <field name="name">lr.audit.pmix.search</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <search string="PMIX">
+                <field name="order_id"/>
+                <field name="product_id"/>
+                <field name="lr_employee_id"/>
+                <filter name="filter_date" string="Fecha" date="lr_order_date"/>
+                <filter name="filter_no_tips" string="Sin propinas" domain="[('lr_is_tip', '=', False)]"/>
+                <group>
+                    <filter name="group_product" string="Producto" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'lr_order_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_pmix" model="ir.actions.act_window">
+        <field name="name">PMIX (productos vendidos)</field>
+        <field name="res_model">pos.order.line</field>
+        <field name="view_mode">pivot,list,graph</field>
+        <field name="search_view_id" ref="view_lr_audit_pmix_search"/>
+        <field name="domain">[('order_id.state', 'in', ('paid', 'done', 'invoiced'))]</field>
+        <field name="context">{'search_default_filter_date': 1, 'search_default_filter_no_tips': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin ventas en el periodo</p>
+            <p>Qué se vendió, cuánto y a qué precio, por producto y día. La propina queda fuera para no inflar la mezcla.</p>
+        </field>
+    </record>
+</odoo>

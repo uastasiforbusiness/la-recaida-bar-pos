@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_audit_pack_list" model="ir.ui.view">
+        <field name="name">lr.audit.pack.list</field>
+        <field name="model">lr.audit.pack</field>
+        <field name="arch" type="xml">
+            <list string="Paquetes de evidencia" create="true" edit="true"
+                  decoration-success="state == 'verified'"
+                  decoration-danger="state == 'failed'">
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="config_id"/>
+                <field name="state" widget="badge"/>
+                <field name="event_count"/>
+                <field name="head_hash" optional="hide"/>
+                <field name="sha256" optional="hide"/>
+                <field name="generated_by_id" optional="show"/>
+                <field name="generated_at" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_pack_form" model="ir.ui.view">
+        <field name="name">lr.audit.pack.form</field>
+        <field name="model">lr.audit.pack</field>
+        <field name="arch" type="xml">
+            <form string="Paquete de evidencia">
+                <header>
+                    <button name="action_generate" string="Generar paquete" type="object"
+                            class="btn-primary" icon="fa-cogs"/>
+                    <button name="action_verify" string="Verificar cadena" type="object"
+                            icon="fa-check" invisible="not zip_file"/>
+                    <button name="action_download" string="Descargar ZIP" type="object"
+                            icon="fa-download" invisible="not zip_file"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="config_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="note"/>
+                        </group>
+                        <group string="Evidencia">
+                            <field name="event_count"/>
+                            <field name="head_hash" widget="CopyClipboardChar" readonly="1"/>
+                            <field name="sha256" widget="CopyClipboardChar" readonly="1"/>
+                            <field name="generated_by_id"/>
+                            <field name="generated_at"/>
+                            <field name="verified_at"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        Genera el paquete al cerrar el periodo y verifícalo antes de entregarlo.
+                        El ZIP trae el CSV de eventos, la cadena de hash y el manifiesto del periodo.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_pack_search" model="ir.ui.view">
+        <field name="name">lr.audit.pack.search</field>
+        <field name="model">lr.audit.pack</field>
+        <field name="arch" type="xml">
+            <search string="Paquetes de evidencia">
+                <field name="name"/>
+                <field name="config_id"/>
+                <field name="generated_by_id"/>
+                <filter name="filter_verified" string="Verificados" domain="[('state', '=', 'verified')]"/>
+                <filter name="filter_failed" string="No cuadran" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_pack" model="ir.actions.act_window">
+        <field name="name">Paquetes de evidencia</field>
+        <field name="res_model">lr.audit.pack</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_lr_audit_pack_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin paquetes</p>
+            <p>Crea uno por periodo para entregar la evidencia a un auditor externo o a la autoridad: eventos, cadena de hash y sello SHA-256.</p>
+        </field>
+    </record>
+</odoo>

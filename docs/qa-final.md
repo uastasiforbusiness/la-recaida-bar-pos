@@ -53,3 +53,52 @@ Cajero denegado en:
 3. Las etiquetas de algunas selecciones de configuración salen en inglés porque provienen del campo estándar de Odoo (`Daily`, `Tax-Included Price`).
 4. Las ventas históricas anteriores al ajuste de IVA muestran impuesto $0; las nuevas ya calculan 16 %.
 5. Se añadieron 8 pruebas Odoo (`TestAdminServices`) y pasan: 0 fallos, 0 errores. El resto sigue siendo QA manual/asistida en navegador.
+
+## Checklist previa a entrega — auditoría (I23)
+
+Ejecutar en cada entrega que toque órdenes, pagos, sesiones, gaveta, propinas o impresión.
+Las consultas son **solo lectura** (MCP `odoo-db` o cliente SQL de lectura); ninguna escribe.
+
+1. Tests del módulo (con Odoo detenido para evitar bloqueos):
+   ```bash
+   docker compose stop odoo
+   docker compose run --rm --no-deps -T odoo bash -lc 'odoo -d odoo_pos \
+     -u la_recaida_audit --test-tags /la_recaida_audit --stop-after-init --no-http \
+     --db_host="$HOST" --db_user="$USER" --db_password="$PASSWORD"'
+   docker compose start odoo
+   ```
+2. Eventos sin sello o con retención menor a 5 años — **esperado 0 filas**:
+   ```sql
+   SELECT id, name, occurred_at, retention_until
+   FROM lr_audit_event
+   WHERE hash_self IS NULL OR hash_prev IS NULL
+      OR retention_until < (occurred_at::date + interval '5 years');
+   ```
+3. Eventos que exigen aprobador y no lo tienen, o lo tienen igual al ejecutor —
+   **esperado 0 filas**:
+   ```sql
+   SELECT e.id, e.name, e.employee_id, e.approver_id, k.code
+   FROM lr_audit_event e
+   JOIN lr_audit_kind k ON k.id = e.kind_id
+   WHERE k.requires_approver
+     AND (e.approver_id IS NULL OR e.approver_id = e.employee_id);
+   ```
+4. Eventos con importe sin moneda o con retención nula — **esperado 0 filas**:
+   ```sql
+   SELECT id, name FROM lr_audit_event
+   WHERE (amount <> 0 AND currency_id IS NULL) OR retention_until IS NULL;
+   ```
+5. Paquete de evidencia: en **Auditoría La Recaída > Paquetes de evidencia**, generar el
+   periodo y pulsar **Verificar cadena** → `verified`; descargar el ZIP y comparar el
+   archivo `eventos.csv` con la base (conteo y cabeza) según el README.
+6. Revisión diaria: en **Auditoría La Recaída > Revisión diaria**, abrir la revisión
+   pendiente del día, **Cargar excepciones**, marcar o justificar cada línea y
+   **Confirmar revisión**. Debe quedar en `Revisada` con usuario y hora; un día sin
+   excepciones también se puede confirmar. Repetir la carga no duplica líneas.
+7. Dashboards: con un usuario de cada grupo, abrir **Dashboard del dueño** (gestión) y
+   **Dashboard del encargado** (lectura). Comprobar que un encargado no ve el del dueño y
+   que ambos muestran cifras del periodo, sin errores en consola.
+
+Si cualquier consulta devuelve filas, **no se entrega**: se documenta el evento afectado y
+se revisa si hubo escritura fuera del ORM (I20). No se corrigen ni se borran eventos para
+“cuadrar” la consulta.

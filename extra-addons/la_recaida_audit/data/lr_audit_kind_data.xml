@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- info: traza operativa normal -->
+        <record id="kind_void" model="lr.audit.kind">
+            <field name="code">void</field>
+            <field name="name">Anulación previa al cobro</field>
+            <field name="severity">info</field>
+            <field name="needs_money" eval="True"/>
+            <field name="sequence">10</field>
+        </record>
+        <record id="kind_void_after_payment" model="lr.audit.kind">
+            <field name="code">void_after_payment</field>
+            <field name="name">Anulación después del cobro</field>
+            <field name="severity">critical</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">20</field>
+        </record>
+        <record id="kind_line_deleted_sent" model="lr.audit.kind">
+            <field name="code">line_deleted_sent</field>
+            <field name="name">Línea enviada borrada</field>
+            <field name="severity">critical</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">30</field>
+        </record>
+        <record id="kind_discount_override" model="lr.audit.kind">
+            <field name="code">discount_override</field>
+            <field name="name">Descuento autorizado</field>
+            <field name="severity">warn</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">40</field>
+        </record>
+        <record id="kind_price_override" model="lr.audit.kind">
+            <field name="code">price_override</field>
+            <field name="name">Precio autorizado</field>
+            <field name="severity">warn</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">50</field>
+        </record>
+        <record id="kind_refund_override" model="lr.audit.kind">
+            <field name="code">refund_override</field>
+            <field name="name">Reembolso autorizado</field>
+            <field name="severity">critical</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">60</field>
+        </record>
+        <record id="kind_comp" model="lr.audit.kind">
+            <field name="code">comp</field>
+            <field name="name">Cortesía</field>
+            <field name="severity">critical</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">70</field>
+        </record>
+        <record id="kind_cancel_order" model="lr.audit.kind">
+            <field name="code">cancel_order</field>
+            <field name="name">Cancelación de cuenta autorizada</field>
+            <field name="severity">critical</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">80</field>
+        </record>
+        <record id="kind_abandoned_order" model="lr.audit.kind">
+            <field name="code">abandoned_order</field>
+            <field name="name">Cuenta abandonada</field>
+            <field name="severity">warn</field>
+            <field name="needs_money" eval="True"/>
+            <field name="sequence">90</field>
+        </record>
+        <record id="kind_preset_override" model="lr.audit.kind">
+            <field name="code">preset_override</field>
+            <field name="name">Cambio de tipo tras el envío</field>
+            <field name="severity">warn</field>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">100</field>
+        </record>
+        <record id="kind_table_transfer" model="lr.audit.kind">
+            <field name="code">table_transfer</field>
+            <field name="name">Transferencia de mesa</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">110</field>
+        </record>
+        <record id="kind_transfer_server" model="lr.audit.kind">
+            <field name="code">transfer_server</field>
+            <field name="name">Transferencia de mesero</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">120</field>
+        </record>
+        <record id="kind_check_split" model="lr.audit.kind">
+            <field name="code">check_split</field>
+            <field name="name">División de cuenta</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">130</field>
+        </record>
+        <record id="kind_check_merge" model="lr.audit.kind">
+            <field name="code">check_merge</field>
+            <field name="name">Unión de cuentas</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">140</field>
+        </record>
+        <record id="kind_undo_split" model="lr.audit.kind">
+            <field name="code">undo_split</field>
+            <field name="name">División deshecha</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">150</field>
+        </record>
+        <record id="kind_move_item" model="lr.audit.kind">
+            <field name="code">move_item</field>
+            <field name="name">Ítem movido entre cuentas</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">160</field>
+        </record>
+        <record id="kind_split_item" model="lr.audit.kind">
+            <field name="code">split_item</field>
+            <field name="name">Ítem dividido</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">170</field>
+        </record>
+        <record id="kind_cash_in" model="lr.audit.kind">
+            <field name="code">cash_in</field>
+            <field name="name">Entrada de efectivo</field>
+            <field name="severity">info</field>
+            <field name="needs_money" eval="True"/>
+            <field name="sequence">180</field>
+        </record>
+        <record id="kind_cash_out" model="lr.audit.kind">
+            <field name="code">cash_out</field>
+            <field name="name">Salida de efectivo autorizada</field>
+            <field name="severity">warn</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">190</field>
+        </record>
+        <record id="kind_no_sale" model="lr.audit.kind">
+            <field name="code">no_sale</field>
+            <field name="name">Apertura de cajón sin venta</field>
+            <field name="severity">warn</field>
+            <field name="sequence">200</field>
+        </record>
+        <record id="kind_drawer_difference" model="lr.audit.kind">
+            <field name="code">drawer_difference</field>
+            <field name="name">Sobrante o faltante de caja</field>
+            <field name="severity">critical</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">210</field>
+        </record>
+        <record id="kind_drawer_override" model="lr.audit.kind">
+            <field name="code">drawer_override</field>
+            <field name="name">Gaveta operada por encargado</field>
+            <field name="severity">warn</field>
+            <field name="needs_money" eval="True"/>
+            <field name="sequence">220</field>
+        </record>
+        <record id="kind_deposit_registered" model="lr.audit.kind">
+            <field name="code">deposit_registered</field>
+            <field name="name">Depósito registrado</field>
+            <field name="severity">info</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">230</field>
+        </record>
+        <record id="kind_tip_edited" model="lr.audit.kind">
+            <field name="code">tip_edited</field>
+            <field name="name">Propina editada</field>
+            <field name="severity">warn</field>
+            <field name="needs_money" eval="True"/>
+            <field name="sequence">240</field>
+        </record>
+        <record id="kind_tip_removed" model="lr.audit.kind">
+            <field name="code">tip_removed</field>
+            <field name="name">Propina eliminada</field>
+            <field name="severity">critical</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">250</field>
+        </record>
+        <record id="kind_pin_failed" model="lr.audit.kind">
+            <field name="code">pin_failed</field>
+            <field name="name">PIN fallido</field>
+            <field name="severity">warn</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">260</field>
+        </record>
+        <record id="kind_permission_change" model="lr.audit.kind">
+            <field name="code">permission_change</field>
+            <field name="name">Cambio de permiso de empleado</field>
+            <field name="severity">critical</field>
+            <field name="sequence">270</field>
+        </record>
+    </data>
+</odoo>

@@ -1,8 +1,10 @@
-from datetime import UTC, datetime, time
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
 
-def lr_day_bounds(tz_name, start_date, end_date):
+def lr_day_bounds(
+    tz_name: str | None, start_date: date, end_date: date
+) -> tuple[datetime, datetime]:
     """Convierte [start_date, end_date) locales a UTC naive.
 
     Los modelos de Odoo guardan Datetime en UTC naive; los limites de dia

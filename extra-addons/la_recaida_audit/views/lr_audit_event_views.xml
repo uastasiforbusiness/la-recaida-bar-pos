@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_audit_event_list" model="ir.ui.view">
+        <field name="name">lr.audit.event.list</field>
+        <field name="model">lr.audit.event</field>
+        <field name="arch" type="xml">
+            <list string="Eventos de auditoría" create="false" edit="false" delete="false"
+                  decoration-danger="severity == 'critical'"
+                  decoration-warning="severity == 'warn'">
+                <field name="occurred_at"/>
+                <field name="name" optional="show"/>
+                <field name="kind_id"/>
+                <field name="severity" optional="show"/>
+                <field name="employee_id"/>
+                <field name="approver_id" optional="show"/>
+                <field name="order_id" optional="show"/>
+                <field name="reason_id"/>
+                <field name="reason_note" optional="hide"/>
+                <field name="amount" sum="Monto"/>
+                <field name="missing_approver" optional="show"/>
+                <field name="is_compliant" optional="hide"/>
+                <field name="session_id" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_event_form" model="ir.ui.view">
+        <field name="name">lr.audit.event.form</field>
+        <field name="model">lr.audit.event</field>
+        <field name="arch" type="xml">
+            <form string="Evento de auditoría" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <h3><field name="kind_id" readonly="1"/></h3>
+                    </div>
+                    <group>
+                        <group string="Qué pasó">
+                            <field name="occurred_at"/>
+                            <field name="severity"/>
+                            <field name="amount"/>
+                            <field name="currency_id" groups="base.group_multi_currency"/>
+                            <field name="reason_id"/>
+                            <field name="reason_note"/>
+                            <field name="missing_approver"/>
+                            <field name="is_compliant"/>
+                        </group>
+                        <group string="Quién">
+                            <field name="employee_id"/>
+                            <field name="approver_id"/>
+                            <field name="user_id"/>
+                            <field name="origin" optional="hide"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Dónde">
+                            <field name="config_id"/>
+                            <field name="session_id"/>
+                            <field name="table_id"/>
+                            <field name="order_id"/>
+                            <field name="line_id"/>
+                            <field name="payment_id"/>
+                        </group>
+                        <group string="Evidencia">
+                            <field name="hash_prev" widget="CopyClipboardChar" readonly="1"/>
+                            <field name="hash_self" widget="CopyClipboardChar" readonly="1"/>
+                            <field name="retention_until"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Valores" name="values">
+                            <field name="prev_value" readonly="1"/>
+                            <field name="new_value" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_event_search" model="ir.ui.view">
+        <field name="name">lr.audit.event.search</field>
+        <field name="model">lr.audit.event</field>
+        <field name="arch" type="xml">
+            <search string="Eventos de auditoría">
+                <field name="name" string="Evento"/>
+                <field name="order_id"/>
+                <field name="employee_id"/>
+                <field name="approver_id"/>
+                <field name="reason_id"/>
+                <field name="kind_id"/>
+                <field name="config_id"/>
+                <!-- Filtro de fecha nativo: se evalúa en el servidor, sin context_today(). -->
+                <filter name="filter_date" string="Fecha" date="occurred_at"/>
+                <separator/>
+                <filter name="filter_critical" string="Críticos" domain="[('severity', '=', 'critical')]"/>
+                <filter name="filter_exceptions" string="Excepciones" domain="[('severity', 'in', ['warn', 'critical'])]"/>
+                <separator/>
+                <filter name="filter_voids" string="Anulaciones" domain="[('kind_id.code', 'like', 'void')]"/>
+                <filter name="filter_money" string="Con importe" domain="[('kind_id.needs_money', '=', True)]"/>
+                <group>
+                    <filter name="group_employee" string="Empleado" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_approver" string="Autorizado por" context="{'group_by': 'approver_id'}"/>
+                    <filter name="group_kind" string="Tipo" context="{'group_by': 'kind_id'}"/>
+                    <filter name="group_severity" string="Severidad" context="{'group_by': 'severity'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'occurred_at:day'}"/>
+                    <filter name="group_session" string="Sesión" context="{'group_by': 'session_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_event_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.event.pivot</field>
+        <field name="model">lr.audit.event</field>
+        <field name="arch" type="xml">
+            <pivot string="Excepciones por empleado">
+                <field name="employee_id" type="row"/>
+                <field name="kind_id" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_event_graph" model="ir.ui.view">
+        <field name="name">lr.audit.event.graph</field>
+        <field name="model">lr.audit.event</field>
+        <field name="arch" type="xml">
+            <graph string="Eventos por día" type="bar">
+                <field name="occurred_at" interval="day"/>
+                <field name="severity"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_event" model="ir.actions.act_window">
+        <field name="name">Eventos de auditoría</field>
+        <field name="res_model">lr.audit.event</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_lr_audit_event_search"/>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin eventos en el periodo</p>
+            <p>Aquí queda cada anulación, descuento, reembolso, diferencia de caja y cambio de mesa, con quién lo hizo, quién lo autorizó y por qué. Los eventos no se editan ni se borran.</p>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_exceptions" model="ir.actions.act_window">
+        <field name="name">Excepciones</field>
+        <field name="res_model">lr.audit.event</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="search_view_id" ref="view_lr_audit_event_search"/>
+        <field name="domain">[('severity', 'in', ['warn', 'critical'])]</field>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin excepciones</p>
+            <p>Lo que el dueño debe revisar antes de cerrar el día: anulaciones, cortesías, descuentos, reembolsos y diferencias de caja.</p>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_voids_after_payment" model="ir.actions.act_window">
+        <field name="name">Anulaciones después del cobro</field>
+        <field name="res_model">lr.audit.event</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_lr_audit_event_search"/>
+        <field name="domain">[('kind_id.code', '=', 'void_after_payment')]</field>
+        <field name="context">{'search_default_filter_date': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin anulaciones posteriores al cobro</p>
+            <p>El hueco que casi ningún POS separa: un ticket cobrado y luego anulado. Debe traer motivo y aprobador distinto del cajero.</p>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_rate_by_employee" model="ir.actions.act_window">
+        <field name="name">Tasa por mesero</field>
+        <field name="res_model">lr.audit.event</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="view_lr_audit_event_search"/>
+        <field name="domain">[('kind_id.needs_money', '=', True)]</field>
+        <field name="context">{'search_default_filter_date': 1, 'search_default_group_employee': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin eventos con importe</p>
+            <p>Anulaciones, descuentos y cortesías por empleado y por aprobador. Compáralo con la venta del mismo empleado en el resumen de auditoría.</p>
+        </field>
+    </record>
+</odoo>

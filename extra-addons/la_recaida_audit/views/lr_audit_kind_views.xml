@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_audit_kind_list" model="ir.ui.view">
+        <field name="name">lr.audit.kind.list</field>
+        <field name="model">lr.audit.kind</field>
+        <field name="arch" type="xml">
+            <list string="Tipos de evento" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="severity"/>
+                <field name="needs_money"/>
+                <field name="requires_reason"/>
+                <field name="requires_approver"/>
+                <field name="active"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_kind_form" model="ir.ui.view">
+        <field name="name">lr.audit.kind.form</field>
+        <field name="model">lr.audit.kind</field>
+        <field name="arch" type="xml">
+            <form string="Tipo de evento">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="name"/>
+                            <field name="severity"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="needs_money"/>
+                            <field name="requires_reason"/>
+                            <field name="requires_approver"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_kind_search" model="ir.ui.view">
+        <field name="name">lr.audit.kind.search</field>
+        <field name="model">lr.audit.kind</field>
+        <field name="arch" type="xml">
+            <search string="Tipos de evento">
+                <field name="code"/>
+                <field name="name"/>
+                <filter name="filter_active" string="Activos" domain="[('active', '=', True)]"/>
+                <filter name="filter_critical" string="Críticos" domain="[('severity', '=', 'critical')]"/>
+                <group>
+                    <filter name="group_severity" string="Severidad" context="{'group_by': 'severity'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_kind" model="ir.actions.act_window">
+        <field name="name">Tipos de evento</field>
+        <field name="res_model">lr.audit.kind</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_lr_audit_kind_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin tipos de evento</p>
+            <p>Cada tipo define si el evento lleva importe, si exige motivo y si exige autorización de un encargado distinto.</p>
+        </field>
+    </record>
+</odoo>

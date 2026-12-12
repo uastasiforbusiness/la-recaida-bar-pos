@@ -1,0 +1,132 @@
+import json
+
+from odoo import api, fields, models
+
+PAID_STATES = ("paid", "done", "invoiced")
+
+
+class PosOrderLine(models.Model):
+    _inherit = "pos.order.line"
+
+    lr_is_tip = fields.Boolean(
+        string="Es propina",
+        compute="_compute_lr_is_tip",
+        store=True,
+        index=True,
+        help="La propina es una línea del producto configurado en el POS; "
+        "no se toma de pos.order.tip_amount, que el core no llena.",
+    )
+    lr_employee_id = fields.Many2one(
+        "hr.employee",
+        string="Empleado de la cuenta",
+        related="order_id.employee_id",
+        store=True,
+        index=True,
+    )
+    lr_order_date = fields.Datetime(
+        string="Fecha de la cuenta",
+        related="order_id.date_order",
+        store=True,
+        index=True,
+        help="Fecha de la cuenta para filtrar líneas por periodo.",
+    )
+
+    @api.depends(
+        "product_id",
+        "order_id.config_id.tip_product_id",
+        "order_id.config_id.iface_tipproduct",
+    )
+    def _compute_lr_is_tip(self):
+        for line in self:
+            config = line.order_id.config_id
+            line.lr_is_tip = bool(
+                config.iface_tipproduct
+                and config.tip_product_id
+                and line.product_id == config.tip_product_id
+            )
+
+    def write(self, vals):
+        tracked = bool({"price_unit", "qty"} & set(vals))
+        before = (
+            {
+                line.id: (
+                    line.price_subtotal_incl,
+                    line.qty,
+                    line.price_unit,
+                )
+                for line in self
+                if line.lr_is_tip
+            }
+            if tracked
+            else {}
+        )
+        result = super().write(vals)
+        if tracked:
+            for line in self:
+                values = before.get(line.id)
+                if not values or not line.lr_is_tip:
+                    continue
+                order = line.order_id
+                if order.state not in PAID_STATES or not order.is_tipped:
+                    continue
+                old_incl, old_qty, old_price = values
+                delta = order.currency_id.round(
+                    (line.price_subtotal_incl or 0.0) - (old_incl or 0.0)
+                )
+                if not delta:
+                    continue
+                self.env["lr.audit.event"]._lr_log(
+                    "tip_edited",
+                    employee_id=order.employee_id.id,
+                    session_id=order.session_id.id,
+                    config_id=order.config_id.id,
+                    order_id=order.id,
+                    line_id=line.id,
+                    amount=delta,
+                    currency_id=order.currency_id.id,
+                    reason_note="Propina modificada después del cobro",
+                    prev_value=json.dumps(
+                        {"qty": old_qty, "price_unit": old_price, "total": old_incl}
+                    ),
+                    new_value=json.dumps(
+                        {
+                            "qty": line.qty,
+                            "price_unit": line.price_unit,
+                            "total": line.price_subtotal_incl,
+                        }
+                    ),
+                    company_id=order.company_id.id,
+                )
+        return result
+
+    def unlink(self):
+        victims = {
+            line.id: {
+                "amount": line.price_subtotal_incl,
+                "employee_id": line.order_id.employee_id.id,
+                "session_id": line.order_id.session_id.id,
+                "config_id": line.order_id.config_id.id,
+                "order_id": line.order_id.id,
+                "currency_id": line.order_id.currency_id.id,
+                "company_id": line.order_id.company_id.id,
+            }
+            for line in self
+            if line.lr_is_tip
+            and line.order_id.state in PAID_STATES
+            and line.order_id.is_tipped
+            and line.order_id.exists()
+        }
+        result = super().unlink()
+        for data in victims.values():
+            self.env["lr.audit.event"]._lr_log(
+                "tip_removed",
+                employee_id=data["employee_id"],
+                session_id=data["session_id"],
+                config_id=data["config_id"],
+                order_id=data["order_id"],
+                amount=data["amount"],
+                currency_id=data["currency_id"],
+                reason_note="Propina eliminada de una cuenta cobrada",
+                company_id=data["company_id"],
+            )
+        return result

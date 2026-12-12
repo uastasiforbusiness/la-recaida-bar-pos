@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_lr_audit_viewer" model="res.groups">
+        <field name="name">La Recaída / Auditoría (lectura)</field>
+        <field name="privilege_id" ref="point_of_sale.res_groups_privilege_point_of_sale"/>
+        <field name="implied_ids" eval="[Command.link(ref('point_of_sale.group_pos_user'))]"/>
+    </record>
+
+    <record id="group_lr_audit_manager" model="res.groups">
+        <field name="name">La Recaída / Auditoría (gestión)</field>
+        <field name="privilege_id" ref="point_of_sale.res_groups_privilege_point_of_sale"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_lr_audit_viewer'))]"/>
+    </record>
+
+    <record id="group_lr_audit_external" model="res.groups">
+        <field name="name">La Recaída / Auditoría externa</field>
+        <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+    </record>
+
+    <!-- El encargado del POS ve la auditoría de su turno; el gerente la gestiona. -->
+    <record id="point_of_sale.group_pos_manager" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_lr_audit_viewer'))]"/>
+    </record>
+</odoo>

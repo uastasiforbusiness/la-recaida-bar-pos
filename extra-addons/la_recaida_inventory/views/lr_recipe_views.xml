@@ -129,6 +129,7 @@
                 <field name="lr_cost_source"/>
                 <field name="lr_cost_estimated" sum="1"/>
                 <field name="lst_price" string="Precio de carta" sum="1"/>
+                <field name="lr_price_net" sum="1"/>
                 <field name="lr_margin" sum="1"/>
                 <field name="lr_margin_pc"/>
             </list>
@@ -143,6 +144,7 @@
                 <field name="product_tmpl_id" type="row"/>
                 <field name="lr_cost_estimated" type="measure" string="Costo estimado"/>
                 <field name="lst_price" type="measure" string="Precio de carta"/>
+                <field name="lr_price_net" type="measure" string="Precio sin IVA"/>
                 <field name="lr_margin" type="measure" string="Margen"/>
             </pivot>
         </field>
@@ -155,7 +157,7 @@
         <field name="domain">[("product_tmpl_id.available_in_pos", "=", True), ("product_tmpl_id.type", "!=", "service")]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Sin productos en la carta</p>
-            <p>El costo sale de la receta publicada; si el producto no tiene receta, se usa su costo de inventario. Este reporte no modifica el precio de carta.</p>
+            <p>El costo sale de la receta publicada; si el producto no tiene receta, se usa su costo de inventario. El margen se calcula sobre precio y costo sin IVA. Este reporte no modifica el precio de carta.</p>
         </field>
     </record>
 </odoo>

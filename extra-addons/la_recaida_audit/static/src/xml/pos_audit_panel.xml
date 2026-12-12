@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="la_recaida_audit.LrAdminScreenAudit"
+       t-inherit="la_recaida_pos_admin.LrAdminScreen"
+       t-inherit-mode="extension">
+        <xpath expr="//main[@class='lr-admin-main']" position="inside">
+            <section t-if="this.state.tab === 'auditoria'"
+                     class="lr-admin-section"
+                     aria-label="Auditoría del turno">
+                <div class="lr-admin-section-head">
+                    <div>
+                        <h2>Auditoría del turno</h2>
+                        <p>
+                            Solo lectura. Los eventos no se editan ni se borran.
+                        </p>
+                    </div>
+                    <div class="lr-audit-actions">
+                    <div class="lr-admin-periods" role="group" aria-label="Periodo de auditoría">
+                        <button type="button"
+                                class="lr-admin-btn-small lr-audit-period"
+                                t-att-class="{'lr-active': this.state.auditPeriod === 'today'}"
+                                t-att-aria-pressed="this.state.auditPeriod === 'today'"
+                                t-on-click="() => this.setAuditPeriod('today')">Hoy</button>
+                        <button type="button"
+                                class="lr-admin-btn-small lr-audit-period"
+                                t-att-class="{'lr-active': this.state.auditPeriod === 'week'}"
+                                t-att-aria-pressed="this.state.auditPeriod === 'week'"
+                                t-on-click="() => this.setAuditPeriod('week')">Semana</button>
+                        <button type="button"
+                                class="lr-admin-btn-small lr-audit-period"
+                                t-att-class="{'lr-active': this.state.auditPeriod === 'month'}"
+                                t-att-aria-pressed="this.state.auditPeriod === 'month'"
+                                t-on-click="() => this.setAuditPeriod('month')">Mes</button>
+                    </div>
+                        <button type="button" class="lr-admin-btn-small lr-audit-export"
+                                t-att-disabled="!!this.state.auditExporting"
+                                t-on-click="() => this.exportAuditCsv()"
+                                aria-label="Descargar el periodo en CSV">
+                            <t t-out="this.state.auditExporting === 'csv' ? 'Generando...' : 'CSV'"/>
+                        </button>
+                        <button type="button" class="lr-admin-btn-small lr-audit-export"
+                                t-att-disabled="!!this.state.auditExporting"
+                                t-on-click="() => this.exportAuditPdf()"
+                                aria-label="Descargar el periodo en PDF">
+                            <t t-out="this.state.auditExporting === 'pdf' ? 'Generando...' : 'PDF'"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lr-admin-message" t-if="this.state.auditLoading"
+                     role="status" aria-live="polite">
+                    Cargando auditoría...
+                </div>
+                <div class="lr-admin-message lr-admin-error" t-elif="this.state.auditError"
+                     role="alert" t-out="this.state.auditError"/>
+
+                <t t-elif="this.state.audit">
+                    <div class="lr-admin-kpis">
+                        <article class="lr-admin-kpi">
+                            <span>Eventos</span>
+                            <strong t-out="this.state.audit.kpis.events"/>
+                            <small t-out="this.state.audit.period_label"/>
+                        </article>
+                        <article class="lr-admin-kpi lr-audit-kpi-critical">
+                            <span>Críticos</span>
+                            <strong t-out="this.state.audit.kpis.critical"/>
+                            <small t-out="this.state.audit.kpis.warn + ' advertencias'"/>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Sin aprobador</span>
+                            <strong t-out="this.state.audit.kpis.missing_approver"/>
+                            <small>Deben autorizarse</small>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Voids</span>
+                            <strong t-out="this.formatMoney(this.state.audit.kpis.voids_amount)"/>
+                            <small t-out="'Umbral ' + this.state.audit.thresholds.void_max_pct + '%'"/>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Cortesías</span>
+                            <strong t-out="this.formatMoney(this.state.audit.kpis.comps_amount)"/>
+                            <small t-out="'Umbral ' + this.state.audit.thresholds.comp_max_pct + '%'"/>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Propinas</span>
+                            <strong t-out="this.formatMoney(this.state.audit.kpis.tips)"/>
+                            <small>Fuera de la base gravable</small>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Diferencia de caja</span>
+                            <strong t-out="this.formatMoney(this.state.audit.kpis.drawer_difference)"/>
+                            <small>Sobrante o faltante</small>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Ventas</span>
+                            <strong t-out="this.formatMoney(this.state.audit.kpis.sales)"/>
+                            <small>Base de la tasa</small>
+                        </article>
+                    </div>
+
+                    <article class="lr-admin-card">
+                        <div class="lr-admin-card-head">
+                            <h2>Últimos eventos</h2>
+                            <span class="lr-admin-pill" t-out="this.state.audit.period_label"/>
+                        </div>
+                        <div class="lr-admin-table-wrap">
+                            <table class="lr-admin-table">
+                                <caption class="lr-audit-sr">
+                                    Eventos de auditoría del periodo. Importes en moneda del punto de venta.
+                                </caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Hora</th>
+                                        <th scope="col">Tipo</th>
+                                        <th scope="col">Gravedad</th>
+                                        <th scope="col">Empleado</th>
+                                        <th scope="col">Autorizó</th>
+                                        <th scope="col">Cuenta</th>
+                                        <th scope="col">Motivo</th>
+                                        <th scope="col" class="lr-audit-num">Importe</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.audit.events" t-as="event"
+                                        t-key="event.id"
+                                        t-att-class="'lr-audit-row-' + event.severity">
+                                        <td t-out="event.time"/>
+                                        <td>
+                                            <span t-out="event.kind"/>
+                                            <span class="lr-audit-badge"
+                                                  t-if="event.missing_approver">Sin aprobador</span>
+                                        </td>
+                                        <td>
+                                            <span class="lr-audit-sev"
+                                                  t-att-class="'lr-audit-sev-' + event.severity"
+                                                  t-out="this.auditSeverityLabel(event.severity)"/>
+                                        </td>
+                                        <td t-out="event.employee or '—'"/>
+                                        <td t-out="event.approver or '—'"/>
+                                        <td t-out="event.order or '—'"/>
+                                        <td class="lr-audit-text" t-out="event.reason or '—'"/>
+                                        <td class="lr-audit-num" t-out="this.formatMoney(event.amount)"/>
+                                    </tr>
+                                    <tr t-if="!this.state.audit.events.length">
+                                        <td colspan="8" class="lr-audit-empty">
+                                            <t t-out="'Sin eventos en ' +
+                                                this.state.audit.period_label.toLowerCase() +
+                                                '. Cambia el periodo o revisa la configuración del POS.'"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                    <article class="lr-admin-card" t-if="this.state.audit.employees.length">
+                        <div class="lr-admin-card-head">
+                            <h2>Excepciones por empleado</h2>
+                            <span class="lr-admin-pill">Solo lectura</span>
+                        </div>
+                        <dl class="lr-admin-rows">
+                            <div t-foreach="this.state.audit.employees" t-as="employee"
+                                 t-key="employee.name">
+                                <dt t-out="employee.name"/>
+                                <dd>
+                                    <span t-out="employee.count + ' eventos · '"/>
+                                    <span t-out="this.formatMoney(employee.amount)"/>
+                                </dd>
+                            </div>
+                        </dl>
+                    </article>
+
+                    <p class="lr-admin-hint">
+                        <t t-out="'Últimos ' + this.state.audit.events.length"/>
+                        eventos del periodo. El detalle completo, el paquete de evidencia y los
+                        catálogos viven en Odoo → Auditoría La Recaída.
+                    </p>
+                </t>
+            </section>
+        </xpath>
+    </t>
+</templates>

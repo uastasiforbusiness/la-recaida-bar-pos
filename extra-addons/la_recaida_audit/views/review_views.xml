@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_audit_review_list" model="ir.ui.view">
+        <field name="name">lr.audit.review.list</field>
+        <field name="model">lr.audit.review</field>
+        <field name="arch" type="xml">
+            <list string="Revisiones diarias" create="false"
+                  decoration-warning="state == 'draft'"
+                  decoration-success="state == 'done'">
+                <field name="date"/>
+                <field name="config_id"/>
+                <field name="state"/>
+                <field name="line_count"/>
+                <field name="pending_count"/>
+                <field name="user_id"/>
+                <field name="reviewer_id"/>
+                <field name="reviewed_at"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_review_form" model="ir.ui.view">
+        <field name="name">lr.audit.review.form</field>
+        <field name="model">lr.audit.review</field>
+        <field name="arch" type="xml">
+            <form string="Revisión diaria">
+                <header>
+                    <button name="action_load_exceptions" type="object"
+                            string="Cargar excepciones" class="btn-secondary"
+                            invisible="state == 'done'"/>
+                    <button name="action_confirm" type="object"
+                            string="Confirmar revisión" class="btn-primary"
+                            invisible="state == 'done'"/>
+                    <button name="action_reopen" type="object"
+                            string="Reabrir" invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="date"/>
+                            <field name="config_id"/>
+                            <field name="line_count"/>
+                            <field name="pending_count"/>
+                        </group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="reviewer_id"/>
+                            <field name="reviewed_at"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Conclusión del día: qué se revisó y qué se corrigió…"/>
+                    <notebook>
+                        <page string="Checklist" name="checklist">
+                            <field name="line_ids" readonly="state == 'done'">
+                                <list editable="bottom" create="false" delete="false">
+                                    <field name="occurred_at"/>
+                                    <field name="severity"/>
+                                    <field name="kind_id"/>
+                                    <field name="employee_id"/>
+                                    <field name="approver_id"/>
+                                    <field name="reason"/>
+                                    <field name="amount" sum="Monto"/>
+                                    <field name="handled" widget="boolean_toggle"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_review_search" model="ir.ui.view">
+        <field name="name">lr.audit.review.search</field>
+        <field name="model">lr.audit.review</field>
+        <field name="arch" type="xml">
+            <search string="Revisiones diarias">
+                <field name="config_id"/>
+                <field name="user_id"/>
+                <field name="reviewer_id"/>
+                <filter name="filter_date" string="Fecha" date="date"/>
+                <filter name="filter_pending" string="Pendientes" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_done" string="Revisadas" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_config" string="POS" context="{'group_by': 'config_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_review" model="ir.actions.act_window">
+        <field name="name">Revisión diaria de excepciones</field>
+        <field name="res_model">lr.audit.review</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_lr_audit_review_search"/>
+        <field name="context">{'search_default_filter_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin revisiones pendientes</p>
+            <p>Abre el checklist del día, marca cada excepción revisada o anota por qué se acepta, y confirma. Nada de esto bloquea el POS: es el control del encargado y del dueño.</p>
+        </field>
+    </record>
+</odoo>

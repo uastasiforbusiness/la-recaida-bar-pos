@@ -7,6 +7,8 @@
     /* Superficies y líneas */
     --lr-line: rgba(255, 255, 255, 0.07);
     --lr-line-2: rgba(255, 255, 255, 0.12);
+    /* Borde cálido de avisos; alias histórico consumido por notify.css. */
+    --lr-border: rgba(223, 196, 152, 0.14);
     --lr-bg: #0a0a0a;
     --lr-surface: #121212;
     --lr-panel: #111111;

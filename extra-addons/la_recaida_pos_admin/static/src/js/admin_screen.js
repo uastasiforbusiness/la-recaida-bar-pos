@@ -11,7 +11,6 @@
 import { Component, onMounted, onWillUpdateProps, proxy, t, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
-import { user } from "@web/core/user";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { errorMessage, toInt as toIntValue } from "@la_recaida_branding/js/utils";
 
@@ -42,6 +41,7 @@ export class LrAdminScreen extends Component {
             loading: true,
             error: "",
             canAccess: false,
+            canView: false,
             canManage: false,
             printerOpen: false,
             printerDraft: this.blankPrinter(),
@@ -83,15 +83,25 @@ export class LrAdminScreen extends Component {
 
     async _init() {
         try {
-            const [system, viewer, configManager, posManager] = await Promise.all([
-                user.hasGroup("base.group_system"),
-                user.hasGroup("la_recaida_pos_config.group_lr_config_viewer"),
-                user.hasGroup("la_recaida_pos_config.group_lr_config_manager"),
-                user.hasGroup("point_of_sale.group_pos_manager"),
+            if (!this.orm) {
+                this.state.loading = false;
+                this.state.error = "El servicio de datos del POS no está disponible.";
+                return;
+            }
+            // El permiso se pregunta al servidor: el POS no trae los grupos
+            // completos y `user.hasGroup` mentía con los encargados.
+            const access = await this.orm.call("pos.config", "lr_admin_access", [
+                this.pos.config.id,
             ]);
-            this.state.canManage = system || configManager || posManager;
-            this.state.canAccess = this.state.canManage || viewer;
+            this.state.canAccess = Boolean(access.can_access);
+            this.state.canView = Boolean(access.can_view);
+            this.state.canManage = Boolean(access.can_manage);
             if (!this.state.canAccess) {
+                this.state.loading = false;
+                return;
+            }
+            if (!this.state.canView) {
+                // Entró por un permiso de sección (auditoría), no por la consola.
                 this.state.loading = false;
                 return;
             }
@@ -155,6 +165,10 @@ export class LrAdminScreen extends Component {
     }
 
     async load() {
+        if (!this.state.canView) {
+            this.state.loading = false;
+            return;
+        }
         if (!this.orm) {
             this.state.loading = false;
             this.state.error = "El servicio de datos del POS no está disponible.";
@@ -754,10 +768,6 @@ export class LrAdminScreen extends Component {
 
     openCarta() {
         this.pos.navigate("LrCatalogScreen");
-    }
-
-    openTools(moduleKey) {
-        this.pos.navigate("LrToolsScreen", { module: moduleKey });
     }
 
     openStaff() {

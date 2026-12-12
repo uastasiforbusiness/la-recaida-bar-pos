@@ -42,7 +42,7 @@ Stack Docker: `odoo:20.0` en `127.0.0.1:8069`, PostgreSQL 16 (`uastasi-odoo20-db
   Créala/actualízala con `scripts/fetch-odoo-src.sh`. Ante duda de modelo, campo, ruta o
   API: grep en el fuente o `ir_model_fields` vía MCP `odoo-db`. Prohibido afirmar de
   memoria o copiar snippets de Odoo 17/18/19; si no se puede verificar, declararlo.
-- Invariantes de negocio: `docs/pos-invariantes.md` (20, con verificación SQL/test/QA).
+- Invariantes de negocio: `docs/pos-invariantes.md` (23, con verificación SQL/test/QA).
   Todo cambio que toque órdenes, pagos, sesiones, KDS o impresión se revisa contra esa
   lista; una violación es un bug aunque compile y pase lint.
 - Reglas duras del dominio (siempre activas, también para subagentes; detalle y
@@ -58,4 +58,5 @@ Stack Docker: `odoo:20.0` en `127.0.0.1:8069`, PostgreSQL 16 (`uastasi-odoo20-db
   9. Cambios destructivos (`setup.sh`, `docker compose down -v`, reinicios, borrado masivo) solo con petición explícita.
   10. Core y addons de terceros intactos; secretos nunca en código, commits ni logs.
   11. Unir mesas y transferir cuentas entre mesas: permitido (reabierto el 2026-12-11 por decisión del dueño; antes bloqueado). Ocupación derivada de órdenes abiertas (I7): la mesa origen solo queda libre si no le quedan cuentas, y mover o fusionar no puede perder líneas.
+  12. Auditoría inmutable (I23): los eventos de `lr.audit.event` son append-only con motivo y aprobador; no se editan ni se borran (tampoco con `sudo`), la cadena de hash se verifica y la retención mínima es de 5 años. Prohibido purgar eventos o "corregirlos" fuera del ORM.
   Si cambian, se editan aquí; `docs/pos-invariantes.md` es la referencia de verificación.

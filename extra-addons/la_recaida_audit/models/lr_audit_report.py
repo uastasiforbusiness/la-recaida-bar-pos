@@ -1,0 +1,406 @@
+import csv
+import io
+from datetime import datetime, time
+
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools.binary import BinaryBytes
+
+from .lr_audit_pack import LrAuditPack
+
+VOID_KINDS = ("void", "void_after_payment", "line_deleted_sent")
+DISCOUNT_KINDS = ("discount_override", "price_override")
+COMP_KINDS = ("comp",)
+DRAWER_KINDS = ("drawer_difference",)
+
+
+class LrAuditReport(models.TransientModel):
+    _name = "lr.audit.report"
+    _description = "Resumen de auditoría por empleado"
+
+    date_from = fields.Date(
+        required=True, default=lambda self: fields.Date.context_today(self).replace(day=1)
+    )
+    date_to = fields.Date(
+        required=True, default=lambda self: fields.Date.context_today(self)
+    )
+    config_id = fields.Many2one(
+        "pos.config", string="Punto de venta", help="Vacío: todos los POS de la compañía."
+    )
+    company_id = fields.Many2one(
+        "res.company", default=lambda self: self.env.company, required=True
+    )
+    currency_id = fields.Many2one(
+        "res.currency", related="company_id.currency_id", readonly=True
+    )
+    csv_file = fields.Binary(readonly=True, attachment=True)
+    pdf_file = fields.Binary(readonly=True, attachment=True)
+
+    def _lr_bounds(self):
+        self.ensure_one()
+        if self.date_to < self.date_from:
+            raise UserError(self.env._("La fecha final no puede ser anterior a la inicial."))
+        start = datetime.combine(self.date_from, time.min)
+        end = datetime.combine(self.date_to, time.max)
+        return start, end
+
+    def _lr_order_domain(self):
+        self.ensure_one()
+        start, end = self._lr_bounds()
+        domain = [
+            ("company_id", "=", self.company_id.id),
+            ("date_order", ">=", start),
+            ("date_order", "<=", end),
+            ("state", "in", ("paid", "done", "invoiced")),
+        ]
+        if self.config_id:
+            domain.append(("config_id", "=", self.config_id.id))
+        return domain
+
+    def _lr_event_domain(self):
+        self.ensure_one()
+        start, end = self._lr_bounds()
+        domain = [
+            ("company_id", "=", self.company_id.id),
+            ("occurred_at", ">=", start),
+            ("occurred_at", "<=", end),
+        ]
+        if self.config_id:
+            domain.append(("config_id", "=", self.config_id.id))
+        return domain
+
+    @api.model
+    def _lr_empty_row(self):
+        return {
+            "employee_id": False,
+            "name": "Sin empleado asignado",
+            "sales": 0.0,
+            "orders": 0,
+            "tips": 0.0,
+            "voids_count": 0,
+            "voids_amount": 0.0,
+            "discounts_amount": 0.0,
+            "comps_amount": 0.0,
+            "drawer_difference": 0.0,
+            "exceptions": 0,
+            "missing_approver": 0,
+        }
+
+    def _lr_data(self):
+        self.ensure_one()
+        Order = self.env["pos.order"]
+        Line = self.env["pos.order.line"]
+        Event = self.env["lr.audit.event"].sudo()
+        order_domain = self._lr_order_domain()
+        rows = {}
+
+        def row_for(employee):
+            key = employee.id if employee else 0
+            if key not in rows:
+                row = self._lr_empty_row()
+                if employee:
+                    row.update(employee_id=employee.id, name=employee.name)
+                rows[key] = row
+            return rows[key]
+
+        for employee, total, count in Order._read_group(
+            order_domain, ["employee_id"], ["amount_total:sum", "id:count"]
+        ):
+            row = row_for(employee)
+            row["sales"] = total or 0.0
+            row["orders"] = count or 0
+
+        tip_domain = [
+            ("order_id", "in", Order.search(order_domain).ids),
+            ("lr_is_tip", "=", True),
+        ]
+        if tip_domain[0][1][1]:
+            for employee, total in Line._read_group(
+                tip_domain, ["lr_employee_id"], ["price_subtotal_incl:sum"]
+            ):
+                row_for(employee)["tips"] = total or 0.0
+
+        events = Event.search(self._lr_event_domain())
+        kind_codes = {kind.id: kind.code for kind in events.kind_id}
+        for event in events:
+            row = row_for(event.employee_id)
+            code = kind_codes.get(event.kind_id.id, "")
+            if event.severity in ("warn", "critical"):
+                row["exceptions"] += 1
+            if event.missing_approver:
+                row["missing_approver"] += 1
+            if code in VOID_KINDS:
+                row["voids_count"] += 1
+                row["voids_amount"] += event.amount or 0.0
+            elif code in DISCOUNT_KINDS:
+                row["discounts_amount"] += event.amount or 0.0
+            elif code in COMP_KINDS:
+                row["comps_amount"] += event.amount or 0.0
+            elif code in DRAWER_KINDS:
+                row["drawer_difference"] += event.amount or 0.0
+
+        for row in rows.values():
+            row["void_pct"] = (
+                (row["voids_amount"] / row["sales"] * 100.0) if row["sales"] else 0.0
+            )
+            row["is_exception"] = bool(
+                row["exceptions"]
+                or row["comps_amount"]
+                or row["drawer_difference"]
+                or row["missing_approver"]
+            )
+
+        ordered = sorted(
+            rows.values(), key=lambda row: (row["voids_amount"], row["sales"]), reverse=True
+        )
+        totals = self._lr_empty_row()
+        totals["name"] = "TOTAL"
+        for key in (
+            "sales",
+            "orders",
+            "tips",
+            "voids_count",
+            "voids_amount",
+            "discounts_amount",
+            "comps_amount",
+            "drawer_difference",
+            "exceptions",
+            "missing_approver",
+        ):
+            totals[key] = sum(row[key] for row in ordered)
+        totals["void_pct"] = (
+            (totals["voids_amount"] / totals["sales"] * 100.0) if totals["sales"] else 0.0
+        )
+        payroll = self._lr_payroll_gap(Order, order_domain)
+        approvals = Event._read_group(
+            self._lr_event_domain() + [("approver_id", "!=", False)],
+            ["approver_id"],
+            ["id:count", "amount:sum"],
+        )
+        return {
+            "rows": ordered,
+            "totals": totals,
+            "alerts": [row for row in ordered if row.get("is_exception")],
+            "approvals": [
+                {"name": approver.name, "count": count, "amount": amount or 0.0}
+                for approver, count, amount in approvals
+            ],
+            "void_threshold": self.config_id.lr_audit_void_max_pct or 0.0,
+            "comp_threshold": self.config_id.lr_audit_comp_max_pct or 0.0,
+            "over_threshold": [
+                row
+                for row in ordered
+                if self.config_id
+                and self.config_id.lr_audit_void_max_pct
+                and row["void_pct"] > self.config_id.lr_audit_void_max_pct
+            ],
+            **payroll,
+        }
+
+    def _lr_payroll_gap(self, Order, order_domain):
+        """Propinas del POS vs. ventas del periodo, sin tocar la base gravable."""
+        orders = Order.search(order_domain)
+        reported = sum(orders.mapped("tip_amount"))
+        line_tips = sum(
+            orders.lines.filtered("lr_is_tip").mapped("price_subtotal_incl")
+        )
+        return {
+            "tip_reported": reported,
+            "tip_lines": line_tips,
+            "tip_gap": line_tips - reported,
+        }
+
+    # ------------------------------------------------------------------
+    # Exportaciones
+    # ------------------------------------------------------------------
+    def action_export_csv(self):
+        self.ensure_one()
+        data = self._lr_data()
+        currency = self.currency_id
+        output = io.StringIO()
+        writer = csv.writer(output, delimiter=";", lineterminator="\n")
+        writer.writerow(["Auditoría La Recaída", self.company_id.name])
+        writer.writerow(["Periodo", str(self.date_from), str(self.date_to)])
+        writer.writerow(["Punto de venta", self.config_id.name or "Todos"])
+        writer.writerow([])
+        writer.writerow(
+            [
+                "Empleado",
+                "Ventas",
+                "Cuentas",
+                "Propinas",
+                "Voids",
+                "Monto voids",
+                "% voids",
+                "Descuentos",
+                "Cortesías",
+                "Diferencia caja",
+                "Excepciones",
+                "Sin aprobador",
+            ]
+        )
+        for row in data["rows"]:
+            writer.writerow(
+                [
+                    LrAuditPack._lr_csv_cell(row["name"]),
+                    f"{row['sales']:.2f}",
+                    row["orders"],
+                    f"{row['tips']:.2f}",
+                    row["voids_count"],
+                    f"{row['voids_amount']:.2f}",
+                    f"{row['void_pct']:.2f}",
+                    f"{row['discounts_amount']:.2f}",
+                    f"{row['comps_amount']:.2f}",
+                    f"{row['drawer_difference']:.2f}",
+                    row["exceptions"],
+                    row["missing_approver"],
+                ]
+            )
+        totals = data["totals"]
+        writer.writerow(
+            [
+                "TOTAL",
+                f"{totals['sales']:.2f}",
+                totals["orders"],
+                f"{totals['tips']:.2f}",
+                totals["voids_count"],
+                f"{totals['voids_amount']:.2f}",
+                f"{totals['void_pct']:.2f}",
+                f"{totals['discounts_amount']:.2f}",
+                f"{totals['comps_amount']:.2f}",
+                f"{totals['drawer_difference']:.2f}",
+                totals["exceptions"],
+                totals["missing_approver"],
+            ]
+        )
+        writer.writerow([])
+        writer.writerow(["Propina en líneas TIPS", f"{data['tip_lines']:.2f}"])
+        writer.writerow(["Propina en pos.order.tip_amount", f"{data['tip_reported']:.2f}"])
+        writer.writerow(["Brecha de propina", f"{data['tip_gap']:.2f} {currency.name}"])
+        self.write(
+            {"csv_file": BinaryBytes(output.getvalue().encode("utf-8-sig"))}
+        )
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{self._name}/{self.id}/csv_file?download=true",
+            "target": "self",
+        }
+
+    def action_export_pdf(self):
+        self.ensure_one()
+        data = self._lr_data()
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4, landscape
+        from reportlab.lib.styles import getSampleStyleSheet
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            buffer, pagesize=landscape(A4), topMargin=28, bottomMargin=28
+        )
+        styles = getSampleStyleSheet()
+        story = [
+            Paragraph("La Recaída Bar — Resumen de auditoría", styles["Title"]),
+            Paragraph(
+                f"Periodo: {self.date_from} a {self.date_to} · "
+                f"POS: {self.config_id.name or 'Todos'} · "
+                f"Moneda: {self.currency_id.name}",
+                styles["Normal"],
+            ),
+            Spacer(1, 10),
+        ]
+
+        def table(rows, widths=None, highlight=False):
+            tbl = Table(rows, colWidths=widths, repeatRows=1)
+            style = [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e59a24")),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 7),
+                ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#cccccc")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f5f5f5")]),
+            ]
+            if highlight:
+                style.append(("BACKGROUND", (0, 1), (-1, -1), colors.HexColor("#fdeaea")))
+            tbl.setStyle(TableStyle(style))
+            return tbl
+
+        totals = data["totals"]
+        story.append(
+            table(
+                [
+                    ["Ventas", "Cuentas", "Propinas", "Voids", "% voids", "Cortesías", "Caja"],
+                    [
+                        f"{totals['sales']:.2f}",
+                        totals["orders"],
+                        f"{totals['tips']:.2f}",
+                        f"{totals['voids_amount']:.2f}",
+                        f"{totals['void_pct']:.1f}%",
+                        f"{totals['comps_amount']:.2f}",
+                        f"{totals['drawer_difference']:.2f}",
+                    ],
+                ]
+            )
+        )
+        story += [Spacer(1, 12), Paragraph("Excepciones por empleado", styles["Heading3"])]
+        header = ["Empleado", "Ventas", "Voids", "Monto", "%", "Descuentos", "Cortesías", "Caja", "Sin aprob."]
+        body = [header]
+        for row in data["rows"]:
+            body.append(
+                [
+                    Paragraph(row["name"], styles["Normal"]),
+                    f"{row['sales']:.2f}",
+                    row["voids_count"],
+                    f"{row['voids_amount']:.2f}",
+                    f"{row['void_pct']:.1f}",
+                    f"{row['discounts_amount']:.2f}",
+                    f"{row['comps_amount']:.2f}",
+                    f"{row['drawer_difference']:.2f}",
+                    row["missing_approver"],
+                ]
+            )
+        story.append(table(body, highlight=False))
+        if data["over_threshold"]:
+            story += [
+                Spacer(1, 12),
+                Paragraph("Por encima del umbral de voids", styles["Heading3"]),
+            ]
+            story.append(
+                table(
+                    [
+                        ["Empleado", "% voids", f"Umbral {data['void_threshold']:.1f}%"],
+                    ]
+                    + [
+                        [row["name"], f"{row['void_pct']:.1f}", "revisar"]
+                        for row in data["over_threshold"]
+                    ],
+                    highlight=True,
+                )
+            )
+        if data["approvals"]:
+            story += [Spacer(1, 12), Paragraph("Aprobaciones por encargado", styles["Heading3"])]
+            story.append(
+                table(
+                    [["Encargado", "Eventos", "Monto"]]
+                    + [
+                        [row["name"], row["count"], f"{row['amount']:.2f}"]
+                        for row in data["approvals"]
+                    ]
+                )
+            )
+        story += [
+            Spacer(1, 10),
+            Paragraph(
+                f"Propina en líneas TIPS: {data['tip_lines']:.2f} · "
+                f"en pos.order.tip_amount: {data['tip_reported']:.2f} · "
+                f"brecha: {data['tip_gap']:.2f}. La propina no forma parte de la base "
+                "gravable.",
+                styles["Normal"],
+            ),
+        ]
+        doc.build(story)
+        self.write({"pdf_file": BinaryBytes(buffer.getvalue())})
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{self._name}/{self.id}/pdf_file?download=true",
+            "target": "self",
+        }

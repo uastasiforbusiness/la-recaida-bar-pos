@@ -1,4 +1,5 @@
 import logging
+import re
 import socket
 import textwrap
 from threading import Thread
@@ -14,8 +15,13 @@ COLS_BOLD = 24
 
 
 def _enc(text):
-    """Codifica para ESC/POS en la codepage PC437 (cubre acentos en español)."""
-    return str(text).encode("cp437", errors="replace")
+    """Codifica para ESC/POS en la codepage PC437 (cubre acentos en español).
+
+    Descarta caracteres de control (salvo tabulador y salto de línea) para que
+    una nota o un nombre de producto no puedan inyectar comandos ESC/POS.
+    """
+    clean = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", str(text))
+    return clean.encode("cp437", errors="replace")
 
 
 def _wrap(text, width):
@@ -111,8 +117,11 @@ class KdsPrinter(models.Model):
     # Comandas ESC/POS (80 mm, 48 columnas)
     # ------------------------------------------------------------------
     @api.model
-    def _ticket_bytes(self, order, station, lines):
+    def _ticket_bytes(self, order, station, lines, qty_by_line=None):
         label = "COCINA" if station == "kitchen" else "BARRA"
+        if qty_by_line:
+            # Ticket de delta: solo lo agregado a una comanda ya enviada.
+            label += " - AGREGADO"
         if order.table_id:
             table = f"Mesa {order.table_id.table_number}"
         elif order.floating_order_name:
@@ -134,7 +143,8 @@ class KdsPrinter(models.Model):
         out += _enc(f"{table}  {now.strftime('%H:%M')}\n")
         out += b"-" * COLS + b"\n"
         for line in lines:
-            qty = int(line.qty) if line.qty == int(line.qty) else line.qty
+            raw_qty = (qty_by_line or {}).get(line.id, line.qty)
+            qty = int(raw_qty) if raw_qty == int(raw_qty) else raw_qty
             # En negrita caben la mitad de columnas: envolver a 24.
             for chunk in _wrap(f"{qty}x {line.product_id.display_name}", COLS_BOLD):
                 out += b"\x1d!\x01" + _enc(chunk) + b"\n" + b"\x1d!\x00"
@@ -160,7 +170,7 @@ class KdsPrinter(models.Model):
         return bytes(out)
 
     @api.model
-    def _queue_ticket(self, order, station, lines):
+    def _queue_ticket(self, order, station, lines, qty_by_line=None):
         """Deja la comanda lista para imprimirse después del commit.
 
         El payload se arma aquí (dentro de la transacción); el socket se abre
@@ -178,7 +188,7 @@ class KdsPrinter(models.Model):
         printers = printers.filtered(lambda printer: printer._lr_accepts(order))
         if not printers:
             return False
-        payload = self._ticket_bytes(order, station, lines)
+        payload = self._ticket_bytes(order, station, lines, qty_by_line=qty_by_line)
         targets = [(printer.ip, int(printer.port or 9100)) for printer in printers]
         self.env.cr.postcommit.add(lambda: _send_many(targets, payload))
         return True

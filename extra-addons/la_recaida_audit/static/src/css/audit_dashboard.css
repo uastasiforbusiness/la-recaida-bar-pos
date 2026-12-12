@@ -1,0 +1,153 @@
+.o_lr_audit_dashboard {
+    --lr-audit-accent: #e59a24;
+    background: var(--body-bg, #f8f9fa);
+    min-height: 100%;
+}
+
+.o_lr_audit_dashboard .lr-dashboard-header h2 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.o_lr_audit_dashboard .lr-kpi,
+.o_lr_audit_dashboard .lr-panel {
+    background: var(--o-view-background-color, #fff);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 10px;
+    padding: 12px 14px;
+    height: 100%;
+}
+
+.o_lr_audit_dashboard .lr-kpi-label {
+    color: #6c757d;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.o_lr_audit_dashboard .lr-kpi-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 4px 0 2px;
+}
+
+.o_lr_audit_dashboard .lr-kpi-currency {
+    color: #6c757d;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-right: 2px;
+}
+
+.o_lr_audit_dashboard .lr-kpi-note {
+    color: #6c757d;
+    font-size: 0.75rem;
+}
+
+.o_lr_audit_dashboard .lr-negative {
+    color: #b3261e;
+}
+
+.o_lr_audit_dashboard .lr-panel-title {
+    color: #495057;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+
+.o_lr_audit_dashboard .lr-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.o_lr_audit_dashboard .lr-bar-row {
+    align-items: center;
+    display: grid;
+    gap: 8px;
+    grid-template-columns: 46px 1fr 92px;
+}
+
+.o_lr_audit_dashboard .lr-bar-label,
+.o_lr_audit_dashboard .lr-bar-value {
+    color: #6c757d;
+    font-size: 0.75rem;
+}
+
+.o_lr_audit_dashboard .lr-bar-value {
+    text-align: right;
+}
+
+.o_lr_audit_dashboard .lr-bar-track {
+    background: rgba(0, 0, 0, 0.06);
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+}
+
+.o_lr_audit_dashboard .lr-bar-fill {
+    background: var(--lr-audit-accent);
+    border-radius: 999px;
+    height: 100%;
+    min-width: 2px;
+}
+
+.o_lr_audit_dashboard .lr-mini-grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.o_lr_audit_dashboard .lr-mini {
+    background: rgba(0, 0, 0, 0.03);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px;
+}
+
+.o_lr_audit_dashboard .lr-mini-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.o_lr_audit_dashboard .lr-mini-label {
+    color: #6c757d;
+    font-size: 0.72rem;
+}
+
+.o_lr_audit_dashboard .lr-employee-row {
+    align-items: center;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    display: flex;
+    font-size: 0.82rem;
+    justify-content: space-between;
+    padding: 5px 0;
+}
+
+.o_lr_audit_dashboard .lr-table {
+    margin-bottom: 0;
+}
+
+.o_lr_audit_dashboard .lr-dot {
+    border-radius: 50%;
+    display: inline-block;
+    height: 8px;
+    margin-right: 6px;
+    width: 8px;
+}
+
+.o_lr_audit_dashboard .lr-dot-info {
+    background: #2e7d32;
+}
+
+.o_lr_audit_dashboard .lr-dot-warn {
+    background: #e59a24;
+}
+
+.o_lr_audit_dashboard .lr-dot-critical {
+    background: #b3261e;
+}

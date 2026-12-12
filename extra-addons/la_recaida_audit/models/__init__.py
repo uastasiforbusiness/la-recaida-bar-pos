@@ -1,0 +1,17 @@
+from . import (  # noqa: F401
+    hr_employee,
+    lr_audit_dashboard,
+    lr_audit_event,
+    lr_audit_kind,
+    lr_audit_pack,
+    lr_audit_reason,
+    lr_audit_report,
+    lr_audit_review,
+    lr_pos_cash_drawer,
+    lr_pos_operation,
+    pos_config,
+    pos_order,
+    pos_order_line,
+    res_company,
+    res_config_settings,
+)

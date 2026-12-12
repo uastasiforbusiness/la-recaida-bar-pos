@@ -1,4 +1,4 @@
-# Invariantes del POS — La Recaída Bar (22)
+# Invariantes del POS — La Recaída Bar (23)
 
 Reglas que SIEMPRE deben cumplirse. Cada una: enunciado, riesgo de negocio y verificación
 concreta. Al revisar un cambio del POS se recorre esta lista; una violación es un bug
@@ -228,9 +228,34 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   ```
 - **[LÍMITE CONOCIDO]** El 86 automático por stock (`_lr_recompute_86`, en `la_recaida_pos_admin`) no puede registrar causa: ese módulo es dependencia de `inventory` y no puede referenciar su modelo. Esas marcas se evalúan por el criterio de descarte (insumo con `lr_86_manual` o con `lr_min_stock > 0` y stock insuficiente), que se aplica siempre, además de las causas. Las marcas hechas antes de existir `lr.inventory.86` tampoco tienen causa y caen en el mismo criterio.
 
+## I23 — Auditoría inmutable con motivo y aprobador
+- **Enunciado:** todo evento de auditoría (`lr.audit.event`) es append-only: no se edita ni se borra, tampoco con `sudo`; cada evento guarda tipo, fecha del hecho, usuario, empleado, motivo tipificado y aprobador cuando el tipo lo exige (`approver_id != employee_id`). La cadena SHA-256 por compañía se verifica antes de entregar evidencia y la retención mínima es de 5 años (`retention_until`); no existe cron de purga. Un catálogo incompleto no puede bloquear el cobro: si falta el tipo, el evento no se escribe y el flujo sigue.
+- **Riesgo:** reescribir la historia para ocultar voids, cortesías o faltantes; entregar a un auditor un paquete que ya no coincide con la base; pérdida de evidencia por purgas o "correcciones".
+- **Verificación (tests Odoo + SQL + UI):**
+  ```bash
+  docker compose exec -T odoo sh -c 'odoo -d odoo_pos -u la_recaida_audit \
+    --test-tags /la_recaida_audit --stop-after-init --no-http'
+  ```
+  Cubren el invariante `test_cannot_be_edited_even_with_sudo`, `test_cannot_create_without_the_server_context`, `test_hash_chain_is_continuous`, `test_verification_detects_a_missing_event`, `test_self_approval_is_flagged`, `test_pack_generate_and_verify` y `test_wrong_approval_pin_is_recorded_server_side`.
+  ```sql
+  -- eventos sin sello o con retención menor a 5 años (esperado 0 filas)
+  SELECT id FROM lr_audit_event
+  WHERE hash_self IS NULL OR hash_prev IS NULL
+     OR retention_until < (occurred_at::date + interval '5 years');
+
+  -- eventos con aprobador igual al ejecutor cuando el tipo lo exige (esperado 0 filas)
+  SELECT e.id FROM lr_audit_event e
+  JOIN lr_audit_kind k ON k.id = e.kind_id
+  WHERE k.requires_approver
+    AND (e.approver_id IS NULL OR e.approver_id = e.employee_id);
+  ```
+  QA: generar un paquete de evidencia en **Auditoría La Recaída > Paquetes de evidencia** y pulsar **Verificar cadena** → `verified`; alterar una copia del CSV no cambia la base, pero un evento faltante o modificado en Odoo deja el paquete en `failed`. La verificación de la cadena se hace en la app porque el payload canónico incluye campos que no están en la tabla por separado.
+- **Procedencia:** decisión del dueño del 2026-12-12 (aprobación del I23 propuesto en `BLUEPRINT_AUDITORIA_REPORTES_LA_RECAIDA.md`), implementada en `extra-addons/la_recaida_audit`.
+
 ## Automatización prioritaria
 
 Convertir en test fijo (Odoo `--test-tags` o tour JS): I1, I3, I4, I8, I10, I11, I13, I14, I21, I22
-(I22 ya cuenta con `TestLr86Cascade` y `TestLr86Release`; falta el tour de UI).
+(I22 ya cuenta con `TestLr86Cascade` y `TestLr86Release`; falta el tour de UI. I23 ya está
+cubierto por los tests de `la_recaida_audit`).
 Las demás quedan como consulta programada de solo lectura o checklist de QA en
 `docs/qa-final.md` antes de cada entrega.

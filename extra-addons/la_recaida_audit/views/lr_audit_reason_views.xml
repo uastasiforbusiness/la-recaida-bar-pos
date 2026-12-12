@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_lr_audit_reason_list" model="ir.ui.view">
+        <field name="name">lr.audit.reason.list</field>
+        <field name="model">lr.audit.reason</field>
+        <field name="arch" type="xml">
+            <list string="Motivos" editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="kind_ids" widget="many2many_tags" optional="show"/>
+                <field name="requires_approver"/>
+                <field name="requires_note"/>
+                <field name="active"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_reason_form" model="ir.ui.view">
+        <field name="name">lr.audit.reason.form</field>
+        <field name="model">lr.audit.reason</field>
+        <field name="arch" type="xml">
+            <form string="Motivo">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="name"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="requires_approver"/>
+                            <field name="requires_note"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="kind_ids" widget="many2many_tags"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_reason_search" model="ir.ui.view">
+        <field name="name">lr.audit.reason.search</field>
+        <field name="model">lr.audit.reason</field>
+        <field name="arch" type="xml">
+            <search string="Motivos">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="kind_ids"/>
+                <filter name="filter_active" string="Activos" domain="[('active', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_reason" model="ir.actions.act_window">
+        <field name="name">Motivos</field>
+        <field name="res_model">lr.audit.reason</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_lr_audit_reason_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin motivos</p>
+            <p>El catálogo cerrado evita motivos de texto libre que no se pueden comparar entre turnos.</p>
+        </field>
+    </record>
+</odoo>

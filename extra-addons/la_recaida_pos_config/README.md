@@ -8,10 +8,11 @@ Abre **Punto de Venta > Configuracion La Recaida**. El panel muestra ocho seccio
 
 ## Campos propios
 
-El modulo anade dos campos en `pos.config`:
+El modulo anade tres campos en `pos.config`:
 
 - `lr_theme`: `dark` o `light`. `pos_shell.css` aplica la paleta clara cuando el valor es `light`.
 - `lr_floor_view`: `kanban` o `grid`. `pos_shell.js` aplica el valor al iniciar el POS, antes de leer `localStorage`.
+- `lr_menu_filter`: si esta activo, la carta solo muestra las categorias de los menus vigentes (`lr.pos.menu`); sin menu vigente se mantiene la carta completa.
 
 Odoo 20 carga todos los campos de `pos.config` al abrir una sesion (`pos.load.mixin`, `load_pos_data_force_loading = True`). No hacen falta mapas ni sincronizacion adicional.
 

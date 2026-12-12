@@ -1,0 +1,28 @@
+id,name,model_id,group_id/id,operation,domain
+access_lr_audit_kind_viewer,tipos de evento lectura,lr.audit.kind,la_recaida_audit.group_lr_audit_viewer,r,
+access_lr_audit_kind_manager,tipos de evento gestion,lr.audit.kind,la_recaida_audit.group_lr_audit_manager,crud,
+access_lr_audit_reason_viewer,motivos lectura,lr.audit.reason,la_recaida_audit.group_lr_audit_viewer,r,
+access_lr_audit_reason_manager,motivos gestion,lr.audit.reason,la_recaida_audit.group_lr_audit_manager,crud,
+access_lr_audit_reason_external,motivos auditor externo,lr.audit.reason,la_recaida_audit.group_lr_audit_external,r,
+access_lr_audit_event_viewer,eventos lectura,lr.audit.event,la_recaida_audit.group_lr_audit_viewer,r,
+access_lr_audit_event_manager,eventos gerencia,lr.audit.event,la_recaida_audit.group_lr_audit_manager,r,
+access_lr_audit_event_external,eventos auditor externo,lr.audit.event,la_recaida_audit.group_lr_audit_external,r,
+access_lr_audit_pack_viewer,paquetes lectura,lr.audit.pack,la_recaida_audit.group_lr_audit_viewer,r,
+access_lr_audit_pack_manager,paquetes gestion,lr.audit.pack,la_recaida_audit.group_lr_audit_manager,crud,
+access_lr_audit_pack_external,paquetes auditor externo,lr.audit.pack,la_recaida_audit.group_lr_audit_external,r,
+access_lr_audit_report_viewer,reporte auditoria,lr.audit.report,la_recaida_audit.group_lr_audit_viewer,crud,
+access_lr_audit_report_external,reporte auditoria externa,lr.audit.report,la_recaida_audit.group_lr_audit_external,crud,
+access_lr_audit_review_viewer,revision diaria lectura,lr.audit.review,la_recaida_audit.group_lr_audit_viewer,crud,
+access_lr_audit_review_manager,revision diaria gestion,lr.audit.review,la_recaida_audit.group_lr_audit_manager,crud,
+access_lr_audit_review_external,revision diaria auditor externo,lr.audit.review,la_recaida_audit.group_lr_audit_external,r,
+access_lr_audit_review_line_viewer,checklist revision lectura,lr.audit.review.line,la_recaida_audit.group_lr_audit_viewer,crud,
+access_lr_audit_review_line_manager,checklist revision gestion,lr.audit.review.line,la_recaida_audit.group_lr_audit_manager,crud,
+access_lr_audit_review_line_external,checklist revision auditor externo,lr.audit.review.line,la_recaida_audit.group_lr_audit_external,r,
+access_lr_audit_dashboard_viewer,dashboard auditoria,lr.audit.dashboard,la_recaida_audit.group_lr_audit_viewer,crud,
+access_lr_audit_dashboard_manager,dashboard auditoria gestion,lr.audit.dashboard,la_recaida_audit.group_lr_audit_manager,crud,
+access_lr_audit_review_company,revision diaria por compania,lr.audit.review,,crud,"[('company_id', 'in', company_ids)]"
+access_lr_audit_review_line_company,checklist revision por compania,lr.audit.review.line,,crud,"[('review_id.company_id', 'in', company_ids)]"
+access_lr_audit_event_company,eventos por compania,lr.audit.event,,crud,"[('company_id', 'in', company_ids)]"
+access_lr_audit_kind_company,tipos por compania,lr.audit.kind,,crud,"[('company_id', 'in', company_ids)]"
+access_lr_audit_reason_company,motivos por compania,lr.audit.reason,,crud,"[('company_id', 'in', company_ids)]"
+access_lr_audit_pack_company,paquetes por compania,lr.audit.pack,,crud,"[('company_id', 'in', company_ids)]"

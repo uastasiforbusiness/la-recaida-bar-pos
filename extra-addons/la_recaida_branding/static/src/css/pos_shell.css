@@ -321,24 +321,14 @@ body.lr-sidebar-expanded .lr-operator-text {
 .pos .pos-topheader .navbar-menu {
     display: flex !important;
 }
-/* El rail ya cubre "Mesas", pero se conserva el acceso a Ordenes. */
+/* El rail ya cubre "Mesas" (boton Register) y "Cuentas" (boton Orders del core). */
 .pos .pos-topheader .navbar-menu .register-label,
 .pos .pos-topheader .navbar-menu .table-button {
     display: none !important;
 }
+/* El boton Orders del core duplica "Cuentas" del rail (ambos abren TicketScreen). */
 .pos .pos-topheader .navbar-menu .orders-button {
-    background: var(--lr-interactive) !important;
-    border: 1px solid var(--lr-line) !important;
-    color: var(--lr-text) !important;
-    height: 38px;
-    padding: 0 12px;
-    border-radius: 8px !important;
-    font-size: 12px !important;
-}
-.pos .pos-topheader .navbar-menu .orders-button.active {
-    background: var(--lr-warn-soft) !important;
-    border-color: var(--lr-accent) !important;
-    color: var(--lr-accent) !important;
+    display: none !important;
 }
 .pos .pos-topheader .pos-leftheader,
 .pos .pos-topheader .pos-rightheader {

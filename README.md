@@ -143,9 +143,10 @@ fue cambiada por defecto y debe mantenerse fuera del repositorio.
 
 ### Shell del POS (adaptacion del diseno Stitch)
 
-- Rail lateral de 7 modulos (Mesas, Comandas, Carta, Impresion, Caja,
-  Inventario, Personal), colapsado a 76 px y expandible a 210 px; incluye
-  logo, indicador de terminal en linea, operador actual y bloqueo por PIN.
+- Rail lateral de 6 módulos (Punto de venta, Cuentas, Carta y precios,
+  Inventario, Personal y Configuración), colapsado a 76 px y expandible a
+  210 px; incluye logo, indicador de terminal en línea, operador actual y
+  bloqueo por PIN.
 - Barra superior de 52 px con titulo de pantalla, ocupacion del salon,
   buscador de productos, cajero y menu.
 - **Mesas**: cuadricula de 3 columnas con numero, estado, total y tiempo de
@@ -155,18 +156,24 @@ fue cambiada por defecto y debe mantenerse fuera del repositorio.
   pestanas de categoria con "Todo" activo y panel de orden al 36% a la
   derecha, con cabecera Mesa/Orden, lineas, total, teclado y boton de pago
   ambar.
-- **Caja** abre el cobro nativo del POS. **Impresion**, **Inventario** y
+- **Cuentas** abre la lista de cuentas abiertas del POS. **Inventario** y
   **Personal** muestran sus datos dentro del mismo POS (ruta
-  `/pos/ui/<config>/module/<modulo>`): impresoras KDS, existencias por
-  ubicacion y personal de la compania, con buscador y boton de actualizar.
-  Ya no abren el backend en otra pestana; las rutas `/odoo/lr-impresion`,
+  `/pos/ui/<config>/module/<modulo>`): existencias por ubicacion y personal
+  de la compania, con buscador y boton de actualizar. **Configuración** abre
+  la consola del encargado. Ya no abren el backend en otra pestana; las rutas
   `/odoo/lr-inventario` y `/odoo/lr-personal` siguen existiendo como enlaces
   directos al backend.
 - Pendiente para una siguiente iteracion: panel derecho de detalle de mesa
   del mockup (hoy la mesa se abre directamente con un toque).
 - Tras cambiar CSS/JS/XML, Odoo regenera el bundle al recargar. Si hiciera
-  falta forzarlo:
-  `docker exec uastasi-odoo20-db psql -U odoo -d odoo_pos -c "DELETE FROM ir_attachment WHERE name LIKE 'point_of_sale.assets_prod%';" && docker compose restart odoo`
+  falta forzarlo, borra los adjuntos de assets por ORM (nunca con `psql`):
+  ```bash
+  docker compose exec -T odoo odoo shell -d odoo_pos --no-http <<'PY'
+  env["ir.attachment"].search([("name", "like", "point_of_sale.assets_prod%")]).unlink()
+  env.cr.commit()
+  PY
+  docker compose restart odoo
+  ```
 
 ## Centro de control de configuracion
 
@@ -188,6 +195,92 @@ El selector superior elige la configuracion POS (en esta base, id 2).
 - Investigacion y decision de diseno: `docs/investigacion-modulo-configuracion.md`.
   Detalles del modulo: `extra-addons/la_recaida_pos_config/README.md`.
 
+## Auditoría y reportes
+
+El modulo propio `la_recaida_audit` (instalado en `odoo_pos`) responde por turno
+quién hizo qué, con qué autorización y qué no cuadra. Vive en el backend y en
+la consola del encargado; no interviene en el cobro.
+
+- **Evento inmutable** `lr.audit.event`: append-only, con cadena SHA-256 por
+  compañía, motivo tipificado, solicitante, aprobador, sesión, cuenta, mesa e
+  importe. Nadie lo edita ni lo borra, tampoco con `sudo`; la retención mínima
+  es de 5 años. El catálogo (`lr.audit.kind` y `lr.audit.reason`) es dato, no
+  código, y se edita en el menú.
+- **Captura automática**: operaciones ya existentes de `lr.pos.operation`
+  (anulaciones, descuentos, reembolsos, divisiones, traspasos, reaperturas),
+  diferencia de caja al cerrar gaveta, edición o borrado de propina después
+  del cobro, y PIN incorrecto (login y autorizaciones). El PIN nunca se guarda.
+  Un void sobre una cuenta ya cobrada se registra como `void_after_payment`.
+- **Reportes**: menú **Punto de Venta > Auditoría La Recaída** con eventos,
+  excepciones, anulaciones post-cobro, tasa por mesero (pivote), arqueo,
+  propinas, formas de pago, ventas por empleado y hora, PMIX, KDS, sesiones y
+  bitácora técnica de `auditlog`. **Mermas y consumo** muestra `lr.waste`
+  (por motivo, producto y origen) y `lr.consume.event` (por tipo y estación),
+  en solo lectura. El **Resumen de auditoría** exporta PDF/CSV por periodo con
+  umbrales de voids y cortesías.
+- **Dashboards por rol**: **Dashboard del dueño** (mes de la compañía: venta,
+  propinas, voids, cortesías, caja, mermas, consumos, aprobaciones y
+  revisiones) y **Dashboard del encargado** (día de operación: excepciones,
+  pendientes y equipo). El menú del dueño exige gestión; el del encargado,
+  lectura. El RPC `lr.audit.dashboard` revalida el rol en el servidor.
+- **Revisión diaria**: `lr.audit.review` arma un checklist con las excepciones
+  del día; cada línea se marca revisada o se justifica y se confirma con
+  usuario, empleado y hora. Un cron (11:00 UTC, madrugada en México) crea la
+  revisión del día anterior para cada POS con `lr_audit_review_required`
+  activo, sin duplicarla; se puede recalcular con **Cargar excepciones** si
+  entró algo tarde. No bloquea el cobro ni el cierre de caja.
+- **Panel en el POS**: pestaña **Auditoría** en la consola del encargado, de
+  solo lectura, con periodo Hoy/Semana/Mes, KPIs, últimos 60 eventos y
+  excepciones por empleado (`pos.config.lr_audit_panel`).
+- **Evidencia**: `lr.audit.pack` genera un ZIP con `eventos.csv`, manifiesto,
+  cadena de hashes y SHA-256; **Verificar cadena** recalcula el periodo y marca
+  `failed` si algo no cuadra. Es lo que se entrega a un auditor externo.
+- **Verificar el paquete fuera de Odoo**: descarga el ZIP y compara su SHA-256 con el campo
+  **SHA-256 del ZIP** del paquete; después valida el conteo y la cadena de hashes del CSV:
+  ```bash
+sha256sum EVI-2026-0001.zip
+unzip -o EVI-2026-0001.zip -d evidencia
+python3 - <<'PY'
+import csv, json, pathlib, sys
+
+base = pathlib.Path("evidencia")
+manifest = json.loads((base / "manifiesto.json").read_text(encoding="utf-8"))
+rows = list(csv.DictReader(
+    (base / "eventos.csv").open(encoding="utf-8-sig"), delimiter=";"
+))
+previous = manifest["genesis"]
+for row in rows:
+    if row["Hash previo"] != previous:
+        sys.exit(f"Cadena rota en {row['Evento']}")
+    previous = row["Hash"]
+if len(rows) != manifest["events"] or previous != manifest["head_hash"]:
+    sys.exit("No coincide con el manifiesto")
+print(f"OK: {len(rows)} eventos, cabeza {previous[:16]}…")
+PY
+  ```
+  Eso comprueba integridad del ZIP, número de eventos y eslabonado. El hash canónico de cada
+  evento incluye campos que no viajan en el CSV, así que la verificación completa se hace en
+  Odoo con **Verificar cadena**; si el CSV no coincide con la base, el paquete queda `failed`.
+- **Configuración**: pestaña **Auditoría** en `pos.config` y bloque 9 de
+  Ajustes > La Recaída (`lr_audit_void_max_pct`, `lr_audit_comp_max_pct`,
+  `lr_audit_review_required`, `lr_audit_retention_years`). Los umbrales solo
+  alertan: nunca bloquean cobro, anulación ni cierre.
+- **Permisos**: `group_lr_audit_viewer` (encargado, implicado por
+  `group_pos_manager`), `group_lr_audit_manager` (dueño/gerente) y
+  `group_lr_audit_external` (contador, solo lectura, sin caja).
+- **Verificación**: 28 tests Odoo (inmutabilidad, cadena de hash, paquete,
+  reportes, panel, PIN, retención, checklist diario y dashboards por rol).
+  ```bash
+docker compose exec -T odoo sh -c 'odoo -d odoo_pos -u la_recaida_audit \
+  --test-tags /la_recaida_audit --stop-after-init --no-http'
+  ```
+  Antes de actualizar, para evitar bloqueos, detener Odoo y correr el mismo
+  comando con `docker compose run --rm --no-deps`.
+- **Documentación**: investigación de industria y comunidad en
+  `docs/investigacion-auditoria-reportes.md`; UI y configuración en
+  `docs/investigacion-auditoria-ui.md`; diseño en
+  `BLUEPRINT_AUDITORIA_REPORTES_LA_RECAIDA.md`.
+
 ## Modulos comunitarios y ecosistema Odoo 20.0
 
 Estado real del ecosistema (verificado en GitHub/OCA, dic-2026):
@@ -206,13 +299,13 @@ Estado real del ecosistema (verificado en GitHub/OCA, dic-2026):
     (Por preparar / En preparacion / Listo), reloj, contador y auto-refresco 5 s.
   - Estacion por categoria POS (`pos.category.kds_station`: bar/kitchen).
   - Estados en `pos.order.line` (`kds_state`): new -> preparing -> ready -> done.
-  - Muestra las lineas enviadas a estacion (`kds_sent_at`); **al cobrar la orden
-    sus lineas pasan a "done" automaticamente** (el tablero no queda con
-    comandas viejas de ordenes ya pagadas). Hay recall manual (volver a "new").
-  - Las comandas se agrupan por orden; cada tarjeta tiene **Imprimir**
-    (ticket 80 mm en `/kds/ticket`) y **Cuenta** (`/kds/cuenta`). Todo el
-    contenido (producto, nota, mesa) se escapa contra XSS, en servidor y en
-    el tablero web.
+  - Muestra las lineas enviadas a estacion (`kds_sent_at`). El cobro **no**
+    las marca entregadas: barra/cocina confirman con el tablero
+    (new -> preparing -> ready -> done) y hay recall manual (volver a "new").
+  - Las comandas se agrupan por mesa y curso (en cuentas sin mesa, por
+    orden); cada tarjeta tiene **Imprimir** (ticket 80 mm en `/kds/ticket`)
+    y **Cuenta** (`/kds/cuenta`). Todo el contenido (producto, nota, mesa)
+    se escapa contra XSS, en servidor y en el tablero web.
   - Rutas RPC usan `type="jsonrpc"`; los ids recibidos se validan (sin 500).
   - La pagina KDS usa las fuentes locales (`fonts.css`), no Google Fonts.
   - Impresion directa opcional por Ethernet ESC/POS: modelo `kds.printer`

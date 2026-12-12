@@ -51,10 +51,6 @@ function lrMenuIsCurrent(menu, now = new Date()) {
 }
 
 patch(PosStore.prototype, {
-    _lrMenuIsCurrent(menu, now = new Date()) {
-        return lrMenuIsCurrent(menu, now);
-    },
-
     _lrActiveMenus() {
         const menus = this.models["lr.pos.menu"]?.getAll?.() || [];
         const now = new Date();

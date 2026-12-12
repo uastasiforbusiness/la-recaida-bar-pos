@@ -10,6 +10,10 @@ inventario en el POS. Es idempotente: no reescribe recetas ya publicadas.
 """
 
 import os
+from typing import Any, cast
+
+# `env` lo inyecta `odoo shell` antes de ejecutar el archivo.
+env = cast(Any, globals().get("env"))
 
 if os.environ.get("CONFIRM_DESTRUCTIVE") != "1":
     raise SystemExit(
