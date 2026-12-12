@@ -216,14 +216,20 @@ class TestAdminServices(TransactionCase):
 
         manager_config.lr_config_save(
             config.id,
-            {"lr_cash_float_amount": 250.0, "lr_drawer_require_note": False},
+            {
+                "lr_cash_float_amount": 250.0,
+                "lr_drawer_require_note": False,
+                "lr_require_open_drawer": True,
+            },
         )
         self.assertEqual(config.lr_cash_float_amount, 250.0)
         self.assertFalse(config.lr_drawer_require_note)
+        self.assertTrue(config.lr_require_open_drawer)
         config.lr_drawer_require_note = True
         config_data = manager_config.lr_config_data(config.id)
         self.assertEqual(config_data["values"]["lr_cash_float_amount"], 250.0)
         self.assertTrue(config_data["values"]["lr_drawer_deposit_required"])
+        self.assertTrue(config_data["values"]["lr_require_open_drawer"])
 
         with self.assertRaises(AccessError):
             config.with_user(self.cashier).lr_register_deposit(
