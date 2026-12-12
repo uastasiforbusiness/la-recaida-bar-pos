@@ -46,8 +46,12 @@ class PosOrderLine(models.Model):
 
     def _load_pos_data_fields(self, config):
         # El frontend bloquea el cambio de tipo de pedido cuando la cuenta
-        # ya se envió a estación (E3): necesita ver si la línea fue enviada.
-        return super()._load_pos_data_fields(config) + ["kds_sent_at"]
+        # ya se envió a estación (E3) y decide si queda algo por mandar
+        # (I14): necesita ver la estación y si la línea ya salió.
+        return super()._load_pos_data_fields(config) + [
+            "kds_sent_at",
+            "kds_station",
+        ]
 
     @api.depends("product_id.pos_categ_ids.kds_station")
     def _compute_kds_station(self):

@@ -31,6 +31,7 @@
             "la_recaida_branding/static/src/xml/tools_screen.xml",
             "la_recaida_branding/static/src/js/utils.js",
             "la_recaida_branding/static/src/js/notify.js",
+            "la_recaida_branding/static/src/js/comanda.js",
             "la_recaida_branding/static/src/js/pos_sidebar.js",
             "la_recaida_branding/static/src/js/catalog_screen.js",
             "la_recaida_branding/static/src/js/tools_screen.js",

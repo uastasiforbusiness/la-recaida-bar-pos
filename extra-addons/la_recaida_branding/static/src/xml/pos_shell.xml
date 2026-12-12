@@ -133,9 +133,10 @@
                     Dividir
                 </button>
                 <button type="button" class="lr-orderhead-send"
-                        t-att-disabled="this.state.sending or !this.canSend()"
+                        t-att-disabled="this.state.sending or !this.sendable()"
                         t-on-click="() => this.sendComanda()">
                     <t t-if="this.state.sending">Enviando...</t>
+                    <t t-elif="this.sentAlready()">Comanda enviada</t>
                     <t t-else="">Enviar comanda</t>
                 </button>
             </div>
@@ -274,13 +275,14 @@
                 <span class="lr-salon-cart-total" t-out="'Total · ' + this.pos.formatCurrency(this.total())"/>
                 <button type="button" class="lr-salon-cart-send"
                         t-att-class="{'lr-unsent': this.unsent()}"
-                        t-att-disabled="this.state.sending or !this.canSend()"
+                        t-att-disabled="this.state.sending or !this.sendable()"
                         t-on-click="() => this.sendComanda()">
                     <t t-if="this.state.sending">Enviando…</t>
                     <t t-elif="!this.lines().length">Añade productos de la carta</t>
+                    <t t-elif="this.sentAlready()">Comanda enviada</t>
                     <t t-else="">
                         Enviar comanda
-                        <span class="lr-salon-cart-count" t-if="this.unsent()"
+                        <span class="lr-salon-cart-count" t-if="this.pendingQty()"
                               t-out="this.pendingQty()"/>
                     </t>
                 </button>
