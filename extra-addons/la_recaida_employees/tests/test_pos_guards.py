@@ -3,6 +3,8 @@ from unittest.mock import patch as mock_patch
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+
 
 @tagged("post_install", "-at_install")
 class TestPosCapabilityGuards(TransactionCase):
@@ -107,11 +109,22 @@ class TestPosCapabilityGuards(TransactionCase):
             self.env["pos.order.line"]
             .with_context(
                 current_cashier_id=self.supervisor.id,
-                lr_skip_capacity_check=True,
+                lr_skip_capacity_check=_LR_SKIP_CAPACITY,
             )
             .create(self._line_vals(qty=-1.0))
         )
         self.assertEqual(line.qty, -1.0)
+
+    def test_b1_client_boolean_context_does_not_bypass(self):
+        with self.assertRaises(AccessError):
+            (
+                self.env["pos.order.line"]
+                .with_context(
+                    current_cashier_id=self.supervisor.id,
+                    lr_skip_capacity_check=True,
+                )
+                .create(self._line_vals(qty=-1.0))
+            )
 
     # B5: price_type distingue promo/lista de precio manual.
 

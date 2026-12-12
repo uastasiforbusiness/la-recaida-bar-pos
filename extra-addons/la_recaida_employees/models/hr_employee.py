@@ -1,12 +1,12 @@
 import base64
 import binascii
-import hashlib
+import json
 import re
 from datetime import timedelta
 
 from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tools import float_round
+from odoo.tools import consteq, float_round
 
 from odoo.addons.la_recaida_branding.models.lr_dates import lr_day_bounds
 
@@ -717,26 +717,85 @@ class HrEmployee(models.Model):
             "excess_hours": round2(excess),
         }
 
+    def _lr_pin_throttle_key(self, config):
+        actor = self._lr_actor_employee()
+        scope = f"e{actor.id}" if actor else f"u{self.env.user.id}"
+        return f"la_recaida_employees.approval_failures.{config.id}.{scope}"
+
+    def _lr_pin_throttle(self, config, failed=False, reset=False):
+        """Limita los intentos fallidos de PIN sin agregar columnas."""
+        params = self.env["ir.config_parameter"].sudo()
+        key = self._lr_pin_throttle_key(config)
+        if reset:
+            if params.get_str(key, ""):
+                params.set_str(key, None)
+            return
+        now = fields.Datetime.now()
+        try:
+            data = json.loads(params.get_str(key, "") or "{}")
+            first = (
+                fields.Datetime.to_datetime(data.get("first"))
+                if data.get("first")
+                else None
+            )
+            locked_until = (
+                fields.Datetime.to_datetime(data.get("locked_until"))
+                if data.get("locked_until")
+                else None
+            )
+            count = int(data.get("count") or 0)
+        except (TypeError, ValueError):
+            first, locked_until, count = None, None, 0
+        if locked_until and locked_until > now:
+            raise AccessError(
+                self.env._(
+                    "Demasiados intentos de PIN. Espera unos minutos antes de reintentar."
+                )
+            )
+        if first and now - first > timedelta(minutes=10):
+            first, count = None, 0
+        if not failed:
+            return
+        first = first or now
+        count += 1
+        lock = now + timedelta(minutes=5) if count >= 5 else None
+        params.set_str(
+            key,
+            json.dumps(
+                {
+                    "count": count,
+                    "first": fields.Datetime.to_string(first),
+                    "locked_until": (
+                        fields.Datetime.to_string(lock) if lock else False
+                    ),
+                }
+            ),
+        )
+
     @api.model
-    def _lr_approver_from_pin(self, pin_hash, capability, config=None):
+    def _lr_approver_from_pin(self, pin, capability, config=None):
         """R15: resuelve al encargado que autoriza con su PIN.
 
-        El POS envía el SHA-1 del PIN tecleado (nunca el PIN en claro) y aquí
-        se compara contra el hash del PIN de cada encargado activo con la
-        capacidad efectiva en ese POS. Devuelve el primero que coincide o un
-        recordset vacío. El llamador decide si eso autoriza la acción.
+        El PIN viaja por TLS y se compara en el servidor con `consteq`. Un
+        SHA-1 del PIN ya no es una credencial valida.
         """
-        pin_hash = (pin_hash or "").strip().lower()
-        if not pin_hash or not config:
+        pin = str(pin or "").strip()
+        if not pin or not config:
             return self.browse()
+        self._lr_pin_throttle(config)
         managers = config.manager_employee_ids.filtered("active")
+        approver = self.browse()
         for employee in managers:
             if not employee._lr_has_capability(capability, config=config):
                 continue
-            pin = employee.sudo().pin or ""
-            if pin and hashlib.sha1(pin.encode()).hexdigest() == pin_hash:
-                return employee
-        return self.browse()
+            stored = str(employee.sudo().pin or "")
+            if stored and consteq(pin, stored):
+                approver = employee
+        if approver:
+            self._lr_pin_throttle(config, reset=True)
+        else:
+            self._lr_pin_throttle(config, failed=True)
+        return approver
 
     @api.model
     def _lr_approver_from_context(self, capability, config=None):
@@ -747,12 +806,12 @@ class HrEmployee(models.Model):
         recordset vacío: el guard de cada acción decide el error.
         """
         reason = (self.env.context.get("lr_approval_reason") or "").strip()
+        if len(reason) < 3:
+            return self.browse(), reason
         approver = self._lr_approver_from_pin(
-            self.env.context.get("lr_approver_pin_hash"), capability, config
+            self.env.context.get("lr_approver_pin"), capability, config
         )
-        if approver and len(reason) >= 3:
-            return approver, reason
-        return self.browse(), reason
+        return approver, reason
 
     @api.model
     def _lr_log_approval(

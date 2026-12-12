@@ -1,3 +1,4 @@
+from odoo.service.model import call_kw
 from odoo.tests import tagged
 
 from .common import LrInventoryCommon
@@ -18,8 +19,11 @@ class TestLrSplitIntegration(LrInventoryCommon):
         )
 
     def _split(self, order, items):
-        return self.env["pos.config"].lr_split_apply(
-            self.pos_config_usd.id, order.id, "QA split", items
+        return call_kw(
+            self.env["pos.config"],
+            "lr_split_apply",
+            [self.pos_config_usd.id, order.id, "QA split", items],
+            {},
         )
 
     def _child(self, result):

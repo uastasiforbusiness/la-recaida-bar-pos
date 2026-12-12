@@ -3,6 +3,8 @@ import math
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+
 
 class PosConfig(models.Model):
     _inherit = "pos.config"
@@ -67,7 +69,7 @@ class PosConfig(models.Model):
     def _lr_split_config(self, config_id):
         config_id = self._lr_split_id(config_id, "el punto de venta")
         config = self.browse(config_id).exists()
-        if not config or config.company_id not in self.env.companies:
+        if not config or not config.has_access("read"):
             raise UserError(self.env._("El punto de venta no es válido."))
         return config
 
@@ -164,10 +166,12 @@ class PosConfig(models.Model):
             raise UserError(self.env._("La cuenta no tiene productos."))
         # Operación estructural ya autorizada por encargado: no debe chocar
         # con los guards de capacidad de employees (B1).
-        lines.with_context(lr_skip_capacity_check=True).write(
+        lines.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
             {"order_id": target.id}
         )
-        source.with_context(lr_skip_capacity_check=True).write({"state": "cancel"})
+        source.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
+            {"state": "cancel"}
+        )
         self._lr_split_recompute(source, target)
         self.env["lr.pos.operation"].log(
             "combine_check",
@@ -205,11 +209,13 @@ class PosConfig(models.Model):
         for child in children:
             lines = child.lines
             if lines:
-                lines.with_context(lr_skip_capacity_check=True).write(
+                lines.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
                     {"order_id": root.id}
                 )
                 moved += len(lines)
-            child.with_context(lr_skip_capacity_check=True).write({"state": "cancel"})
+            child.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
+                {"state": "cancel"}
+            )
         self._lr_split_recompute(root, *children)
         self.env["lr.pos.operation"].log(
             "undo_split",
@@ -344,7 +350,7 @@ class PosConfig(models.Model):
             qty = min(qty, line.qty)
             if qty <= 0:
                 continue
-            skip = {"lr_skip_capacity_check": True}
+            skip = {"lr_skip_capacity_check": _LR_SKIP_CAPACITY}
             if qty >= line.qty:
                 line.with_context(**skip).write({"order_id": child.id})
             else:
@@ -375,7 +381,7 @@ class PosConfig(models.Model):
                 )
             moved += qty
         if not moved:
-            child.with_context(lr_skip_capacity_check=True).unlink()
+            child.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).unlink()
             raise UserError(self.env._("No se movió ningún producto."))
         self._lr_split_recompute(source, child)
         self.env["lr.pos.operation"].log(

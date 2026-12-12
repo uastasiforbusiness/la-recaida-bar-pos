@@ -235,6 +235,10 @@ class TestAdminServices(TransactionCase):
         self.assertTrue(registered["day_complete"])
         self.assertEqual(registered["deposit_amount"], 1500.0)
         self.assertTrue(session.lr_day_complete)
+        with self.assertRaises(AccessError):
+            session.with_context(lr_deposit_internal=True).write(
+                {"lr_deposit_note": "forged"}
+            )
 
         reports = manager_config.lr_reports_data(config.id, "today")
         row = next(row for row in reports["sessions"] if row["id"] == session.id)

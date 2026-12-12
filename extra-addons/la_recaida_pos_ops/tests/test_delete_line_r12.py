@@ -2,6 +2,7 @@ import hashlib
 
 from odoo import fields
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
@@ -109,9 +110,7 @@ class TestDeleteLineR12(CommonPosTest):
         self._mark_sent(line)
         self.env["pos.order.line"].with_context(
             current_cashier_id=self.cashier.id
-        ).lr_delete_sent_line(
-            [line.id], "Producto equivocado", self._pin_hash("1234")
-        )
+        ).lr_delete_sent_line([line.id], "Producto equivocado", "1234")
         self.assertFalse(line.exists())
         operation = self.env["lr.pos.operation"].search(
             [
@@ -134,8 +133,19 @@ class TestDeleteLineR12(CommonPosTest):
         with self.assertRaises(AccessError):
             self.env["pos.order.line"].with_context(
                 current_cashier_id=self.cashier.id
+            ).lr_delete_sent_line([line.id], "Producto equivocado", "0000")
+        self.assertTrue(line.exists())
+
+    def test_sha1_hash_is_not_a_valid_manager_pin(self):
+        self.manager.sudo().write({"pin": "1234"})
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        with self.assertRaises(AccessError):
+            self.env["pos.order.line"].with_context(
+                current_cashier_id=self.cashier.id
             ).lr_delete_sent_line(
-                [line.id], "Producto equivocado", self._pin_hash("0000")
+                [line.id], "Producto equivocado", self._pin_hash("1234")
             )
         self.assertTrue(line.exists())
 
@@ -176,6 +186,17 @@ class TestDeleteLineR12(CommonPosTest):
         self._mark_sent(line)
         line.with_context(
             current_cashier_id=self.cashier.id,
-            lr_skip_capacity_check=True,
+            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
         ).unlink()
         self.assertFalse(line.exists())
+
+    def test_client_boolean_context_does_not_bypass_sent_delete(self):
+        order = self._order()
+        line = order.lines
+        self._mark_sent(line)
+        with self.assertRaises(AccessError):
+            line.with_context(
+                current_cashier_id=self.cashier.id,
+                lr_skip_capacity_check=True,
+            ).unlink()
+        self.assertTrue(line.exists())

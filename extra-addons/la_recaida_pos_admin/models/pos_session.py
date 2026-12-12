@@ -4,6 +4,8 @@ from odoo.exceptions import AccessError, UserError
 
 # Campos de depósito que solo un encargado puede modificar, y nunca sobre una
 # sesión ya cerrada (inmutabilidad de cierre).
+_LR_DEPOSIT_INTERNAL = object()
+
 _LR_DEPOSIT_FIELDS = (
     "lr_deposit_amount",
     "lr_deposit_registered",
@@ -54,7 +56,11 @@ class PosSession(models.Model):
                     )
                 )
             closed = self.filtered(lambda session: session.state == "closed")
-            if closed:
+            if (
+                closed
+                and self.env.context.get("lr_deposit_internal")
+                is not _LR_DEPOSIT_INTERNAL
+            ):
                 raise AccessError(
                     self.env._(
                         "No se puede modificar el deposito de una sesion ya cerrada."
@@ -75,7 +81,7 @@ class PosSession(models.Model):
             )
         if amount is None or float(amount) < 0:
             raise UserError(self.env._("El deposito no puede ser negativo."))
-        self.write(
+        self.with_context(lr_deposit_internal=_LR_DEPOSIT_INTERNAL).write(
             {
                 "lr_deposit_amount": self.currency_id.round(float(amount)),
                 "lr_deposit_registered": True,

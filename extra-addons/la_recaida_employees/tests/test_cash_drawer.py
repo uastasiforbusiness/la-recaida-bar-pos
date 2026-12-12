@@ -1,5 +1,3 @@
-import hashlib
-
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 
@@ -150,10 +148,9 @@ class TestCashDrawer(TransactionCase):
 
     def test_manager_pin_override_allows_cash_movement(self):
         self._open()
-        pin_hash = hashlib.sha1(b"1234").hexdigest()
         self.session.with_context(
             current_cashier_id=self.other.id,
-            lr_approver_pin_hash=pin_hash,
+            lr_approver_pin="1234",
             lr_approval_reason="cargo banco",
         ).try_cash_in_out("in", 10.0, "prueba", 0)
 

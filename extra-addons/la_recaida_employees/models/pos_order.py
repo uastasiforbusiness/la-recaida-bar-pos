@@ -1,6 +1,8 @@
 from odoo import api, models
 from odoo.exceptions import AccessError
 
+from ._security import _LR_SKIP_CAPACITY
+
 
 class PosOrder(models.Model):
     _inherit = "pos.order"
@@ -12,7 +14,7 @@ class PosOrder(models.Model):
         se bloquea aqui: el cobro es de `lr_can_pay` (branding) y la
         cancelacion de `lr_can_delete_order`.
         """
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
         if "lines" not in vals:
             return
@@ -43,7 +45,7 @@ class PosOrder(models.Model):
                 )
 
     def _lr_check_cancel_actor(self):
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
         actor = self.env["hr.employee"]._lr_actor_employee()
         config = self.mapped("config_id")[:1]
@@ -68,7 +70,7 @@ class PosOrder(models.Model):
         que un override manual `lr_can_pay=False` siga cobrando porque su
         rol esta en la lista de pago.
         """
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
         payments = vals.get("payment_ids")
         if not payments:
@@ -105,7 +107,7 @@ class PosOrder(models.Model):
     def create(self, vals_list):
         # B3: al alta de orden el actor debe poder tomar ordenes. El POS se
         # toma del payload (no del primer config de la BD).
-        if not self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
             actor = self.env["hr.employee"]._lr_actor_employee()
             if actor:
                 for vals in vals_list:
@@ -143,7 +145,7 @@ class PosOrder(models.Model):
         el contexto para que el write interno de `state='cancel'` vea al
         mismo actor. Sin actor y con llamada del POS se deniega.
         """
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return super().cancel_order_from_pos()
         config = self.mapped("config_id")[:1]
         if not config or not config.module_pos_hr:
@@ -168,7 +170,7 @@ class PosOrder(models.Model):
         ).cancel_order_from_pos()
 
     def unlink(self):
-        if not self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
             actor = self.env["hr.employee"]._lr_actor_employee()
             config = self.mapped("config_id")[:1]
             if actor and not actor._lr_has_capability(

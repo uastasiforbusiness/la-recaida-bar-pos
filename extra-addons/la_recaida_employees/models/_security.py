@@ -1,0 +1,7 @@
+"""Server-only values used to mark internal POS operations.
+
+The client controls the JSON-RPC context. A boolean flag in that context is
+therefore not a trust boundary; only Python code can pass this object.
+"""
+
+_LR_SKIP_CAPACITY = object()

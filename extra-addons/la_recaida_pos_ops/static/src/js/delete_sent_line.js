@@ -1,12 +1,11 @@
 /** @odoo-module **/
-/* global Sha1 */
 /*
  * R12 v2 + R15: borrar una línea enviada a estación exige motivo y, si el
  * cajero no tiene la capacidad, el PIN de un encargado en la misma pantalla.
  *
- * El RPC `lr_delete_sent_line` valida el motivo y resuelve al aprobador por
- * el SHA-1 de su PIN (nunca viaja el PIN en claro). Si el servidor rechaza,
- * la línea permanece: no se borra nada de forma optimista.
+ * El RPC `lr_delete_sent_line` valida el motivo y resuelve al aprobador con
+ * el PIN enviado por TLS. Si el servidor rechaza, la línea permanece: no se
+ * borra nada de forma optimista.
  */
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
@@ -48,16 +47,16 @@ patch(OrderSummary.prototype, {
         }
 
         const cashier = this.pos.accessRight?.loggedCashier;
-        let pinHash = false;
+        let pin = false;
         if (cashier && !cashier.lr_can_delete_sent_line) {
-            const pin = await makeAwaitable(this.dialog, NumberPopup, {
+            const value = await makeAwaitable(this.dialog, NumberPopup, {
                 title: _t("PIN del encargado"),
-                formatDisplayedValue: (value) => value.replace(/./g, "•"),
+                formatDisplayedValue: (val) => val.replace(/./g, "•"),
             });
-            if (!pin) {
+            if (!value) {
                 return;
             }
-            pinHash = Sha1.hash(pin);
+            pin = String(value);
         }
 
         const ids = (line.getAllLinesInCombo ? line.getAllLinesInCombo() : [line])
@@ -67,7 +66,7 @@ patch(OrderSummary.prototype, {
             await this.pos.data.call(
                 "pos.order.line",
                 "lr_delete_sent_line",
-                [ids, reason.trim(), pinHash],
+                [ids, reason.trim(), pin],
                 { context: { current_cashier_id: cashier?.id || null } }
             );
         } catch (error) {

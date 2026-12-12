@@ -1,6 +1,8 @@
 from odoo import api, models
 from odoo.exceptions import AccessError, ValidationError
 
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+
 
 class PosOrderLine(models.Model):
     _inherit = "pos.order.line"
@@ -15,7 +17,7 @@ class PosOrderLine(models.Model):
         operacion queda registrada con producto, cantidad, estado de KDS,
         solicitante, aprobador y motivo.
         """
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
         sent = self.filtered("kds_sent_at")
         if not sent:
@@ -69,14 +71,14 @@ class PosOrderLine(models.Model):
         )
 
     @api.model
-    def lr_delete_sent_line(self, line_ids, reason, approver_pin_hash=False):
+    def lr_delete_sent_line(self, line_ids, reason, approver_pin=False):
         """R12 v2 + R15: borra lineas con motivo y aprobacion por PIN.
 
         Lo llama el POS al intentar borrar una linea ya enviada a estacion.
         El cajero escribe el motivo; si no tiene la capacidad, un encargado
-        teclea su PIN en la misma pantalla y aqui se resuelve por hash, sin
-        cambiar de cajero. Se registra solicitante, aprobador, motivo y hora
-        en `lr.pos.operation` antes de borrar.
+        teclea su PIN en la misma pantalla y aqui se valida en el servidor,
+        sin cambiar de cajero. Se registra solicitante, aprobador, motivo y
+        hora en `lr.pos.operation` antes de borrar.
         """
         lines = self.browse(line_ids).exists()
         if not lines:
@@ -115,7 +117,7 @@ class PosOrderLine(models.Model):
         approver = actor
         if sent and not can_delete_sent:
             approver = self.env["hr.employee"]._lr_approver_from_pin(
-                approver_pin_hash, "lr_can_delete_sent_line", config
+                approver_pin, "lr_can_delete_sent_line", config
             )
             if not approver:
                 raise AccessError(
@@ -131,7 +133,9 @@ class PosOrderLine(models.Model):
         }
         if sent:
             self.with_context(**context)._lr_log_sent_line_delete(sent)
-        lines.with_context(**context, lr_skip_capacity_check=True).unlink()
+        lines.with_context(
+            **context, lr_skip_capacity_check=_LR_SKIP_CAPACITY
+        ).unlink()
         return True
 
     @api.model_create_multi
