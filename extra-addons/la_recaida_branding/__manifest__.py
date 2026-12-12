@@ -1,6 +1,6 @@
 {
     "name": "La Recaída Branding",
-    "version": "20.0.2.17.0",
+    "version": "20.0.2.18.0",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Identidad visual, shell de módulos y tema oscuro del POS",
@@ -39,7 +39,6 @@
             "la_recaida_branding/static/src/css/fonts.css",
             "la_recaida_branding/static/src/css/branding.css",
             "la_recaida_branding/static/src/css/pos_shell.css",
-            "la_recaida_branding/static/src/css/hide_employee_cards.css",
         ],
         "point_of_sale.customer_display_assets": [
             "la_recaida_branding/static/src/css/tokens.css",
