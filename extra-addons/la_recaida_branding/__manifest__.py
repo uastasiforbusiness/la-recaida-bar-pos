@@ -39,6 +39,7 @@
             "la_recaida_branding/static/src/css/fonts.css",
             "la_recaida_branding/static/src/css/branding.css",
             "la_recaida_branding/static/src/css/pos_shell.css",
+            "la_recaida_branding/static/src/css/hide_employee_cards.css",
         ],
         "point_of_sale.customer_display_assets": [
             "la_recaida_branding/static/src/css/tokens.css",
