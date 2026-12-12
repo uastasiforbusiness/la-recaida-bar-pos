@@ -750,6 +750,12 @@
                                            t-on-change="(ev) => this.setConfigField('lr_drawer_block_clocked_in', ev.target.checked)"/>
                                     <span>Bloquear cierre con empleados sin salida</span>
                                 </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.lr_require_open_drawer"
+                                           t-on-change="(ev) => this.setConfigField('lr_require_open_drawer', ev.target.checked)"/>
+                                    <span>Exigir gaveta abierta para cobrar efectivo</span>
+                                </label>
                             </article>
 
                             <article class="lr-admin-card">

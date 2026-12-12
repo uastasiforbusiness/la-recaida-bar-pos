@@ -106,6 +106,7 @@
                                 <field name="lr_drawer_require_note"/>
                                 <field name="lr_drawer_deposit_required"/>
                                 <field name="lr_drawer_block_clocked_in"/>
+                                <field name="lr_require_open_drawer"/>
                             </setting>
                         </block>
 
