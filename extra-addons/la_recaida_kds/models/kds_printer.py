@@ -99,7 +99,7 @@ class KdsPrinter(models.Model):
         failed = []
         for printer in self:
             sent = printer._send_raw(
-                b"\x1b@" + b"\x1bt\x00" + b"\x1ba\x01" + b"LA RECAIDA BAR\n" +
+                b"\x1b@" + b"\x1bt\x00" + b"\x1ba\x01" + _enc("La Recaída Bar") + b"\n" +
                 b"PRUEBA DE IMPRESION\n" + b"\n\n\n" + b"\x1dV\x00"
             )
             if not sent:
@@ -145,7 +145,7 @@ class KdsPrinter(models.Model):
         out += b"\x1b@"                      # init
         out += b"\x1bt\x00"                  # codepage PC437 (acentos en español)
         out += b"\x1ba\x01"                  # center
-        out += b"\x1d!\x11" + _enc("LA RECAIDA BAR") + b"\n" + b"\x1d!\x00"
+        out += b"\x1d!\x11" + _enc("La Recaída Bar") + b"\n" + b"\x1d!\x00"
         out += b"\x1d!\x01" + _enc(label) + b"\n" + b"\x1d!\x00"
         out += b"\x1ba\x00"                  # left
         out += _enc(f"{table}  {now.strftime('%H:%M')}\n")

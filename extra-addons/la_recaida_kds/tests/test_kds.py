@@ -80,11 +80,13 @@ class TestKdsComandas(CommonPosTest):
         text = payload.decode("cp437")
         self.assertIn("NOTA CLIENTE", text)
         self.assertIn("SIN CEBOLLA QA", text)
+        self.assertIn("La Recaída Bar", text)
 
         from odoo.addons.la_recaida_kds.controllers.kds import KdsController
 
         html = KdsController()._kds_ticket_html(order, "bar")
         self.assertIn("SIN CEBOLLA QA", html)
+        self.assertIn("La Recaída Bar", html)
 
     def test_thermal_delta_prints_only_added_line(self):
         order = self._create_order()
@@ -244,12 +246,16 @@ class TestKdsComandas(CommonPosTest):
         line.kds_set_state("done")
         self.assertTrue(line.kds_done_at)
         sent_at = line.kds_sent_at
+        line.lr_kds_event = "partial_cancel"
+        line.lr_kds_confirmed_at = line.kds_done_at
         line.kds_set_state("new")
         self.assertEqual(line.kds_state, "new")
         self.assertGreaterEqual(line.kds_sent_at, sent_at)
         self.assertFalse(line.kds_started_at)
         self.assertFalse(line.kds_ready_at)
         self.assertFalse(line.kds_done_at)
+        self.assertEqual(line.lr_kds_event, "new")
+        self.assertFalse(line.lr_kds_confirmed_at)
 
     def test_course_is_sent_only_when_fired(self):
         order = self._create_order()

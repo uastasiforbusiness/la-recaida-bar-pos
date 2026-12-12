@@ -120,6 +120,8 @@ class PosOrderLine(models.Model):
                 line.kds_started_at = False
                 line.kds_ready_at = False
                 line.kds_done_at = False
+                line.lr_kds_event = "new"
+                line.lr_kds_confirmed_at = False
         return True
 
     def _kds_print(self, qty_by_line=None):

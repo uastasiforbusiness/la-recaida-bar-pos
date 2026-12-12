@@ -349,7 +349,7 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
  .foot { text-align: center; font-size: 10px; margin-top: 3mm; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
 </style></head><body class="lr-app">
-<h1>LA RECAIDA BAR</h1>
+<h1>La Recaída Bar</h1>
 <div class="meta"><span>%(table)s</span><span>%(station)s</span></div>
  <div class="meta"><span>%(time)s</span><span>%(order_name)s</span></div>
  <hr/>
@@ -379,7 +379,7 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 .foot { text-align: center; font-size: 10px; margin-top: 3mm; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
 </style></head><body class="lr-app">
-<h1>LA RECAIDA BAR</h1>
+<h1>La Recaída Bar</h1>
 <div class="sub">CANTARITOS · CERVEZAS</div>
 <div class="meta"><span>%(table)s</span><span>%(time)s</span></div>
  <div class="meta"><span>%(order_name)s</span><span>%(waiter)s</span></div>
