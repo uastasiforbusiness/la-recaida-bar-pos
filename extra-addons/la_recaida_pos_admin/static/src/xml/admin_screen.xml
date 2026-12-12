@@ -113,7 +113,7 @@
                             <div class="lr-admin-card-head">
                                 <h2>Cierre de turno</h2>
                                 <span class="lr-admin-pill"
-                                      t-out="this.state.data.drawer ? 'Gaveta: ' + this.state.data.drawer.employee_name : 'Sin gaveta'"/>
+                                      t-out="this.state.data.drawer and this.state.data.drawer.employee_name ? 'Gaveta: ' + this.state.data.drawer.employee_name : 'Sin gaveta'"/>
                             </div>
                             <ul class="lr-close-list">
                                 <li t-foreach="this.state.data.close_checklist || []" t-as="item" t-key="item.key">

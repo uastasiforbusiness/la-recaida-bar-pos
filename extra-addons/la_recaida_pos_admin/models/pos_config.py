@@ -132,11 +132,13 @@ class PosConfig(models.Model):
         }
 
     def _lr_drawer_data(self, session):
+        # False (no {}) para que el cliente no pinte "Gaveta: undefined":
+        # un dict vacio es truthy en JS y `drawer.employee_name` no existe.
         if not session:
-            return {}
+            return False
         drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)
         if not drawer:
-            return {}
+            return False
         expected = (
             drawer._lr_expected_at(fields.Datetime.now())
             if drawer.state == "open"

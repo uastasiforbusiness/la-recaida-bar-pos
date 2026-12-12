@@ -79,6 +79,41 @@ body.lr-sidebar-expanded .pos.dvh-100::after {
 }
 
 /* ------------------------------------------------------------------ */
+/* Confirmación del cobro: recibido y cambio                           */
+/* ------------------------------------------------------------------ */
+.pos .feedback-screen .lr-feedback-payments {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 240px;
+    margin-top: 8px;
+    padding: 12px 16px;
+    background: var(--lr-surface);
+    border: 1px solid var(--lr-line);
+    border-radius: 12px;
+}
+
+.pos .feedback-screen .lr-feedback-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    font-size: 15px;
+    color: var(--lr-muted);
+}
+
+.pos .feedback-screen .lr-feedback-amount {
+    font-family: var(--lr-font-mono);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--lr-text);
+}
+
+.pos .feedback-screen .lr-feedback-change .lr-feedback-amount {
+    color: var(--lr-accent);
+}
+
+/* ------------------------------------------------------------------ */
 /* Rail lateral                                                        */
 /* ------------------------------------------------------------------ */
 .pos .lr-sidebar {
@@ -1496,6 +1531,61 @@ body.lr-sidebar-expanded .lr-operator-text {
     border: 1px solid var(--lr-line) !important;
     color: var(--lr-text) !important;
     border-radius: 8px !important;
+}
+/* El panel de orden mide ~420 px: seis botones no caben en una fila y sus
+   etiquetas se cortaban ("Cli…", "S…"). Se deja que envuelvan y que el texto
+   no se recorte; el ancho se acomoda al contenido. */
+.pos .product-screen .leftpane .control-buttons {
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.pos .product-screen .leftpane .control-buttons .btn {
+    flex: 0 1 auto;
+    min-width: 56px;
+    white-space: nowrap;
+}
+
+/* Cuentas en tablet (1101–1400 px): la tabla era mas ancha que su panel y
+   ocultaba el estado y los botones de fila detras del panel derecho. Se
+   omiten las columnas de contacto (vacias en el bar) y el cajero, y la
+   tabla se reparte con layout fijo para que quepa sin scroll horizontal. */
+@media (min-width: 1101px) and (max-width: 1400px) {
+    .pos .ticket-screen .orders table {
+        width: 100%;
+        table-layout: fixed;
+        font-size: 12px;
+    }
+
+    .pos .ticket-screen .orders table td:nth-child(4),
+    .pos .ticket-screen .orders table td:nth-child(5),
+    .pos .ticket-screen .orders table td:nth-child(6),
+    .pos .ticket-screen .orders table th:nth-child(4),
+    .pos .ticket-screen .orders table th:nth-child(5),
+    .pos .ticket-screen .orders table th:nth-child(6),
+    .pos .ticket-screen .orders table td:nth-child(7),
+    .pos .ticket-screen .orders table th:nth-child(7) {
+        display: none !important;
+    }
+
+    .pos .ticket-screen .orders table td:nth-child(1) {
+        width: 82px;
+    }
+
+    .pos .ticket-screen .orders table td:nth-child(8) {
+        width: 76px;
+    }
+
+    .pos .ticket-screen .orders table td:nth-child(9) {
+        width: 86px;
+    }
+
+    .pos .ticket-screen .orders table td:nth-child(10) {
+        width: 34px;
+    }
+
+    .pos .ticket-screen .orders table td:nth-child(11) {
+        width: 44px;
+    }
 }
 
 .pos .lr-orderhead {

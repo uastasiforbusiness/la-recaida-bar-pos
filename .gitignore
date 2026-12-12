@@ -1,5 +1,6 @@
 # Secretos locales
 .env
+.env.test
 config/odoo.conf
 
 # Addons propios (se versionan los modulos propios)
