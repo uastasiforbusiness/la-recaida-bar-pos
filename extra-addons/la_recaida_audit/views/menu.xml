@@ -6,7 +6,8 @@
 
     <menuitem id="menu_lr_audit_dashboard_owner" name="Dashboard del dueño"
               parent="menu_lr_audit_root" action="action_lr_audit_dashboard_owner"
-              sequence="0" groups="la_recaida_audit.group_lr_audit_manager"/>
+              sequence="0"
+              groups="la_recaida_audit.group_lr_audit_manager,base.group_system"/>
     <menuitem id="menu_lr_audit_dashboard_manager" name="Dashboard del encargado"
               parent="menu_lr_audit_root" action="action_lr_audit_dashboard_manager"
               sequence="0" groups="la_recaida_audit.group_lr_audit_viewer"/>
