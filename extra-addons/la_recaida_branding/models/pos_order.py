@@ -27,7 +27,25 @@ class PosOrder(models.Model):
         cashier_id = self.env.context.get("current_cashier_id")
         if not cashier_id:
             return self.env["hr.employee"]
-        return self.env["hr.employee"].browse(cashier_id).exists()
+        employee = self.env["hr.employee"].browse(cashier_id).exists()
+        if not employee:
+            return self.env["hr.employee"]
+        if self.env.user.lr_is_pos_manager():
+            return employee
+        if employee.user_id:
+            return (
+                employee
+                if employee.user_id.id == self.env.uid
+                else self.env["hr.employee"]
+            )
+        logged = self.env["pos.session"].sudo().search(
+            [
+                ("state", "=", "opened"),
+                ("logged_employee_ids", "in", employee.id),
+            ],
+            limit=1,
+        )
+        return employee if logged else self.env["hr.employee"]
 
     def _lr_sync_pay_role(self):
         """Rol POS del empleado que paga, si pos_hr está activo.

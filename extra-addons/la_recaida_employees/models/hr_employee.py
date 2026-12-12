@@ -550,10 +550,24 @@ class HrEmployee(models.Model):
         if not cashier_id:
             return self.env["hr.employee"]
         employee = self.env["hr.employee"].browse(cashier_id).exists()
-        if employee and employee.user_id and employee.user_id.id != self.env.uid:
-            if not self.env.user.lr_is_pos_manager():
-                return self.env["hr.employee"]
-        return employee
+        if not employee:
+            return self.env["hr.employee"]
+        if self.env.user.lr_is_pos_manager():
+            return employee
+        if employee.user_id:
+            return (
+                employee
+                if employee.user_id.id == self.env.uid
+                else self.env["hr.employee"]
+            )
+        logged = self.env["pos.session"].sudo().search(
+            [
+                ("state", "=", "opened"),
+                ("logged_employee_ids", "in", employee.id),
+            ],
+            limit=1,
+        )
+        return employee if logged else self.env["hr.employee"]
 
     @api.model
     def _lr_actor_open_session(self, actor, config=None):

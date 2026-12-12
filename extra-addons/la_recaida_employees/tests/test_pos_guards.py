@@ -307,6 +307,25 @@ class TestPosCapabilityGuards(TransactionCase):
         )
         self.assertFalse(self.env["hr.employee"]._lr_actor_open_session(self.manager))
 
+    def test_b6_userless_actor_requires_logged_session(self):
+        intruder = self.env["hr.employee"].create({"name": "Intruso Guard"})
+        user = new_test_user(
+            self.env, login="qa_lr_guard_intruder", groups="base.group_user"
+        )
+        Employee = self.env["hr.employee"].with_user(user)
+        self.assertFalse(
+            Employee.with_context(
+                current_cashier_id=intruder.id
+            )._lr_actor_employee()
+        )
+        self.session.write({"logged_employee_ids": [(4, intruder.id)]})
+        self.assertEqual(
+            Employee.with_context(
+                current_cashier_id=intruder.id
+            )._lr_actor_employee(),
+            intruder,
+        )
+
     def test_b2_try_cash_in_out_rejects_unlogged_actor(self):
         with self.assertRaises(AccessError):
             self.session.with_context(
@@ -331,15 +350,19 @@ class TestPosCapabilityGuards(TransactionCase):
                 "company_id": self.company.id,
             }
         )
-        cash_pm = self.env["pos.payment.method"].create(
-            {
-                "name": "Efectivo Guard",
-                "type": "cash",
-                "journal_id": cash_journal.id,
-                "company_id": self.company.id,
-            }
-        )
-        self.config.write({"payment_method_ids": [(4, cash_pm.id)]})
+        cash_pm = self.config.payment_method_ids.filtered(
+            lambda method: method.type == "cash"
+        )[:1]
+        if not cash_pm:
+            cash_pm = self.env["pos.payment.method"].create(
+                {
+                    "name": "Efectivo Guard",
+                    "type": "cash",
+                    "journal_id": cash_journal.id,
+                    "company_id": self.company.id,
+                }
+            )
+            self.config.write({"payment_method_ids": [(4, cash_pm.id)]})
         PaymentMethod = type(self.env["pos.payment.method"])
         with mock_patch.object(
             PaymentMethod,
