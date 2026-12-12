@@ -124,6 +124,7 @@
         <field name="name">Propinas por empleado</field>
         <field name="res_model">pos.order.line</field>
         <field name="view_mode">list,pivot</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_lr_audit_tips_list')}), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_lr_audit_tips_pivot')})]"/>
         <field name="search_view_id" ref="view_lr_audit_tips_search"/>
         <field name="domain">[('lr_is_tip', '=', True)]</field>
         <field name="context">{'search_default_filter_date': 1}</field>
@@ -246,6 +247,7 @@
         <field name="name">Ventas por empleado y hora</field>
         <field name="res_model">pos.order</field>
         <field name="view_mode">pivot,graph,list</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_lr_audit_sales_pivot')}), (0, 0, {'view_mode': 'graph', 'view_id': ref('view_lr_audit_sales_graph')})]"/>
         <field name="search_view_id" ref="view_lr_audit_sales_search"/>
         <field name="context">{'search_default_filter_date': 1, 'search_default_filter_paid': 1, 'search_default_group_employee': 1}</field>
         <field name="help" type="html">
@@ -269,8 +271,26 @@
                 <field name="kds_started_at" optional="show"/>
                 <field name="kds_ready_at" optional="show"/>
                 <field name="kds_done_at" optional="show"/>
+                <field name="lr_audit_kds_wait_minutes" optional="show"/>
+                <field name="lr_audit_kds_prep_minutes" optional="show"/>
+                <field name="lr_audit_kds_total_minutes" optional="show"/>
                 <field name="lr_kds_event" optional="hide"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_kds_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.kds.pivot</field>
+        <field name="model">pos.order.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Tiempos de KDS">
+                <field name="kds_station" type="row"/>
+                <field name="kds_sent_at" interval="day" type="col"/>
+                <field name="lr_audit_kds_prep_minutes" type="measure"/>
+                <field name="lr_audit_kds_total_minutes" type="measure"/>
+                <field name="lr_audit_kds_wait_minutes" type="measure"/>
+                <field name="qty" type="measure"/>
+            </pivot>
         </field>
     </record>
 
@@ -295,6 +315,7 @@
         <field name="name">Comandas y KDS</field>
         <field name="res_model">pos.order.line</field>
         <field name="view_mode">list,pivot</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_lr_audit_kds_list')}), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_lr_audit_kds_pivot')})]"/>
         <field name="search_view_id" ref="view_lr_audit_kds_search"/>
         <field name="domain">[('kds_sent_at', '!=', False)]</field>
         <field name="help" type="html">
@@ -351,20 +372,93 @@
         </field>
     </record>
 
+    <!-- ===================== Reembolsos ===================== -->
+    <record id="view_lr_audit_refunds_list" model="ir.ui.view">
+        <field name="name">lr.audit.refunds.list</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <list string="Reembolsos" create="false" edit="false" delete="false"
+                  decoration-danger="amount_total &lt; 0">
+                <field name="date_order"/>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="amount_total" sum="Reembolsado"/>
+                <field name="amount_tax" sum="IVA"/>
+                <field name="state"/>
+                <field name="session_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_refunds_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.refunds.pivot</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Reembolsos por empleado">
+                <field name="employee_id" type="row"/>
+                <field name="date_order" interval="day" type="col"/>
+                <field name="amount_total" type="measure"/>
+                <field name="amount_tax" type="measure"/>
+                <field name="id" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_refunds_search" model="ir.ui.view">
+        <field name="name">lr.audit.refunds.search</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <search string="Reembolsos">
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="partner_id"/>
+                <field name="config_id"/>
+                <filter name="filter_date" string="Fecha" date="date_order"/>
+                <filter name="filter_state" string="Cobradas" domain="[('state', 'in', ['paid', 'done'])]"/>
+                <group>
+                    <filter name="group_employee" string="Empleado" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'date_order:day'}"/>
+                    <filter name="group_config" string="POS" context="{'group_by': 'config_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_refunds" model="ir.actions.act_window">
+        <field name="name">Reembolsos</field>
+        <field name="res_model">pos.order</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_lr_audit_refunds_list')}), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_lr_audit_refunds_pivot')})]"/>
+        <field name="search_view_id" ref="view_lr_audit_refunds_search"/>
+        <field name="domain">['|', ('is_refund', '=', True), ('amount_total', '&lt;', 0)]</field>
+        <field name="context">{'search_default_filter_date': 1, 'search_default_filter_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin reembolsos en el periodo</p>
+            <p>Devoluciones ligadas línea a línea a la cuenta original. Cada reembolso deja además su evento con motivo y aprobador.</p>
+        </field>
+    </record>
+
     <!-- ===================== Sesiones ===================== -->
     <record id="view_lr_audit_sessions_list" model="ir.ui.view">
         <field name="name">lr.audit.sessions.list</field>
         <field name="model">pos.session</field>
         <field name="arch" type="xml">
             <list string="Sesiones y cierre" create="false" edit="false" delete="false"
-                  decoration-danger="closing_difference &lt; 0"
+                  decoration-danger="lr_audit_balanced == False or closing_difference &lt; 0"
                   decoration-warning="closing_difference &gt; 0">
                 <field name="name"/>
                 <field name="config_id"/>
-                <field name="employee_id"/>
+                <field name="user_id"/>
                 <field name="state"/>
                 <field name="start_at"/>
                 <field name="stop_at"/>
+                <field name="lr_audit_order_total"/>
+                <field name="lr_audit_payment_total"/>
+                <field name="lr_audit_difference"/>
+                <field name="lr_audit_tax_total" optional="hide"/>
+                <field name="lr_audit_tip_total" optional="hide"/>
+                <field name="lr_audit_change_total" optional="hide"/>
                 <field name="opening_balance" sum="Apertura"/>
                 <field name="closing_balance" sum="Cierre"/>
                 <field name="closing_difference" sum="Diferencia"/>
@@ -379,7 +473,7 @@
             <search string="Sesiones y cierre">
                 <field name="name"/>
                 <field name="config_id"/>
-                <field name="employee_id"/>
+                <field name="user_id"/>
                 <filter name="filter_date" string="Apertura" date="start_at"/>
                 <filter name="filter_closed" string="Cerradas" domain="[('state', '=', 'closed')]"/>
                 <group>
@@ -398,7 +492,7 @@
         <field name="context">{'search_default_filter_date': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Sin sesiones en el periodo</p>
-            <p>Apertura, cierre y diferencia de cada turno, para el cuadre contra el corte Z y el estado de cuenta.</p>
+            <p>Apertura, cierre y diferencia de cada turno. La columna de pagos compara Σ pagos contra Σ cuentas: distinto de cero es un hallazgo.</p>
         </field>
     </record>
 </odoo>

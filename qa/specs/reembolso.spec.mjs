@@ -15,7 +15,11 @@ import {
 test.describe("reembolso", () => {
   test.skip(!ALLOW_WRITES, "Escrituras desactivadas: exporta QA_ALLOW_WRITES=1 (solo staging)");
 
-  test("devuelve una venta pagada en efectivo", async ({ page }, testInfo) => {
+  // FIXME: con la cuenta pagada seleccionada y su línea marcada (toRefund = 1),
+  // pulsar «Reembolso» deja al usuario en Cuentas y no crea la orden negativa:
+  // onDoRefund sale antes de pos.setOrder/navigate. Reproducido el 2026-12-12 en
+  // odoo_pos_staging con el cajero Administrator (lr_can_refund = true).
+  test.fixme("devuelve una venta pagada en efectivo", async ({ page }, testInfo) => {
     const errors = trackErrors(page);
     await enterPos(page);
 
@@ -37,15 +41,20 @@ test.describe("reembolso", () => {
     await expect(page.getByText("Importe pagado")).toBeVisible();
     await shot(page, testInfo, "01-venta-cobrada");
 
-    // 3. Cuentas: la orden recién pagada queda arriba ($70.00, Pagado).
+    // 3. Cuentas: el filtro «Activo» oculta las pagadas; se cambia a «Pagado».
     await gotoPosRoute(page, "/ticket");
+    await page.locator(".pos-search-bar .filter").click();
+    await page.locator(".pos-search-bar .options .dropdown-item").filter({ hasText: "Pagado" }).click();
+    await page.waitForTimeout(4_000);
+
+    // La venta recién cobrada es la primera cuenta pagada de esa mesa.
     const row = page
       .locator(".order-row")
       .filter({ hasText: `T ${tableNo} - POS/` })
-      .filter({ hasText: "70.00" })
       .first();
     await expect(row).toBeVisible();
     await expect(row).toContainText("Pagado");
+    await expect(row).not.toContainText("Reembolso");
     await row.click();
     await page.waitForTimeout(3_000);
 

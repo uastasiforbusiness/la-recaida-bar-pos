@@ -88,3 +88,6 @@ qa/
   por ese código, y si no lo encuentra la apaga (`iface_tipproduct = false`).
 - La impresión de la comanda depende de las impresoras configuradas en la base;
   el harness verifica el envío lógico, no el papel.
+- El **reembolso** queda como `test.fixme`: en staging, con la cuenta pagada y su
+  línea marcada, el botón «Reembolso» no crea la orden negativa ni abre el cobro.
+  La spec deja escrito el flujo esperado para cuando se corrija.

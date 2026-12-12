@@ -75,6 +75,9 @@ class LrAuditReport(models.TransientModel):
             "employee_id": False,
             "name": "Sin empleado asignado",
             "sales": 0.0,
+            "tax": 0.0,
+            "revenue": 0.0,
+            "base": 0.0,
             "orders": 0,
             "tips": 0.0,
             "voids_count": 0,
@@ -85,6 +88,21 @@ class LrAuditReport(models.TransientModel):
             "exceptions": 0,
             "missing_approver": 0,
         }
+
+    @api.model
+    def _lr_split_taxes(self, row):
+        """Separa venta, IVA y propina sin tocar la base gravable.
+
+        Precio de carta = precio final (IVA incluido) y la propina es una línea
+        sin impuestos dentro del total. Entonces:
+
+            venta  = total − propina
+            base   = venta − IVA
+            IVA    = pos.order.amount_tax (calculado por el core)
+        """
+        row["revenue"] = row["sales"] - row["tips"]
+        row["base"] = row["revenue"] - row["tax"]
+        return row
 
     def _lr_data(self):
         self.ensure_one()
@@ -103,11 +121,14 @@ class LrAuditReport(models.TransientModel):
                 rows[key] = row
             return rows[key]
 
-        for employee, total, count in Order._read_group(
-            order_domain, ["employee_id"], ["amount_total:sum", "id:count"]
+        for employee, total, tax, count in Order._read_group(
+            order_domain,
+            ["employee_id"],
+            ["amount_total:sum", "amount_tax:sum", "id:count"],
         ):
             row = row_for(employee)
             row["sales"] = total or 0.0
+            row["tax"] = tax or 0.0
             row["orders"] = count or 0
 
         tip_domain = [
@@ -140,6 +161,7 @@ class LrAuditReport(models.TransientModel):
                 row["drawer_difference"] += event.amount or 0.0
 
         for row in rows.values():
+            self._lr_split_taxes(row)
             row["void_pct"] = (
                 (row["voids_amount"] / row["sales"] * 100.0) if row["sales"] else 0.0
             )
@@ -157,6 +179,7 @@ class LrAuditReport(models.TransientModel):
         totals["name"] = "TOTAL"
         for key in (
             "sales",
+            "tax",
             "orders",
             "tips",
             "voids_count",
@@ -168,6 +191,7 @@ class LrAuditReport(models.TransientModel):
             "missing_approver",
         ):
             totals[key] = sum(row[key] for row in ordered)
+        self._lr_split_taxes(totals)
         totals["void_pct"] = (
             (totals["voids_amount"] / totals["sales"] * 100.0) if totals["sales"] else 0.0
         )
@@ -213,6 +237,27 @@ class LrAuditReport(models.TransientModel):
     # ------------------------------------------------------------------
     # Exportaciones
     # ------------------------------------------------------------------
+    @api.model
+    def _lr_csv_row(self, row, label=None):
+        """Fila del CSV: total, venta sin propina, IVA, base y propina aparte."""
+        return [
+            LrAuditPack._lr_csv_cell(label or row["name"]),
+            f"{row['revenue']:.2f}",
+            f"{row['tax']:.2f}",
+            f"{row['base']:.2f}",
+            f"{row['tips']:.2f}",
+            f"{row['sales']:.2f}",
+            row["orders"],
+            row["voids_count"],
+            f"{row['voids_amount']:.2f}",
+            f"{row['void_pct']:.2f}",
+            f"{row['discounts_amount']:.2f}",
+            f"{row['comps_amount']:.2f}",
+            f"{row['drawer_difference']:.2f}",
+            row["exceptions"],
+            row["missing_approver"],
+        ]
+
     def action_export_csv(self):
         self.ensure_one()
         data = self._lr_data()
@@ -226,9 +271,12 @@ class LrAuditReport(models.TransientModel):
         writer.writerow(
             [
                 "Empleado",
-                "Ventas",
+                "Venta (IVA incl.)",
+                "IVA",
+                "Base gravable",
+                "Propina",
+                "Total cobrado",
                 "Cuentas",
-                "Propinas",
                 "Voids",
                 "Monto voids",
                 "% voids",
@@ -240,39 +288,9 @@ class LrAuditReport(models.TransientModel):
             ]
         )
         for row in data["rows"]:
-            writer.writerow(
-                [
-                    LrAuditPack._lr_csv_cell(row["name"]),
-                    f"{row['sales']:.2f}",
-                    row["orders"],
-                    f"{row['tips']:.2f}",
-                    row["voids_count"],
-                    f"{row['voids_amount']:.2f}",
-                    f"{row['void_pct']:.2f}",
-                    f"{row['discounts_amount']:.2f}",
-                    f"{row['comps_amount']:.2f}",
-                    f"{row['drawer_difference']:.2f}",
-                    row["exceptions"],
-                    row["missing_approver"],
-                ]
-            )
+            writer.writerow(self._lr_csv_row(row))
         totals = data["totals"]
-        writer.writerow(
-            [
-                "TOTAL",
-                f"{totals['sales']:.2f}",
-                totals["orders"],
-                f"{totals['tips']:.2f}",
-                totals["voids_count"],
-                f"{totals['voids_amount']:.2f}",
-                f"{totals['void_pct']:.2f}",
-                f"{totals['discounts_amount']:.2f}",
-                f"{totals['comps_amount']:.2f}",
-                f"{totals['drawer_difference']:.2f}",
-                totals["exceptions"],
-                totals["missing_approver"],
-            ]
-        )
+        writer.writerow(self._lr_csv_row(totals, label="TOTAL"))
         writer.writerow([])
         writer.writerow(["Propina en líneas TIPS", f"{data['tip_lines']:.2f}"])
         writer.writerow(["Propina en pos.order.tip_amount", f"{data['tip_reported']:.2f}"])
@@ -328,11 +346,25 @@ class LrAuditReport(models.TransientModel):
         story.append(
             table(
                 [
-                    ["Ventas", "Cuentas", "Propinas", "Voids", "% voids", "Cortesías", "Caja"],
                     [
+                        "Venta (IVA incl.)",
+                        "IVA",
+                        "Base gravable",
+                        "Propina",
+                        "Total cobrado",
+                        "Cuentas",
+                        "Voids",
+                        "% voids",
+                        "Cortesías",
+                        "Caja",
+                    ],
+                    [
+                        f"{totals['revenue']:.2f}",
+                        f"{totals['tax']:.2f}",
+                        f"{totals['base']:.2f}",
+                        f"{totals['tips']:.2f}",
                         f"{totals['sales']:.2f}",
                         totals["orders"],
-                        f"{totals['tips']:.2f}",
                         f"{totals['voids_amount']:.2f}",
                         f"{totals['void_pct']:.1f}%",
                         f"{totals['comps_amount']:.2f}",
@@ -342,20 +374,34 @@ class LrAuditReport(models.TransientModel):
             )
         )
         story += [Spacer(1, 12), Paragraph("Excepciones por empleado", styles["Heading3"])]
-        header = ["Empleado", "Ventas", "Voids", "Monto", "%", "Descuentos", "Cortesías", "Caja", "Sin aprob."]
+        header = [
+            "Empleado",
+            "Venta",
+            "IVA",
+            "Base",
+            "Propina",
+            "Voids",
+            "Monto",
+            "%",
+            "Desc.",
+            "Cort.",
+            "Caja",
+        ]
         body = [header]
         for row in data["rows"]:
             body.append(
                 [
                     Paragraph(row["name"], styles["Normal"]),
-                    f"{row['sales']:.2f}",
+                    f"{row['revenue']:.2f}",
+                    f"{row['tax']:.2f}",
+                    f"{row['base']:.2f}",
+                    f"{row['tips']:.2f}",
                     row["voids_count"],
                     f"{row['voids_amount']:.2f}",
                     f"{row['void_pct']:.1f}",
                     f"{row['discounts_amount']:.2f}",
                     f"{row['comps_amount']:.2f}",
                     f"{row['drawer_difference']:.2f}",
-                    row["missing_approver"],
                 ]
             )
         story.append(table(body, highlight=False))
@@ -390,6 +436,8 @@ class LrAuditReport(models.TransientModel):
         story += [
             Spacer(1, 10),
             Paragraph(
+                f"Venta neta de propina: {totals['revenue']:.2f} · "
+                f"IVA: {totals['tax']:.2f} · base gravable: {totals['base']:.2f}. "
                 f"Propina en líneas TIPS: {data['tip_lines']:.2f} · "
                 f"en pos.order.tip_amount: {data['tip_reported']:.2f} · "
                 f"brecha: {data['tip_gap']:.2f}. La propina no forma parte de la base "

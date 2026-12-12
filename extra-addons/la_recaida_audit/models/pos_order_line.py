@@ -30,6 +30,55 @@ class PosOrderLine(models.Model):
         index=True,
         help="Fecha de la cuenta para filtrar líneas por periodo.",
     )
+    lr_session_id = fields.Many2one(
+        "pos.session",
+        string="Sesión",
+        related="order_id.session_id",
+        store=True,
+        index=True,
+        help="Sesión de la cuenta; permite conciliar propinas y pagos por turno.",
+    )
+    lr_audit_kds_wait_minutes = fields.Float(
+        string="Espera KDS (min)",
+        compute="_compute_lr_audit_kds_minutes",
+        store=True,
+        digits=(10, 2),
+        help="Minutos entre el envío a estación y el inicio de preparación.",
+    )
+    lr_audit_kds_prep_minutes = fields.Float(
+        string="Preparación KDS (min)",
+        compute="_compute_lr_audit_kds_minutes",
+        store=True,
+        digits=(10, 2),
+        help="Minutos entre el inicio de preparación y el aviso de listo.",
+    )
+    lr_audit_kds_total_minutes = fields.Float(
+        string="Total KDS (min)",
+        compute="_compute_lr_audit_kds_minutes",
+        store=True,
+        digits=(10, 2),
+        help="Minutos entre el envío a estación y la entrega.",
+    )
+
+    @api.depends("kds_sent_at", "kds_started_at", "kds_ready_at", "kds_done_at")
+    def _compute_lr_audit_kds_minutes(self):
+        for line in self:
+            line.lr_audit_kds_wait_minutes = line._lr_minutes_between(
+                line.kds_sent_at, line.kds_started_at
+            )
+            line.lr_audit_kds_prep_minutes = line._lr_minutes_between(
+                line.kds_started_at, line.kds_ready_at
+            )
+            line.lr_audit_kds_total_minutes = line._lr_minutes_between(
+                line.kds_sent_at, line.kds_done_at
+            )
+
+    @api.model
+    def _lr_minutes_between(self, start, end):
+        """Minutos entre dos marcas; 0 si falta alguna o el orden no cuadra."""
+        if not start or not end or end < start:
+            return 0.0
+        return round((end - start).total_seconds() / 60.0, 2)
 
     @api.depends(
         "product_id",

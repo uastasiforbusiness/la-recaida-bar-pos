@@ -3,6 +3,7 @@ import {
   ALLOW_WRITES,
   addToCart,
   enterPos,
+  loadOpenOrder,
   openFreeTable,
   shot,
   trackErrors,
@@ -19,10 +20,13 @@ test.describe("dividir cuenta", () => {
 
     // 2 Caguamas = $140.00 (IVA incluido) en una mesa libre.
     await openFreeTable(page);
+    const cartText = await page.locator(".lr-salon-cart").innerText();
+    const tableNo = Number(/Mesa (\d+)/.exec(cartText)?.[1] ?? 1);
     await addToCart(page, "Caguama", 2);
     await expect(page.locator(".lr-salon-cart-total")).toContainText("140.00");
 
-    // La división solo aparece con 2+ unidades y `lr_split_enabled`.
+    // La cabecera con «Dividir» vive en la pantalla de la cuenta.
+    await loadOpenOrder(page, tableNo);
     const split = page.locator(".lr-orderhead-split");
     await expect(split).toBeVisible();
     await split.click();
@@ -36,6 +40,15 @@ test.describe("dividir cuenta", () => {
     await shot(page, testInfo, "01-dividir");
 
     await page.getByRole("button", { name: "Crear cuenta hija" }).click();
+
+    // La mesa ya tiene cuenta: el POS confirma la segunda antes de dividir.
+    const confirmSecond = page.getByRole("button", { name: "Crear otra cuenta" });
+    try {
+      await confirmSecond.waitFor({ timeout: 8_000 });
+      await confirmSecond.click();
+    } catch {
+      // Sin diálogo: la división se aplicó directo.
+    }
 
     // El POS recarga del servidor: la mesa queda con dos cuentas de $70.00.
     const checks = page.locator(".lr-split-checks article");

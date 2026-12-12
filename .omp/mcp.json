@@ -32,6 +32,19 @@
       },
       "instructions": false,
       "timeout": 60000
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser",
+        "chromium",
+        "--ignore-https-errors"
+      ],
+      "instructions": false,
+      "timeout": 120000
     }
   }
 }

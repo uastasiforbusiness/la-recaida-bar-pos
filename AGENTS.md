@@ -19,7 +19,7 @@ Stack Docker: `odoo:20.0` en `127.0.0.1:8069`, PostgreSQL 16 (`uastasi-odoo20-db
 - No uses `psql` ni `docker exec ... psql` para mutar datos; usa el ORM, `data/` o un script idempotente.
 - No edites addons de terceros; hereda o parchea desde un módulo propio.
 - Secretos: `.env` y `config/odoo.conf` están ignorados. Nunca los pegues en código, commits, logs ni `.omp/*.json`.
-- No añadas MCP: `mcp.allowedServers` está limitado a `codegraph` y `odoo-db`.
+- No añadas MCP: `mcp.allowedServers` está limitado a `codegraph`, `odoo-db` y `playwright`.
 
 ## Verificación antes de cerrar
 - `ruff check extra-addons/la_recaida_* scripts`

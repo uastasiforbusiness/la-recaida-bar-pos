@@ -336,6 +336,67 @@ class TestSplitCheck(CommonPosTest):
         self.assertEqual(first.state, "cancel")
         self.assertTrue(root.lines)
 
+    def test_split_preserves_cents_across_three_checks(self):
+        """$260.01 en 3 cuentas: 86.67 + 86.67 + 86.67, sin perder centavos.
+
+        La división mueve cantidades, no importes. Con un precio unitario con
+        centavos, cada parte debe conservar su importe y la suma de las partes
+        debe seguir siendo el total original (I1 e I4).
+        """
+        template = self.env["product.template"].create(
+            {
+                "name": "QA split centavos 86.67",
+                "available_in_pos": True,
+                "list_price": 86.67,
+                "taxes_id": [(5, 0)],
+            }
+        )
+        product = template.product_variant_id
+        order, _refund = self.create_backend_pos_order(
+            {
+                "pos_config": self.config,
+                "line_data": [{"product_id": product.id, "qty": 3}],
+            }
+        )
+        original_total = order.amount_total
+        self.assertAlmostEqual(original_total, 260.01, places=2)
+
+        children = self.env["pos.order"]
+        for label in ("A", "B", "C"):
+            result = self._split(order, order.lines, 1, label=label)
+            order.invalidate_recordset()
+            child = self.env["pos.order"].browse(result["child_id"])
+            child.invalidate_recordset()
+            children |= child
+            self.assertAlmostEqual(
+                order.amount_total + sum(children.mapped("amount_total")),
+                original_total,
+                places=2,
+            )
+
+        self.assertFalse(order.lines)
+        self.assertAlmostEqual(order.amount_total, 0.0, places=2)
+        self.assertEqual(len(children), 3)
+        for child in children:
+            self.assertAlmostEqual(child.amount_total, 86.67, places=2)
+            self.assertAlmostEqual(
+                sum(child.lines.mapped("price_subtotal_incl")),
+                child.amount_total,
+                places=2,
+            )
+        self.assertAlmostEqual(
+            sum(children.mapped("amount_total")), original_total, places=2
+        )
+        self.assertEqual(
+            self.env["lr.pos.operation"].search_count(
+                [
+                    ("operation_type", "=", "split_check"),
+                    ("source_order_id", "=", order.id),
+                ]
+            ),
+            3,
+        )
+
     def test_split_preparing_line_does_not_duplicate_active_tasks(self):
         order = self._create_kds_order(qty=2)
         line = order.lines
