@@ -17,6 +17,14 @@ import { _t } from "@web/core/l10n/translation";
 import { user } from "@web/core/user";
 import { LR_TOOL_SOURCES } from "./tools_screen";
 import { lrNotifyError } from "./notify";
+import {
+    LR_SENT_CAP,
+    LR_SENT_LINES_KEY,
+    changedSinceSend,
+    fillLegend,
+    legendFromOrder,
+    pendingQty,
+} from "./comanda";
 
 const MODULES = [
     { key: "comandas", label: "Punto de venta", icon: "receipt", title: "Punto de venta", group: "Venta" },
@@ -375,10 +383,58 @@ function lrLocalSentUuids() {
     }
 }
 
+// Cantidad enviada por cuenta y línea (`{ uuid de cuenta: { uuid de línea: qty } }`).
+function lrSentLegends() {
+    try {
+        const stored = JSON.parse(lrSessionGet(LR_SENT_LINES_KEY) || "{}");
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    } catch {
+        return {};
+    }
+}
+
+// El registro no crece sin control: se conservan las últimas cuentas enviadas.
+function lrSaveLegends(legends) {
+    const keys = Object.keys(legends);
+    for (const key of keys.slice(0, Math.max(0, keys.length - LR_SENT_CAP))) {
+        delete legends[key];
+    }
+    lrSessionSet(LR_SENT_LINES_KEY, JSON.stringify(legends));
+}
+
+// Leyenda de la cuenta, completada con lo que el servidor ya marcó enviado.
+function lrSentLegend(order) {
+    if (!order?.uuid) {
+        return {};
+    }
+    const legends = lrSentLegends();
+    const legend = legends[order.uuid] || (legends[order.uuid] = {});
+    if (fillLegend(order, legend)) {
+        lrSaveLegends(legends);
+    }
+    return legend;
+}
+
+function lrPendingQty(order) {
+    return pendingQty(order, lrSentLegend(order));
+}
+
+function lrChangedSinceSend(order) {
+    return changedSinceSend(order, lrSentLegend(order));
+}
+
 function lrMarkSentLocally(order) {
     if (!order?.uuid) {
         return;
     }
+    const legends = lrSentLegends();
+    const legend = legendFromOrder(order);
+    if (Object.keys(legend).length) {
+        legends[order.uuid] = legend;
+    } else {
+        delete legends[order.uuid];
+    }
+    lrSaveLegends(legends);
     const uuids = lrLocalSentUuids();
     uuids.add(order.uuid);
     lrSessionSet(LR_SENT_STORAGE_KEY, JSON.stringify([...uuids]));
@@ -419,6 +475,21 @@ export class LrOrderHeader extends Component {
             Boolean(order?.lines?.length) &&
             (Boolean(order.isRefund) || lrHasDestination(order))
         );
+    }
+
+    // Lo que falta mandar: líneas nuevas, con más cantidad o cancelaciones.
+    pendingChanges() {
+        return lrChangedSinceSend(this.order());
+    }
+
+    // Ya salió todo y nada cambió: no se ofrece enviar otra vez lo mismo.
+    sendable() {
+        return this.canSend() && this.pendingChanges();
+    }
+
+    sentAlready() {
+        const order = this.order();
+        return Boolean(order) && lrOrderWasSent(order) && !this.pendingChanges();
     }
 
     sendHint() {
@@ -520,7 +591,7 @@ export class LrOrderHeader extends Component {
 
     async sendComanda() {
         const order = this.order();
-        if (!this.canSend() || this.state.sending) {
+        if (!this.sendable() || this.state.sending) {
             return;
         }
         this.state.sending = true;
@@ -888,14 +959,29 @@ export class LrSalonCart extends Component {
         );
     }
 
+    // Lo que falta mandar: líneas nuevas, con más cantidad o cancelaciones.
+    pendingChanges() {
+        return lrChangedSinceSend(this.order());
+    }
+
+    sendable() {
+        return this.canSend() && this.pendingChanges();
+    }
+
+    sentAlready() {
+        const order = this.order();
+        return Boolean(order) && lrOrderWasSent(order) && !this.pendingChanges();
+    }
+
     // Una mesa recién abierta no tiene comanda: el botón de envío se marca
     // como pendiente hasta el primer envío.
     unsent() {
         return Boolean(this.lines().length) && !lrOrderWasSent(this.order());
     }
 
+    // Unidades por mandar: el delta de cada línea, no su cantidad total.
     pendingQty() {
-        return this.lines().reduce((total, line) => total + line.getQuantity(), 0);
+        return lrPendingQty(this.order());
     }
 
     async setGuests() {
@@ -944,7 +1030,7 @@ export class LrSalonCart extends Component {
 
     async sendComanda() {
         const order = this.order();
-        if (!this.canSend() || this.state.sending) {
+        if (!this.sendable() || this.state.sending) {
             return;
         }
         this.state.sending = true;

@@ -32,6 +32,7 @@
             "la_recaida_branding/static/src/xml/payment_feedback.xml",
             "la_recaida_branding/static/src/js/utils.js",
             "la_recaida_branding/static/src/js/notify.js",
+            "la_recaida_branding/static/src/js/comanda.js",
             "la_recaida_branding/static/src/js/pos_sidebar.js",
             "la_recaida_branding/static/src/js/payment_feedback.js",
             "la_recaida_branding/static/src/js/catalog_screen.js",

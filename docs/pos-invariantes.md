@@ -147,6 +147,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
 - **Enunciado:** reintentos, doble clic o reconexión no duplican comandas; solo se envían líneas sin `kds_sent_at` o modificadas después del último envío.
 - **Riesgo:** comandas duplicadas = producto regalado y cocina saturada; pérdida de confianza en el tablero.
 - **Verificación (test Odoo + QA):** test al estilo de `extra-addons/la_recaida_kds/tests/test_kds.py`: enviar la misma orden dos veces → una sola tarjeta por orden y `kds_sent_at` escrito una vez. QA: doble clic rápido en "enviar" con la red lenta.
+- **UI:** el botón no ofrece reenviar lo ya enviado. Salón y la cabecera muestran «Comanda enviada» deshabilitado cuando no queda nada nuevo; al sumar una unidad o agregar producto vuelve a «Enviar comanda» con el número de unidades pendientes (`static/src/js/comanda.js`, `pos_sidebar.js`).
 
 ## I15 — Impresora caída no bloquea el cobro
 - **Enunciado:** una impresora sin respuesta (timeout 3 s) registra warning y el flujo de venta/cobro termina; el ticket queda pendiente de reintento.
