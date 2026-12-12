@@ -1,10 +1,11 @@
 from unittest import mock
 
 from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
-from odoo.addons.la_recaida_kds.models import kds_printer
+from odoo.addons.la_recaida_kds.models import kds_print_job
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
+from odoo.tools.binary import BinaryBytes
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
@@ -71,20 +72,74 @@ class TestKdsComandas(CommonPosTest):
         )
         self.assertFalse(line.kds_sent_at)
 
-    def test_send_tracked_retries_and_warns(self):
-        with (
-            mock.patch.object(
-                kds_printer, "_send_payload", return_value=True
-            ) as send
-        ):
-            kds_printer._send_tracked("192.0.2.10", 9100, b"x", "now")
-        self.assertEqual(send.call_count, 1)
+    def _printer(self):
+        return self.env["kds.printer"].create(
+            {
+                "name": "QA cola",
+                "station": "bar",
+                "ip": "192.168.1.50",
+                "port": 9100,
+            }
+        )
 
+    def _job(self, printer):
+        return self.env["kds.print.job"].sudo().create(
+            {
+                "printer_id": printer.id,
+                "station": "bar",
+                "payload": BinaryBytes(b"ticket"),
+            }
+        )
+
+    def test_print_job_marks_sent(self):
+        job = self._job(self._printer())
         with mock.patch.object(
-            kds_printer, "_send_payload", return_value=False
-        ) as failed:
-            kds_printer._send_tracked("192.0.2.10", 9100, b"x", "now")
-        self.assertEqual(failed.call_count, 2)
+            kds_print_job, "_send_payload", return_value=True
+        ) as send:
+            job._send_once()
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(job.state, "sent")
+        self.assertEqual(job.attempts, 1)
+        self.assertTrue(job.sent_at)
+
+    def test_print_job_keeps_pending_on_failure(self):
+        job = self._job(self._printer())
+        with mock.patch.object(
+            kds_print_job, "_send_payload", return_value=False
+        ):
+            job._send_once()
+        self.assertEqual(job.state, "pending")
+        self.assertEqual(job.attempts, 1)
+        self.assertTrue(job.next_attempt_at)
+        self.assertTrue(job.last_error)
+
+    def test_print_job_fails_after_max_attempts(self):
+        job = self._job(self._printer())
+        job.write({"attempts": 4})
+        with mock.patch.object(
+            kds_print_job, "_send_payload", return_value=False
+        ):
+            job._send_once()
+        self.assertEqual(job.state, "failed")
+        self.assertEqual(job.attempts, 5)
+
+    def test_queue_ticket_creates_persistent_job(self):
+        printer = self._printer()
+        order = self._create_order()
+        with mock.patch.object(
+            KdsPrinter, "_ticket_bytes", return_value=b"ticket"
+        ):
+            self.assertTrue(
+                self.env["kds.printer"]._queue_ticket(
+                    order, "bar", order.lines
+                )
+            )
+        job = self.env["kds.print.job"].sudo().search(
+            [("printer_id", "=", printer.id)], limit=1
+        )
+        self.assertTrue(job)
+        self.assertEqual(job.state, "pending")
+        self.assertEqual(job.order_id, order)
 
     def test_split_child_prints_root_note(self):
         if "lr_split_root_id" not in self.env["pos.order"]._fields:
