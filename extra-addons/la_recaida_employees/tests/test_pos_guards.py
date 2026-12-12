@@ -322,8 +322,14 @@ class TestPosCapabilityGuards(TransactionCase):
         self.assertEqual(
             Employee.with_context(
                 current_cashier_id=intruder.id
-            )._lr_actor_employee(),
+            )._lr_actor_employee(self.config),
             intruder,
+        )
+        other_config = self.env["pos.config"].create({"name": "Otro POS Guard"})
+        self.assertFalse(
+            Employee.with_context(
+                current_cashier_id=intruder.id
+            )._lr_actor_employee(other_config)
         )
 
     def test_b2_try_cash_in_out_rejects_unlogged_actor(self):

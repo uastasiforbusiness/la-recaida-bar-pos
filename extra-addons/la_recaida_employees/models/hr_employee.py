@@ -535,13 +535,14 @@ class HrEmployee(models.Model):
         ]
 
     @api.model
-    def _lr_actor_employee(self):
+    def _lr_actor_employee(self, config=None):
         """Empleado actor de la peticion: vinculado al usuario autenticado.
 
         current_cashier_id del contexto solo se usa como pista cuando el
         usuario autenticado no tiene empleado asociado. Nunca se confia en el
         contexto como prueba de identidad: un RPC no puede suplantar a otro
-        empleado salvo que sea manager.
+        empleado salvo que sea manager. Con `config`, el empleado sin usuario
+        debe estar logueado en una sesion abierta de ESE POS.
         """
         employee = self.env.user.employee_id
         if employee:
@@ -560,13 +561,13 @@ class HrEmployee(models.Model):
                 if employee.user_id.id == self.env.uid
                 else self.env["hr.employee"]
             )
-        logged = self.env["pos.session"].sudo().search(
-            [
-                ("state", "=", "opened"),
-                ("logged_employee_ids", "in", employee.id),
-            ],
-            limit=1,
-        )
+        domain = [
+            ("state", "=", "opened"),
+            ("logged_employee_ids", "in", employee.id),
+        ]
+        if config:
+            domain.append(("config_id", "=", config.id))
+        logged = self.env["pos.session"].sudo().search(domain, limit=1)
         return employee if logged else self.env["hr.employee"]
 
     @api.model

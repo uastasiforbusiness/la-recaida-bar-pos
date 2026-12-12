@@ -13,13 +13,14 @@ class PosOrder(models.Model):
     # Comandos de x2many que alteran la lista de pagos de una orden.
     _LR_PAY_WRITE_COMMANDS = (0, 1, 4, 5, 6)
 
-    def _lr_actor_employee(self):
+    def _lr_actor_employee(self, config=None):
         """Empleado actor de la petición: vinculado al usuario autenticado.
 
         No se confia en `current_cashier_id` del contexto como prueba de
         identidad: ese valor procede del cliente y puede ser inyectado por
         RPC. Se usa solo como pista cuando el usuario autenticado no tiene
-        empleado asociado y el contexto lo proporciona explícitamente.
+        empleado asociado y el contexto lo proporciona explícitamente. Con
+        `config`, el empleado sin usuario debe estar logueado en ESE POS.
         """
         employee = self.env.user.employee_id
         if employee:
@@ -38,13 +39,13 @@ class PosOrder(models.Model):
                 if employee.user_id.id == self.env.uid
                 else self.env["hr.employee"]
             )
-        logged = self.env["pos.session"].sudo().search(
-            [
-                ("state", "=", "opened"),
-                ("logged_employee_ids", "in", employee.id),
-            ],
-            limit=1,
-        )
+        domain = [
+            ("state", "=", "opened"),
+            ("logged_employee_ids", "in", employee.id),
+        ]
+        if config:
+            domain.append(("config_id", "=", config.id))
+        logged = self.env["pos.session"].sudo().search(domain, limit=1)
         return employee if logged else self.env["hr.employee"]
 
     def _lr_sync_pay_role(self):
@@ -56,7 +57,7 @@ class PosOrder(models.Model):
         """
         if not self.config_id.module_pos_hr:
             return "manager"
-        employee = self._lr_actor_employee()
+        employee = self._lr_actor_employee(self.config_id)
         if not employee:
             return "none"
         config = self.config_id.sudo()
@@ -95,7 +96,7 @@ class PosOrder(models.Model):
             return
         if not self.config_id.module_pos_hr:
             return
-        actor = self._lr_actor_employee()
+        actor = self._lr_actor_employee(self.mapped("config_id")[:1])
         if not actor:
             return
         role = self._lr_sync_pay_role()

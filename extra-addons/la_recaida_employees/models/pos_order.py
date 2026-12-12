@@ -18,7 +18,9 @@ class PosOrder(models.Model):
             return
         if "lines" not in vals:
             return
-        actor = self.env["hr.employee"]._lr_actor_employee()
+        actor = self.env["hr.employee"]._lr_actor_employee(
+            self.mapped("config_id")[:1]
+        )
         if not actor or not self:
             # Sin actor identificable gobierna el guard fail-closed de
             # branding (rol none) para pagos; aqui no se bloquea el draft.
@@ -47,8 +49,8 @@ class PosOrder(models.Model):
     def _lr_check_cancel_actor(self):
         if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
-        actor = self.env["hr.employee"]._lr_actor_employee()
         config = self.mapped("config_id")[:1]
+        actor = self.env["hr.employee"]._lr_actor_employee(config)
         if actor and not actor._lr_has_capability(
             "lr_can_delete_order", config=config
         ):
@@ -77,10 +79,10 @@ class PosOrder(models.Model):
             return
         if not any(command[0] in (0, 1, 4) for command in payments):
             return
-        actor = self.env["hr.employee"]._lr_actor_employee()
+        config = self.mapped("config_id")[:1]
+        actor = self.env["hr.employee"]._lr_actor_employee(config)
         if not actor:
             return
-        config = self.mapped("config_id")[:1]
         if (
             config
             and config.module_pos_hr
@@ -108,14 +110,14 @@ class PosOrder(models.Model):
         # B3: al alta de orden el actor debe poder tomar ordenes. El POS se
         # toma del payload (no del primer config de la BD).
         if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
-            actor = self.env["hr.employee"]._lr_actor_employee()
-            if actor:
-                for vals in vals_list:
-                    config = (
-                        self.env["pos.config"]
-                        .browse(vals.get("config_id") or 0)
-                        .exists()
-                    )
+            for vals in vals_list:
+                config = (
+                    self.env["pos.config"]
+                    .browse(vals.get("config_id") or 0)
+                    .exists()
+                )
+                actor = self.env["hr.employee"]._lr_actor_employee(config)
+                if actor:
                     if (
                         config
                         and config.module_pos_hr

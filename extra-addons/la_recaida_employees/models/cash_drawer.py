@@ -103,7 +103,7 @@ class LrPosCashDrawer(models.Model):
         )
 
     def _lr_actor(self):
-        return self.env["hr.employee"]._lr_actor_employee()
+        return self.env["hr.employee"]._lr_actor_employee(self.config_id)
 
     def _lr_check_owner_or_manager(self, capability):
         """Dueno de la gaveta, encargado logueado o PIN de encargado."""

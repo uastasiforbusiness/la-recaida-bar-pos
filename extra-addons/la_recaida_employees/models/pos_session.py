@@ -68,14 +68,14 @@ class PosSession(models.Model):
             cashier = self.env["hr.employee"].browse(cashier_id).exists()
             if cashier and cashier in self.logged_employee_ids:
                 return cashier
-        return self.env["hr.employee"]._lr_actor_employee()
+        return self.env["hr.employee"]._lr_actor_employee(self.config_id)
 
     def try_cash_in_out(self, _type, amount, reason, partner_id):
         # Decision §4.2.1 (opcion B): el cajero mueve efectivo con su PIN.
         # El core ya valida `_has_cash_move_permission` (extendido en
         # res_users); aqui se exige que el actor este logueado en ESTA sesion
         # y conserve la capacidad.
-        actor = self.env["hr.employee"]._lr_actor_employee()
+        actor = self.env["hr.employee"]._lr_actor_employee(self.config_id)
         if actor:
             if actor not in self.logged_employee_ids:
                 raise AccessError(

@@ -19,9 +19,6 @@ class PosOrderLine(models.Model):
         """
         if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
-        actor = self.env["hr.employee"]._lr_actor_employee()
-        if not actor:
-            return
         if lines:
             targets = [(line, line.order_id) for line in lines]
         else:
@@ -30,6 +27,9 @@ class PosOrderLine(models.Model):
         for line, order in targets:
             config = order.config_id if order else self.env["pos.config"]
             if config and not config.module_pos_hr:
+                continue
+            actor = self.env["hr.employee"]._lr_actor_employee(config)
+            if not actor:
                 continue
             qty = vals.get("qty")
             if (
@@ -170,8 +170,8 @@ class PosOrderLine(models.Model):
         # post-KDS lo gobierna la_recaida_pos_ops, que es quien conoce
         # `kds_sent_at` y registra la operacion auditada.
         if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
-            actor = self.env["hr.employee"]._lr_actor_employee()
             config = self.mapped("order_id.config_id")[:1]
+            actor = self.env["hr.employee"]._lr_actor_employee(config)
             if actor and not actor._lr_has_capability(
                 "lr_can_delete_unsent_line", config=config
             ):
