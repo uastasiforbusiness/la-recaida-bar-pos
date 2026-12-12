@@ -582,6 +582,8 @@ class KdsController(http.Controller):
         ticket_orders = order
         if order.table_id:
             ticket_orders = self._kds_ticket_orders(order.table_id, station)
+        if "lr_split_root_id" in order._fields:
+            ticket_orders |= ticket_orders.mapped("lr_split_root_id")
         lines = ticket_orders.mapped("lines").filtered(
             lambda l: l.kds_station == station and l._kds_visible()
         )
@@ -660,6 +662,9 @@ class KdsController(http.Controller):
                 rows.append(f'<div class="note">{escape(line.customer_note)}</div>')
         table = _order_label(order)
         general_note = (order.general_customer_note or "").strip()
+        if not general_note and "lr_split_root_id" in order._fields:
+            root = order.lr_split_root_id
+            general_note = (root.general_customer_note or "").strip() if root else ""
         note_html = (
             f'<div class="note order-note">NOTA CLIENTE: {escape(general_note)}</div>'
             if general_note

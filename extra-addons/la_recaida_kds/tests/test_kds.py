@@ -1,5 +1,6 @@
 from unittest import mock
 
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
@@ -66,6 +67,29 @@ class TestKdsComandas(CommonPosTest):
             {"kds_sent_at": False}
         )
         self.assertFalse(line.kds_sent_at)
+
+    def test_split_child_prints_root_note(self):
+        if "lr_split_root_id" not in self.env["pos.order"]._fields:
+            self.skipTest("split check no instalado")
+        root = self._create_order()
+        root.write({"general_customer_note": "SIN CEBOLLA QA"})
+        child = self._create_order()
+        child.write(
+            {"lr_split_root_id": root.id, "lr_is_split_child": True}
+        )
+        payload = self.env["kds.printer"]._ticket_bytes(
+            child, "bar", child.lines
+        )
+        self.assertIn("SIN CEBOLLA QA", payload.decode("cp437"))
+
+    def test_cancel_does_not_mark_delivered_line(self):
+        order = self._create_order()
+        line = order.lines
+        line.write({"kds_state": "done", "lr_kds_event": "modified"})
+        order.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
+            {"state": "cancel"}
+        )
+        self.assertEqual(line.lr_kds_event, "modified")
 
     def test_printer_rejects_non_private_targets(self):
         values = {"name": "QA printer", "station": "bar", "port": 9100}

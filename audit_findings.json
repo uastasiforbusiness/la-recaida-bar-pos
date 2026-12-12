@@ -1,0 +1,164 @@
+[
+  {
+    "title": "Customer note not printed on ticket for split-check child orders (kds/ticket)",
+    "body": "In `_kds_ticket_html`, when `order.table_id` exists, `ticket_orders` includes all orders for that table via `_kds_ticket_orders`. However, the `order_note` logic in `kds_data` only uses `order.general_customer_note` from the *first* order in the ticket group (`if not ticket[\"order_note\"] and order.general_customer_note`). For split checks, child orders may have different `general_customer_note` values that are never included in the printed ticket. The ESC/POS ticket in `kds_printer._ticket_bytes` also only prints `line.customer_note or line.note` per line, but never the order-level `general_customer_note`. This means a customer note added to a split child check is not printed on the kitchen ticket.",
+    "priority": 1,
+    "confidence": 0.9,
+    "file_path": "extra-addons/la_recaida_kds/controllers/kds.py",
+    "line_start": 446,
+    "line_end": 447
+  },
+  {
+    "title": "Customer note missing from pre-cuenta (kds/cuenta) for split-check scenarios",
+    "body": "The `kds_cuenta` endpoint iterates `order.lines` directly from the single `order_id` passed in the URL. For a table with split checks, this only prints the lines from one check (the one whose `order_id` was passed), not all checks for that table. The customer note from other checks on the same table is not included. There's no equivalent of `_kds_ticket_orders` logic for the pre-cuenta.",
+    "priority": 1,
+    "confidence": 0.9,
+    "file_path": "extra-addons/la_recaida_kds/controllers/kds.py",
+    "line_start": 634,
+    "line_end": 660
+  },
+  {
+    "title": "Double send/reprint on repeated course fire (race in restaurant_order_course.write)",
+    "body": "In `restaurant_order_course.write`, the logic filters `to_fire = self.filtered(lambda course: not course.fired) if vals.get(\"fired\") else self.browse()`. However, between the filter and `super().write(vals)`, another request could also pass the filter if `vals.get(\"fired\")` is True for both. The test `test_repeated_fire_does_not_resend_or_reprint` only tests sequential writes in the same transaction, not concurrent requests. Under concurrency, two requests could both see `fired=False` and both send lines, causing double tickets.",
+    "priority": 1,
+    "confidence": 0.8,
+    "file_path": "extra-addons/la_recaida_kds/models/restaurant_order_course.py",
+    "line_start": 9,
+    "line_end": 16
+  },
+  {
+    "title": "Refunded/paid line can reappear on board after split check (I13 violation)",
+    "body": "In `pos_order_line._kds_visible`, the check `order.state != \"cancel\"` allows lines from `paid`/`done` orders to remain visible on the KDS board. The comment says \"El pago no la envía ni la marca entregada\" but I13 requires that paid orders don't appear on the board. The test `test_payment_does_not_mark_served` confirms lines stay on board after payment. When a split child is paid (test `test_salon_multi_check_course_and_payment_flow`), its lines remain on the board with `kds_state=\"new\"` even though the child order is `paid`. This violates I13 — paid/delivered items should not clutter the board.",
+    "priority": 1,
+    "confidence": 0.95,
+    "file_path": "extra-addons/la_recaida_kds/models/pos_order_line.py",
+    "line_start": 67,
+    "line_end": 76
+  },
+  {
+    "title": "Blocking print / ticket loss on printer failure (no retry, no queue persistence)",
+    "body": "In `kds_printer._queue_ticket`, the payload is built inside the transaction and sent via `cr.postcommit.add(lambda: _send_many(targets, payload))`. `_send_many` spawns a daemon thread per printer with `_send_payload` which has a 3-second timeout and logs a warning on failure but does not retry, does not persist the failed ticket, and does not alert staff. If the printer is offline at commit time, the ticket is lost silently. There is no dead-letter queue, no retry mechanism, and no UI notification.",
+    "priority": 1,
+    "confidence": 1.0,
+    "file_path": "extra-addons/la_recaida_kds/models/kds_printer.py",
+    "line_start": 30,
+    "line_end": 45
+  },
+  {
+    "title": "Split check can lose KDS lines when moving lines between orders (lr_kds_event not preserved)",
+    "body": "In `split_check.lr_split_apply`, when partially splitting a line (`qty < line.qty`), a new line is created via `copy()` with `kds_values` that preserves `kds_state`, `kds_sent_at`, `kds_started_at`, `kds_ready_at`, `kds_done_at` but NOT `lr_kds_event`. The new line defaults to `lr_kds_event=\"new\"`. If the original line had `lr_kds_event=\"modified\"` or `\"partial_cancel\"`, the split child line loses this metadata. The KDS board uses `lr_kds_event` for display (card border color, event badge). This causes inconsistent UI where the split child shows as \"Nueva\" instead of \"Modificada\".",
+    "priority": 2,
+    "confidence": 0.9,
+    "file_path": "extra-addons/la_recaida_pos_ops/models/split_check.py",
+    "line_start": 288,
+    "line_end": 295
+  },
+  {
+    "title": "Combining split checks cancels source order without preserving KDS state of moved lines",
+    "body": "In `split_check.lr_checks_combine`, lines are moved via `lines.write({\"order_id\": target.id})` and the source order is cancelled. The moved lines retain their `kds_state`, `kds_sent_at`, etc. but the source order cancellation triggers `PosOrder.write` which sets `lr_kds_event=\"cancel\"` on ALL lines of the cancelled order (including those just moved to target). Since the write happens after the `order_id` change, the lines now belong to the target order but get `lr_kds_event=\"cancel\"`, incorrectly marking them as cancelled on the KDS board.",
+    "priority": 2,
+    "confidence": 0.85,
+    "file_path": "extra-addons/la_recaida_pos_ops/models/split_check.py",
+    "line_start": 165,
+    "line_end": 175
+  },
+  {
+    "title": "No idempotency key for KDS print on course fire (test only checks sequential)",
+    "body": "The `restaurant_order_course.write` sends lines and prints when `fired` transitions to True. The test `test_repeated_fire_does_not_resend_or_reprint` verifies that writing `fired=True` twice in the same transaction doesn't duplicate. However, there's no protection against: (1) two concurrent RPC calls both setting `fired=True` from False, (2) a client retry after network timeout, (3) a POS sync that re-sends the course write. The `lr_kds_event` on lines would be \"new\" for both prints, causing duplicate tickets.",
+    "priority": 2,
+    "confidence": 0.8,
+    "file_path": "extra-addons/la_recaida_kds/models/restaurant_order_course.py",
+    "line_start": 9,
+    "line_end": 16
+  },
+  {
+    "title": "KDS board shows paid orders (violates I13 — paid/delivered should leave board)",
+    "body": "In `pos_order_line._kds_board_lines`, the search domain filters `order_id.session_id.state = \"opened\"` and `kds_state in (\"new\", \"preparing\", \"ready\")` but does NOT filter out `order_id.state in (\"paid\", \"done\")`. Combined with `_kds_visible` allowing `order.state != \"cancel\"` (which includes `paid`), paid orders remain on the board until manually advanced to `done`. The test `test_payment_does_not_mark_served` explicitly asserts this behavior as correct, but it contradicts invariant I13.",
+    "priority": 2,
+    "confidence": 0.95,
+    "file_path": "extra-addons/la_recaida_kds/models/pos_order_line.py",
+    "line_start": 78,
+    "line_end": 88
+  },
+  {
+    "title": "Printer IP/port not validated — SSRF risk via kds.printer.create",
+    "body": "The `kds.printer` model accepts any `ip` (Char) and `port` (Integer) without validation. A user with `group_pos_manager` can create a printer pointing to internal services (e.g., `169.254.169.254:80` for AWS metadata, `127.0.0.1:22` for SSH, `10.0.0.1:6379` for Redis). The `print_test` method connects via raw TCP socket. This is a Server-Side Request Forgery (SSRF) vector. No allowlist, no private IP blocking, no port restriction.",
+    "priority": 2,
+    "confidence": 0.9,
+    "file_path": "extra-addons/la_recaida_kds/models/kds_printer.py",
+    "line_start": 54,
+    "line_end": 68
+  },
+  {
+    "title": "Concurrent split check apply can create duplicate child orders (race condition)",
+    "body": "In `split_check.lr_split_apply`, the idempotency check `self._lr_split_already_applied(operation_uuid)` searches for an `lr.pos.operation` with the same `operation_uuid` and `operation_type=\"split_check\"`. However, between the check and the `create()` of the child order, another request with the same `operation_uuid` could pass the check (the first request hasn't committed the operation log yet). Both would create a child order. The `operation_uuid` is only logged AFTER the child is created. This is a classic check-then-act race.",
+    "priority": 2,
+    "confidence": 0.85,
+    "file_path": "extra-addons/la_recaida_pos_ops/models/split_check.py",
+    "line_start": 230,
+    "line_end": 240
+  },
+  {
+    "title": "Missing authorization check on /kds/ticket and /kds/cuenta for order access",
+    "body": "Both `/kds/ticket` and `/kds/cuenta` only check `self._check()` which verifies `group_pos_user`. They do NOT verify that the requesting user has access to the specific `order_id` (e.g., same session, same config, or manager). Any POS user can guess `order_id` and print tickets for other sessions/configs. The `order = request.env[\"pos.order\"].browse(oid).exists()` uses the request env which has the user's access rules, but `pos.order` has no record rules restricting by session/config in Odoo 20 (uses `ir.access`). A user could access orders from other POS configs.",
+    "priority": 2,
+    "confidence": 0.85,
+    "file_path": "extra-addons/la_recaida_kds/controllers/kds.py",
+    "line_start": 558,
+    "line_end": 575
+  },
+  {
+    "title": "Split check undo does not restore KDS state of moved lines",
+    "body": "In `split_check.lr_checks_undo`, lines are moved back to root via `lines.write({\"order_id\": root.id})` and child orders are cancelled. The moved lines keep their `kds_state`, `kds_sent_at`, etc. but the child cancellation triggers `PosOrder.write(state=\"cancel\")` which sets `lr_kds_event=\"cancel\"` on all lines of the child — including those just moved back to root. This incorrectly marks the restored lines as cancelled.",
+    "priority": 2,
+    "confidence": 0.85,
+    "file_path": "extra-addons/la_recaida_pos_ops/models/split_check.py",
+    "line_start": 195,
+    "line_end": 210
+  },
+  {
+    "title": "Recall (kds_set state=new) does not reset lr_kds_event — stale event badge",
+    "body": "In `pos_order_line.kds_set_state`, when `state == \"new\"` (recall), the timestamps are reset but `lr_kds_event` is NOT reset. A line that was `partial_cancel` or `cancel` and then recalled will still show the old event badge on the KDS board (`EVENT_RANK` and CSS class `ev-partial_cancel`). The test `test_state_timestamps_and_recall` checks timestamps but not `lr_kds_event`.",
+    "priority": 3,
+    "confidence": 0.9,
+    "file_path": "extra-addons/la_recaida_kds/models/pos_order_line.py",
+    "line_start": 89,
+    "line_end": 102
+  },
+  {
+    "title": "Delta print on qty increase uses lr_kds_event=\"modified\" but prints full line data in ticket",
+    "body": "In `pos_order_line.write`, when qty increases on a sent line, `lr_kds_event` is set to `\"modified\"` and `_kds_print` is called with `qty_by_line` containing only the delta. However, `_kds_print` calls `kds_printer._queue_ticket` with the full `group` of lines, and `_queue_ticket` passes `qty_by_line` to `_ticket_bytes`. In `_ticket_bytes`, the label becomes `\"BARRA - AGREGADO\"` but the ticket still iterates ALL lines in `lines`, not just the delta. The `qty_by_line` is used for quantity display but the ticket includes all products. The test `test_qty_increase_on_sent_line_prints_only_delta` only checks that `AGREGADO` appears and `1x` appears, not that other lines are excluded.",
+    "priority": 3,
+    "confidence": 0.8,
+    "file_path": "extra-addons/la_recaida_kds/models/kds_printer.py",
+    "line_start": 130,
+    "line_end": 150
+  },
+  {
+    "title": "No test verifies actual board HTML rendering or printed ticket content",
+    "body": "All KDS tests (`test_kds.py`, `test_routing_events.py`, `test_pickup.py`, `test_split_check.py`) use `_kds_board_lines()` which returns ORM records, or mock `KdsPrinter._queue_ticket`. No test: (1) calls `/kds/data` JSON-RPC and validates the returned JSON structure, (2) calls `/kds/ticket` or `/kds/cuenta` HTTP endpoints and validates HTML, (3) verifies the ESC/POS byte output of `_ticket_bytes` for edge cases (CP437 encoding, 48-column wrap, bold width). The test `test_mesa_ticket_reprint_includes_all_checks` only checks HTML string contains `\"2 cuentas\"` and qty spans, not full rendering.",
+    "priority": 3,
+    "confidence": 1.0,
+    "file_path": "extra-addons/la_recaida_kds/tests/test_kds.py",
+    "line_start": 1,
+    "line_end": 200
+  },
+  {
+    "title": "Partial cancel flag set on qty reduction even if line not yet sent to station",
+    "body": "In `pos_order_line.write`, when `qty` is reduced on a line with `kds_sent_at` and `kds_state != \"done\"`, `_lr_flag_partial_cancel` is called. However, `kds_sent_at` can be set without the line actually being printed (e.g., created via backend, or course fired but printer failed). The flag `partial_cancel` is shown to kitchen staff but nothing was actually sent to cancel. The condition should also verify the line was actually printed/queued, not just `kds_sent_at`.",
+    "priority": 3,
+    "confidence": 0.75,
+    "file_path": "extra-addons/la_recaida_kds/models/pos_order_line.py",
+    "line_start": 215,
+    "line_end": 225
+  },
+  {
+    "title": "Order cancellation marks all lines as cancel event even if some already done",
+    "body": "In `PosOrder.write` (la_recaida_kds), when `state == \"cancel\"`, all lines with `kds_sent_at` get `lr_kds_event = \"cancel\"`. This includes lines already in `kds_state = \"done\"` (delivered). The kitchen already confirmed delivery; marking them as cancelled creates confusing tickets. The test `test_cancelled_order_marks_comandas_and_kitchen_confirms` only tests a single line not yet done.",
+    "priority": 3,
+    "confidence": 0.8,
+    "file_path": "extra-addons/la_recaida_kds/models/pos_order.py",
+    "line_start": 5,
+    "line_end": 12
+  }
+]

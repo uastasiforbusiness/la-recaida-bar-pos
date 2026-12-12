@@ -172,6 +172,13 @@ class KdsPrinter(models.Model):
         out += b"\x1ba\x00"                  # left
         out += _enc(f"{table}  {now.strftime('%H:%M')}\n")
         note = (order.general_customer_note or "").strip()
+        root = (
+            order.lr_split_root_id
+            if "lr_split_root_id" in order._fields
+            else order.browse()
+        )
+        if not note and root:
+            note = (root.general_customer_note or "").strip()
         if note:
             out += b"\x1d!\x01" + _enc("NOTA CLIENTE") + b"\n" + b"\x1d!\x00"
             for raw in note.splitlines() or [""]:
