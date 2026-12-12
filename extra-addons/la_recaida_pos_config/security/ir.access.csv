@@ -14,3 +14,4 @@ access_lr_pos_menu_pos_user,lr.pos.menu lectura POS,lr.pos.menu,point_of_sale.gr
 access_lr_pos_menu_viewer,lr.pos.menu lectura configuracion,lr.pos.menu,la_recaida_pos_config.group_lr_config_viewer,r,
 access_lr_pos_menu_manager,lr.pos.menu edicion configuracion,lr.pos.menu,la_recaida_pos_config.group_lr_config_manager,crud,
 access_lr_pos_menu_system,lr.pos.menu administradores,lr.pos.menu,base.group_system,crud,
+access_lr_pos_menu_company,lr.pos.menu multi-compañía,lr.pos.menu,,crud,"[('company_id', 'in', company_ids)]"

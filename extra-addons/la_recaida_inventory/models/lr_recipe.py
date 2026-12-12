@@ -1,5 +1,12 @@
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+# Sentinel privado imposible de reproducir vía JSON-RPC. Solo las acciones
+# internas del módulo (publicar/archivar) lo pasan por identidad.
+_LR_RECIPE_TRANSITION = object()
+
+# Campos de estado e historia de versiones: solo el módulo puede modificarlos.
+_LR_RECIPE_STATE_FIELDS = ("state", "published_at")
 
 
 class LrRecipe(models.Model):
@@ -30,22 +37,26 @@ class LrRecipe(models.Model):
         string="Costo estimado por unidad",
         compute="_compute_cost_estimated",
         digits="Product Price",
+        groups="point_of_sale.group_pos_manager",
         help="Costo de la versión publicada; no modifica el precio de carta.",
     )
     sale_price = fields.Float(
         string="Precio de carta",
         related="product_id.lst_price",
         digits="Product Price",
+        groups="point_of_sale.group_pos_manager",
     )
     margin = fields.Float(
         string="Margen por unidad",
         compute="_compute_margin",
         digits="Product Price",
+        groups="point_of_sale.group_pos_manager",
     )
     margin_pc = fields.Float(
         string="Margen (%)",
         compute="_compute_margin",
         digits=(12, 2),
+        groups="point_of_sale.group_pos_manager",
     )
     note = fields.Text()
 
@@ -54,12 +65,13 @@ class LrRecipe(models.Model):
         for recipe in self:
             recipe.cost_estimated = recipe.current_version_id.cost_estimated
 
-    @api.depends("cost_estimated", "sale_price")
+    @api.depends("cost_estimated", "sale_price", "product_id.lr_price_net")
     def _compute_margin(self):
         for recipe in self:
-            recipe.margin = recipe.sale_price - recipe.cost_estimated
+            price_net = recipe.product_id.lr_price_net
+            recipe.margin = price_net - recipe.cost_estimated
             recipe.margin_pc = (
-                recipe.margin / recipe.sale_price * 100.0 if recipe.sale_price else 0.0
+                recipe.margin / price_net * 100.0 if price_net else 0.0
             )
 
     @api.depends("version_ids.state")
@@ -138,6 +150,7 @@ class LrRecipeVersion(models.Model):
         string="Costo estimado por unidad",
         compute="_compute_cost_estimated",
         digits="Product Price",
+        groups="point_of_sale.group_pos_manager",
         help="Estimado con el costo actual de los ingredientes; no es contabilidad.",
     )
 
@@ -162,17 +175,41 @@ class LrRecipeVersion(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # INV-5: rechazar creación de versiones publicadas o con published_at
+        # directamente por RPC. Solo el módulo puede establecer el estado.
         for vals in vals_list:
+            if not isinstance(vals, dict):
+                continue
+            state_fields = set(vals) & set(_LR_RECIPE_STATE_FIELDS)
+            if state_fields and not getattr(self.env, "su", False):
+                if self.env.context.get("lr_recipe_transition") is not _LR_RECIPE_TRANSITION:
+                    raise AccessError(
+                        self.env._(
+                            "Solo el módulo puede publicar o archivar una versión de receta."
+                        )
+                    )
             if not vals.get("name"):
                 recipe = self.env["lr.recipe"].browse(vals.get("recipe_id"))
                 vals["name"] = self.env._("v%(count)s", count=len(recipe.version_ids) + 1)
         return super().create(vals_list)
 
     def write(self, vals):
+        # INV-5: rechazar cambios de estado o published_at fuera del módulo.
+        state_fields = set(vals) & set(_LR_RECIPE_STATE_FIELDS)
+        if state_fields and not getattr(self.env, "su", False):
+            if self.env.context.get("lr_recipe_transition") is not _LR_RECIPE_TRANSITION:
+                raise AccessError(
+                    self.env._(
+                        "Solo el módulo puede publicar o archivar una versión de receta."
+                    )
+                )
         # Solo las acciones del módulo pueden cambiar una versión no borrador;
         # cualquier otra edición se rechaza para conservar la historia.
-        if not self.env.context.get("lr_recipe_transition") and any(
-            version.state != "draft" for version in self
+        if (
+            not state_fields
+            and self.env.context.get("lr_recipe_transition")
+            is not _LR_RECIPE_TRANSITION
+            and any(version.state != "draft" for version in self)
         ):
             raise UserError(
                 self.env._(
@@ -208,15 +245,20 @@ class LrRecipeVersion(models.Model):
             version.recipe_id.version_ids.filtered(
                 lambda other, version=version: other.state == "published"
                 and other != version
-            ).with_context(lr_recipe_transition=True).write({"state": "archived"})
-            version.with_context(lr_recipe_transition=True).write(
-                {"state": "published", "published_at": fields.Datetime.now()}
+            ).with_context(lr_recipe_transition=_LR_RECIPE_TRANSITION).write(
+                {"state": "archived"}
+            )
+            version.with_context(lr_recipe_transition=_LR_RECIPE_TRANSITION).write(
+                {
+                    "state": "published",
+                    "published_at": fields.Datetime.now(),
+                }
             )
         return True
 
     def action_archive(self):
         self.filtered(lambda version: version.state == "published").with_context(
-            lr_recipe_transition=True
+            lr_recipe_transition=_LR_RECIPE_TRANSITION
         ).write({"state": "archived"})
         return True
 
@@ -261,6 +303,7 @@ class LrRecipeLine(models.Model):
         string="Costo estimado",
         compute="_compute_cost_estimated",
         digits="Product Price",
+        groups="point_of_sale.group_pos_manager",
     )
 
     @api.depends("qty", "waste_pc", "ingredient_id.standard_price", "uom_id")

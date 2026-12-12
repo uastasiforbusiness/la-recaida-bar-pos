@@ -141,6 +141,10 @@ class LrConfigImport(models.TransientModel):
                 )
             if printer.company_id and printer.company_id not in self.env.companies:
                 raise AccessError(self.env._("La impresora pertenece a otra compania."))
+            if printer.company_id and printer.company_id != config.company_id:
+                raise AccessError(
+                    self.env._("La impresora no pertenece a este punto de venta.")
+                )
             values = {key: value for key, value in row.items() if key in PRINTER_FIELDS}
             self._lr_validate_printer_values(values)
             printers_plan.append((printer, values))

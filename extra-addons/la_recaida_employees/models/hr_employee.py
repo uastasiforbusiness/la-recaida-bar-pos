@@ -536,11 +536,24 @@ class HrEmployee(models.Model):
 
     @api.model
     def _lr_actor_employee(self):
-        """Empleado actor de la peticion: current_cashier_id del contexto."""
+        """Empleado actor de la peticion: vinculado al usuario autenticado.
+
+        current_cashier_id del contexto solo se usa como pista cuando el
+        usuario autenticado no tiene empleado asociado. Nunca se confia en el
+        contexto como prueba de identidad: un RPC no puede suplantar a otro
+        empleado salvo que sea manager.
+        """
+        employee = self.env.user.employee_id
+        if employee:
+            return employee
         cashier_id = self.env.context.get("current_cashier_id")
         if not cashier_id:
             return self.env["hr.employee"]
-        return self.env["hr.employee"].sudo().browse(cashier_id).exists()
+        employee = self.env["hr.employee"].browse(cashier_id).exists()
+        if employee and employee.user_id and employee.user_id.id != self.env.uid:
+            if not self.env.user.lr_is_pos_manager():
+                return self.env["hr.employee"]
+        return employee
 
     @api.model
     def _lr_actor_open_session(self, actor, config=None):
@@ -917,8 +930,22 @@ class HrEmployee(models.Model):
                     "job_id": employee.job_id.id or 0,
                     "department": employee.department_id.name or "",
                     "department_id": employee.department_id.id or 0,
-                    "phone": employee.work_phone or "",
-                    "email": employee.work_email or "",
+                    # L3: phone y email son PII de contacto; solo salen para
+                    # encargados o para el propio empleado. El resto ve vacio.
+                    "phone": (
+                        employee.work_phone or ""
+                        if manager
+                        or self.env.user.employee_id
+                        and self.env.user.employee_id.id == employee.id
+                        else ""
+                    ),
+                    "email": (
+                        employee.work_email or ""
+                        if manager
+                        or self.env.user.employee_id
+                        and self.env.user.employee_id.id == employee.id
+                        else ""
+                    ),
                     # El barcode inicia sesión en el POS: es una credencial y
                     # solo sale para encargados; lo mismo con la PII de contacto.
                     "barcode": employee.barcode if manager else "",

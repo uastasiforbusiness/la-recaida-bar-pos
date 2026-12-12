@@ -1,5 +1,11 @@
 from odoo import api, fields, models
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+# Sentinel privado para marcar que un conteo se está aplicando vía action_apply.
+_LR_COUNT_APPLY = object()
+
+# Campos que solo action_apply puede modificar.
+_LR_COUNT_APPLY_FIELDS = ("state", "applied_at", "applied_by_id")
 
 
 class LrInventoryCount(models.Model):
@@ -32,11 +38,18 @@ class LrInventoryCount(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # INV-6: rechazar crear un conteo ya aplicado directamente por RPC.
         for vals in vals_list:
-            if not vals.get("name") or vals.get("name") == "/":
-                vals["name"] = (
-                    self.env["ir.sequence"].sudo().next_by_code("lr.inventory.count")
-                    or "/"
+            if not isinstance(vals, dict):
+                continue
+            if (
+                vals.get("state") == "applied"
+                and self.env.context.get("lr_count_apply") is not _LR_COUNT_APPLY
+            ):
+                raise AccessError(
+                    self.env._(
+                        "Un conteo solo puede aplicarse mediante la acción de aplicar."
+                    )
                 )
         counts = super().create(vals_list)
         counts._lr_check_location()
@@ -55,6 +68,15 @@ class LrInventoryCount(models.Model):
                 )
 
     def write(self, vals):
+        # INV-6: reservar state, applied_at y applied_by_id a action_apply.
+        apply_fields = set(vals) & set(_LR_COUNT_APPLY_FIELDS)
+        if apply_fields and not getattr(self.env, "su", False):
+            if self.env.context.get("lr_count_apply") is not _LR_COUNT_APPLY:
+                raise AccessError(
+                    self.env._(
+                        "Un conteo solo puede aplicarse mediante la acción de aplicar."
+                    )
+                )
         if any(count.state == "applied" for count in self):
             blocked = set(vals) - {"note"}
             if blocked:
@@ -68,7 +90,7 @@ class LrInventoryCount(models.Model):
             if count.state == "applied":
                 continue
             count._lr_apply_lines()
-            count.write(
+            count.with_context(lr_count_apply=_LR_COUNT_APPLY).write(
                 {
                     "state": "applied",
                     "applied_at": fields.Datetime.now(),

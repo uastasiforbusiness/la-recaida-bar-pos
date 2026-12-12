@@ -2,6 +2,17 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 
+# Campos de depósito que solo un encargado puede modificar, y nunca sobre una
+# sesión ya cerrada (inmutabilidad de cierre).
+_LR_DEPOSIT_FIELDS = (
+    "lr_deposit_amount",
+    "lr_deposit_registered",
+    "lr_deposit_date",
+    "lr_deposit_by_id",
+    "lr_deposit_note",
+)
+
+
 class PosSession(models.Model):
     _inherit = "pos.session"
 
@@ -30,6 +41,26 @@ class PosSession(models.Model):
             session.lr_day_complete = bool(
                 session.state == "closed" and session.lr_deposit_registered
             )
+
+    def write(self, vals):
+        # A-2: bloquear escritura de campos de deposito por no-encargados,
+        # especialmente sobre sesiones cerradas (inmutabilidad de cierre).
+        deposit_fields = set(vals) & set(_LR_DEPOSIT_FIELDS)
+        if deposit_fields:
+            if not self.env.user.lr_is_pos_manager():
+                raise AccessError(
+                    self.env._(
+                        "Solo un encargado puede registrar o modificar el deposito de sesion."
+                    )
+                )
+            closed = self.filtered(lambda session: session.state == "closed")
+            if closed:
+                raise AccessError(
+                    self.env._(
+                        "No se puede modificar el deposito de una sesion ya cerrada."
+                    )
+                )
+        return super().write(vals)
 
     def lr_register_deposit(self, amount, note=False):
         """Registra el deposito bancario de una sesion ya cerrada."""

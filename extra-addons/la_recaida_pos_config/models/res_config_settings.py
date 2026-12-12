@@ -40,12 +40,6 @@ EXPORT_CONFIG_FIELDS = [
 PRINTER_FIELDS = ["name", "station", "ip", "port", "auto_print", "active"]
 CATEGORY_FIELDS = ["name", "kds_station"]
 
-LR_MANAGER_GROUPS = (
-    "base.group_system",
-    "la_recaida_pos_config.group_lr_config_manager",
-    "point_of_sale.group_pos_manager",
-)
-
 
 def lr_is_manager(user):
     # Autoridad unica en branding; LR_MANAGER_GROUPS deja de decidir.
@@ -162,6 +156,7 @@ class ResConfigSettings(models.TransientModel):
                 self.env._("Necesitas permisos de encargado para gestionar la configuracion del POS.")
             )
 
+    @api.private
     def lr_build_config_payload(self):
         """Build the v1 backup payload for ``pos_config_id`` (also used by the in-POS console)."""
         self.ensure_one()

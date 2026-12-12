@@ -428,6 +428,8 @@ class LrConsumeEvent(models.Model):
             config._lr_recompute_86(templates)
 
     def action_retry(self):
+        # INV-6: verificar acceso de escritura antes de reaplicar eventos.
+        self.check_access("write")
         self.filtered(lambda event: event.state in ("pending", "error"))._lr_apply()
         return True
 

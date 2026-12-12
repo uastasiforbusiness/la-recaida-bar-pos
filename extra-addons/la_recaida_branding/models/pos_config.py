@@ -183,7 +183,13 @@ class PosConfig(models.Model):
             product = product.browse(product_id).exists()
             if not product:
                 raise UserError(self.env._("El producto no existe."))
-            if product.company_id and product.company_id != config.company_id:
+            if not product.company_id:
+                raise AccessError(
+                    self.env._(
+                        "No se puede editar un producto global desde el consola de un POS."
+                    )
+                )
+            if product.company_id != config.company_id:
                 raise AccessError(
                     self.env._("El producto no pertenece a esta compañía.")
                 )
@@ -270,6 +276,7 @@ class PosConfig(models.Model):
                     "is_storable": True,
                     "sale_ok": True,
                     "available_in_pos": clean.get("available_in_pos", True),
+                    "company_id": config.company_id.id,
                 }
             )
             product = product.create(clean)
@@ -286,7 +293,13 @@ class PosConfig(models.Model):
         product = self.env["product.template"].browse(product_id).exists()
         if not product:
             raise UserError(self.env._("El producto no existe."))
-        if product.company_id and product.company_id != config.company_id:
+        if not product.company_id:
+            raise AccessError(
+                self.env._(
+                    "No se puede archivar un producto global desde la consola de un POS."
+                )
+            )
+        if product.company_id != config.company_id:
             raise AccessError(
                 self.env._("El producto no pertenece a esta compañía.")
             )

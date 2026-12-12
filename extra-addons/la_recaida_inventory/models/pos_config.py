@@ -3,6 +3,8 @@ import logging
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from .pos_order_line import _LR_SKIP_CONSUME  # noqa: F401  (sentinel de servidor)
+
 _logger = logging.getLogger(__name__)
 
 
@@ -137,6 +139,7 @@ class PosConfig(models.Model):
                 [
                     ("product_id", "in", product_ids),
                     ("location_id.usage", "=", "internal"),
+                    ("location_id.company_id", "in", (config.company_id.id, False)),
                 ],
                 ["product_id", "location_id", "quantity", "reserved_quantity"],
                 order="product_id, location_id",
@@ -674,7 +677,7 @@ class PosConfig(models.Model):
         before = {
             line.id: (line.qty, line.lr_consumed_qty) for line in source.lines
         }
-        context_self = self.with_context(lr_skip_inventory_consume=True)
+        context_self = self.with_context(lr_skip_inventory_consume=_LR_SKIP_CONSUME)
         result = super(PosConfig, context_self).lr_split_apply(
             config_id, source_order_id, label, items, operation_uuid
         )

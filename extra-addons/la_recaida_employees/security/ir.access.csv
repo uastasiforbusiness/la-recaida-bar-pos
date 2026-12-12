@@ -6,3 +6,4 @@ access_lr_pos_cash_drawer_pos_user,operar gaveta POS,lr.pos.cash.drawer,point_of
 access_lr_pos_cash_drawer_manager,gestionar gaveta POS,lr.pos.cash.drawer,point_of_sale.group_pos_manager,crud,
 access_lr_pos_cash_drawer_hr_manager,gestionar gaveta RRHH,lr.pos.cash.drawer,hr.group_hr_manager,crud,
 access_lr_pos_cash_drawer_company,restringir gaveta por compania,lr.pos.cash.drawer,,r,"[('company_id', 'in', company_ids)]"
+access_lr_pos_cash_drawer_company_crud,restringir gaveta por compania cud,lr.pos.cash.drawer,,cru,"[('company_id', 'in', company_ids)]"

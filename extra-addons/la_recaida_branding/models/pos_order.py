@@ -1,4 +1,4 @@
-from odoo import models
+from odoo import api, models
 from odoo.exceptions import AccessError
 
 
@@ -10,19 +10,35 @@ class PosOrder(models.Model):
     # Punto de venta.
     LR_PAY_ROLES = ("cashier", "manager", "restrictive")
 
-    def _lr_sync_pay_role(self):
-        """Rol POS del empleado que sincroniza, si pos_hr está activo.
+    # Comandos de x2many que alteran la lista de pagos de una orden.
+    _LR_PAY_WRITE_COMMANDS = (0, 1, 4, 5, 6)
 
-        Sin contexto valido se deniega (fail-closed): nunca manager por
-        defecto. El empleado que sincroniza es el actor; la autoria de la
-        orden la gobierna employees._lr_check_order_actor.
+    def _lr_actor_employee(self):
+        """Empleado actor de la petición: vinculado al usuario autenticado.
+
+        No se confia en `current_cashier_id` del contexto como prueba de
+        identidad: ese valor procede del cliente y puede ser inyectado por
+        RPC. Se usa solo como pista cuando el usuario autenticado no tiene
+        empleado asociado y el contexto lo proporciona explícitamente.
+        """
+        employee = self.env.user.employee_id
+        if employee:
+            return employee
+        cashier_id = self.env.context.get("current_cashier_id")
+        if not cashier_id:
+            return self.env["hr.employee"]
+        return self.env["hr.employee"].browse(cashier_id).exists()
+
+    def _lr_sync_pay_role(self):
+        """Rol POS del empleado que paga, si pos_hr está activo.
+
+        Vinculado al empleado del usuario autenticado, no al contexto del
+        cliente. Sin contexto valido se deniega (fail-closed): nunca manager
+        por defecto.
         """
         if not self.config_id.module_pos_hr:
             return "manager"
-        cashier_id = self.env.context.get("current_cashier_id")
-        if not cashier_id:
-            return "none"
-        employee = self.env["hr.employee"].sudo().browse(cashier_id).exists()
+        employee = self._lr_actor_employee()
         if not employee:
             return "none"
         config = self.config_id.sudo()
@@ -36,21 +52,41 @@ class PosOrder(models.Model):
                 return role
         return "supervised"
 
+    def _lr_has_pay_write_commands(self, payments):
+        """Devuelve True si hay algun comando de payment_ids que altere pagos."""
+        if not payments:
+            return False
+        for command in payments:
+            if not isinstance(command, (list, tuple)) or len(command) < 1:
+                continue
+            if command[0] in self._LR_PAY_WRITE_COMMANDS:
+                return True
+        return False
+
+    def _lr_check_pay_capability(self, payments):
+        """Rechaza escritura de pagos si el actor no tiene capacidad de cobro."""
+        if not self._lr_has_pay_write_commands(payments):
+            return
+        if not self.config_id.module_pos_hr:
+            return
+        actor = self._lr_actor_employee()
+        if not actor:
+            return
+        role = self._lr_sync_pay_role()
+        if role not in self.LR_PAY_ROLES:
+            raise AccessError(
+                self.env._(
+                    "El cobro se hace en Punto de venta con un cajero."
+                )
+            )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # B3/A-1: al alta de orden con pagos, el actor debe poder cobrar.
+        for vals in vals_list:
+            self._lr_check_pay_capability(vals.get("payment_ids"))
+        return super().create(vals_list)
+
     def write(self, vals):
-        payments = vals.get("payment_ids")
-        if payments:
-            role = self._lr_sync_pay_role()
-            if role not in self.LR_PAY_ROLES:
-                # Un comandero nunca registra pagos ni cierra órdenes.
-                new_payments = [
-                    command
-                    for command in payments
-                    if command[0] in (0, 1, 4)
-                ]
-                if new_payments:
-                    raise AccessError(
-                        self.env._(
-                            "El cobro se hace en Punto de venta con un cajero."
-                        )
-                    )
+        self._lr_check_pay_capability(vals.get("payment_ids"))
         return super().write(vals)

@@ -64,20 +64,16 @@ class LrInventory86(models.Model):
 
     @api.model
     def _lr_open_for(self, template):
-        """Causas abiertas de un platillo."""
+        """Causas abiertas de un platillo, filtradas por compañía."""
         if not template:
             return self.browse()
         return self.sudo().search(
             [
                 ("product_tmpl_id", "=", template.id),
                 ("released_at", "=", False),
+                ("company_id", "=", template.company_id.id or False),
             ]
         )
-
-    @api.model
-    def _lr_open_causes(self, template, kind=None):
-        causes = self._lr_open_for(template)
-        return causes.filtered(lambda cause: cause.kind == kind) if kind else causes
 
     @api.model
     def _lr_mark(self, template, kind, source=None, reason=None):
@@ -88,6 +84,7 @@ class LrInventory86(models.Model):
             ("kind", "=", kind),
             ("source_tmpl_id", "=", source.id if source else False),
             ("released_at", "=", False),
+            ("company_id", "=", template.company_id.id or False),
         ]
         existing = self.search(domain, limit=1)
         if existing:

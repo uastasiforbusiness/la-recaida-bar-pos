@@ -1,5 +1,19 @@
 from odoo import fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
+
+# Campos de configuracion administrativa que solo un encargado puede modificar.
+# El grupo viewer implica point_of_sale.group_pos_user, que en Odoo 20 tiene
+# lectura y escritura sobre pos.config; este write cierra esa brecha.
+_LR_CONFIG_ADMIN_FIELDS = (
+    "lr_theme",
+    "lr_floor_view",
+    "lr_menu_filter",
+    "lr_auto_86",
+    "lr_cash_float_amount",
+    "lr_drawer_require_note",
+    "lr_drawer_deposit_required",
+    "lr_drawer_block_clocked_in",
+)
 
 
 class PosConfig(models.Model):
@@ -48,3 +62,18 @@ class PosConfig(models.Model):
             "url": "/lr/pickup/%s/%s" % (config.id, config.access_token),
             "target": "new",
         }
+
+    def write(self, vals):
+        # A-3: rechazar escritura de campos administrativos de pos.config a
+        # viewers que no sean encargados. El grupo viewer implica
+        # point_of_sale.group_pos_user, que en Odoo 20 tiene lectura y
+        # escritura sobre pos.config; este write cierra esa brecha.
+        admin_fields = set(vals) & set(_LR_CONFIG_ADMIN_FIELDS)
+        if admin_fields:
+            if not self.env.user.lr_is_pos_manager():
+                raise AccessError(
+                    self.env._(
+                        "Solo un encargado puede modificar la configuracion del POS."
+                    )
+                )
+        return super().write(vals)

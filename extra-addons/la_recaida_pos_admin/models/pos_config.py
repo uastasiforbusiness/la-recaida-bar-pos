@@ -408,7 +408,11 @@ class PosConfig(models.Model):
         )
 
         audit_count = 0
-        if "auditlog.log" in self.env.registry:
+        # M-2: la auditoría transversal solo está disponible para administradores
+        # del sistema.
+        if "auditlog.log" in self.env.registry and self.env.user.has_group(
+            "base.group_system"
+        ):
             audit_count = self.env["auditlog.log"].sudo().search_count(
                 [("create_date", ">=", start), ("create_date", "<", end)]
             )
@@ -687,6 +691,7 @@ class PosConfig(models.Model):
                 [
                     ("product_id", "in", product_ids),
                     ("location_id.usage", "=", "internal"),
+                    ("location_id.company_id", "in", (config.company_id.id, False)),
                 ],
                 ["product_id", "location_id", "quantity", "reserved_quantity"],
                 order="product_id, location_id",
@@ -1436,32 +1441,34 @@ class PosConfig(models.Model):
         )
         audit_count = 0
         audit_rows = []
-        can_view_audit = self._lr_admin_is_manager()
-        if "auditlog.log" in self.env.registry:
+        # M-2: la auditoría transversal solo está disponible para administradores
+        # del sistema. Un encargado de POS no debe ver metadatos de operaciones
+        # de otras compañías ni de modelos ajenos al POS.
+        can_view_audit = self.env.user.has_group("base.group_system")
+        if "auditlog.log" in self.env.registry and can_view_audit:
             Audit = self.env["auditlog.log"].sudo()
             audit_count = Audit.search_count(
                 [("create_date", ">=", start), ("create_date", "<", end)]
             )
-            if can_view_audit:
-                rows = Audit.search_read(
-                    [],
-                    ["create_date", "user_id", "model_id", "method", "res_id", "name", "line_ids"],
-                    order="create_date desc, id desc",
-                    limit=100,
-                )
-                audit_rows = [
-                    {
-                        "id": row["id"],
-                        "date": fields.Datetime.to_string(row["create_date"]),
-                        "user": row["user_id"][1] if row["user_id"] else "—",
-                        "model": row["model_id"][1] if row["model_id"] else "—",
-                        "method": row["method"] or "",
-                        "record": row["name"] or "",
-                        "res_id": row["res_id"],
-                        "changes": len(row["line_ids"] or []),
-                    }
-                    for row in rows
-                ]
+            rows = Audit.search_read(
+                [],
+                ["create_date", "user_id", "model_id", "method", "res_id", "name", "line_ids"],
+                order="create_date desc, id desc",
+                limit=100,
+            )
+            audit_rows = [
+                {
+                    "id": row["id"],
+                    "date": fields.Datetime.to_string(row["create_date"]),
+                    "user": row["user_id"][1] if row["user_id"] else "—",
+                    "model": row["model_id"][1] if row["model_id"] else "—",
+                    "method": row["method"] or "",
+                    "record": row["name"] or "",
+                    "res_id": row["res_id"],
+                    "changes": len(row["line_ids"] or []),
+                }
+                for row in rows
+            ]
         open_sessions = self.env["pos.session"].search(
             [("config_id", "=", config.id), ("state", "=", "opened")]
         )
@@ -1531,15 +1538,15 @@ class PosConfig(models.Model):
         writer.writerow([])
         writer.writerow(["Formas de pago", "Monto"])
         for row in data["payments"]:
-            writer.writerow([row["name"], row["amount"]])
+            writer.writerow([self._lr_csv_cell(row["name"]), row["amount"]])
         writer.writerow([])
         writer.writerow(["Empleado", "Órdenes", "Monto"])
         for row in data["employees"]:
-            writer.writerow([row["name"], row["orders"], row["amount"]])
+            writer.writerow([self._lr_csv_cell(row["name"]), row["orders"], row["amount"]])
         writer.writerow([])
         writer.writerow(["Producto", "Cantidad", "Monto"])
         for row in data["products"]:
-            writer.writerow([row["name"], row["qty"], row["amount"]])
+            writer.writerow([self._lr_csv_cell(row["name"]), row["qty"], row["amount"]])
         writer.writerow([])
         writer.writerow(["KDS líneas", "Listas", "Tardadas", "Prom. preparación", "Prom. listo"])
         writer.writerow([
@@ -1550,6 +1557,14 @@ class PosConfig(models.Model):
             round(data["kds"]["avg_ready"], 2),
         ])
         return output.getvalue()
+
+    @staticmethod
+    def _lr_csv_cell(value):
+        """Neutraliza celdas de texto que podrían interpretarse como fórmulas de hoja
+        de cálculo (empiezan por =, +, -, @) añadiendo una comilla simple inicial."""
+        if isinstance(value, str) and value and value[0] in "=+-@":
+            return "'" + value
+        return value
 
     @api.model
     def lr_reports_pdf(self, config_id, period="today"):

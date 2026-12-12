@@ -45,4 +45,39 @@
         <field name="operation">crud</field>
         <field name="domain">[('version_id.company_id', 'in', company_ids)]</field>
     </record>
+
+    <record id="access_rule_lr_recipe_version_company" model="ir.access">
+        <field name="name">Versión de receta multi-compañía</field>
+        <field name="model_id" ref="model_lr_recipe_version"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('recipe_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="access_rule_lr_consume_event_company" model="ir.access">
+        <field name="name">Evento de consumo multi-compañía</field>
+        <field name="model_id" ref="model_lr_consume_event"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="access_rule_lr_waste_company" model="ir.access">
+        <field name="name">Merma multi-compañía</field>
+        <field name="model_id" ref="model_lr_waste"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="access_rule_lr_inventory_count_line_company" model="ir.access">
+        <field name="name">Línea de conteo multi-compañía</field>
+        <field name="model_id" ref="model_lr_inventory_count_line"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('count_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="access_rule_lr_inventory_86_company" model="ir.access">
+        <field name="name">Causa 86 multi-compañía</field>
+        <field name="model_id" ref="model_lr_inventory_86"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

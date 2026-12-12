@@ -8,6 +8,7 @@ class ProductProduct(models.Model):
         string="Costo estimado",
         compute="_compute_lr_cost",
         digits="Product Price",
+        groups="point_of_sale.group_pos_manager",
         help="Costo de la receta publicada; si no hay receta, el costo del producto.",
     )
     lr_cost_source = fields.Selection(
@@ -19,15 +20,24 @@ class ProductProduct(models.Model):
         string="Origen del costo",
         compute="_compute_lr_cost",
     )
+    lr_price_net = fields.Float(
+        string="Precio sin IVA",
+        compute="_compute_lr_price_net",
+        digits="Product Price",
+        groups="point_of_sale.group_pos_manager",
+        help="Precio de carta sin el IVA incluido; base del margen.",
+    )
     lr_margin = fields.Float(
         string="Margen por unidad",
         compute="_compute_lr_margin",
         digits="Product Price",
+        groups="point_of_sale.group_pos_manager",
     )
     lr_margin_pc = fields.Float(
         string="Margen (%)",
         compute="_compute_lr_margin",
         digits=(12, 2),
+        groups="point_of_sale.group_pos_manager",
     )
 
     @api.depends("standard_price", "lst_price")
@@ -54,7 +64,21 @@ class ProductProduct(models.Model):
                 product.lr_cost_estimated = 0.0
                 product.lr_cost_source = "none"
 
-    @api.depends("lr_cost_estimated", "lr_cost_source", "lst_price")
+    @api.depends("lst_price", "taxes_id")
+    def _compute_lr_price_net(self):
+        for product in self:
+            if not product.taxes_id:
+                product.lr_price_net = product.lst_price
+                continue
+            price = product.taxes_id.compute_all(
+                product.lst_price,
+                currency=self.env.company.currency_id,
+                quantity=1.0,
+                product=product,
+            )
+            product.lr_price_net = price["total_excluded"]
+
+    @api.depends("lr_cost_estimated", "lr_cost_source", "lr_price_net")
     def _compute_lr_margin(self):
         for product in self:
             if product.lr_cost_source == "none":
@@ -63,7 +87,8 @@ class ProductProduct(models.Model):
                 product.lr_margin = False
                 product.lr_margin_pc = False
                 continue
-            product.lr_margin = product.lst_price - product.lr_cost_estimated
+            price_net = product.lr_price_net
+            product.lr_margin = price_net - product.lr_cost_estimated
             product.lr_margin_pc = (
-                product.lr_margin / product.lst_price * 100.0 if product.lst_price else 0.0
+                product.lr_margin / price_net * 100.0 if price_net else 0.0
             )

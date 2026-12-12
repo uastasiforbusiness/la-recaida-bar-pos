@@ -1,8 +1,23 @@
 import logging
 
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 
 _logger = logging.getLogger(__name__)
+
+# Sentinel privado imposible de reproducir vía JSON-RPC (solo tipos JSON
+# básicos viajan por el contexto). Las llamadas internas del servidor lo
+# pasan por identidad; un cliente que envíe `lr_skip_inventory_consume: true`
+# recibe un bool, nunca este objeto.
+_LR_SKIP_CONSUME = object()
+
+# Campos técnicos de consumo: solo el servidor (vía sudo) puede escribirlos.
+# Un cajero no debe poder fijar `lr_consumed_qty` a `qty` para evitar el
+# descuento de ingredientes, ni alterar `lr_last_consume_event_id`.
+_LR_TECHNICAL_FIELDS = (
+    "lr_consumed_qty",
+    "lr_last_consume_event_id",
+)
 
 
 class PosOrderLine(models.Model):
@@ -23,6 +38,21 @@ class PosOrderLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # INV-1: rechazar inyección de campos técnicos de consumo desde RPC.
+        # Los valores por defecto del contexto (`default_<field>`), `ir.default`
+        # y `default_get` ya están resueltos en `vals` cuando llega aquí, por lo
+        # que bastan con revisar las claves presentes.
+        technical = set()
+        for vals in vals_list:
+            if isinstance(vals, dict):
+                technical |= set(vals) & set(_LR_TECHNICAL_FIELDS)
+        if technical and not getattr(self.env, "su", False):
+            raise AccessError(
+                self.env._(
+                    "Los campos de consumo de receta solo pueden modificarse "
+                    "internamente por el módulo de inventario."
+                )
+            )
         # `company_id` es un related almacenado que no siempre queda escrito
         # cuando la línea nace anidada en el `create` de la orden. Sin él, la
         # regla multi-compañía oculta la línea y un reintento de inventario no
@@ -303,9 +333,24 @@ class PosOrderLine(models.Model):
         return result
 
     def write(self, vals):
+        # INV-1: rechazar escritura de campos técnicos de consumo por no-sudo.
+        if isinstance(vals, dict):
+            technical = set(vals) & set(_LR_TECHNICAL_FIELDS)
+            if technical and not getattr(self.env, "su", False):
+                raise AccessError(
+                    self.env._(
+                        "Los campos de consumo de receta solo pueden modificarse "
+                        "internamente por el módulo de inventario."
+                    )
+                )
         previous_qty = {line.id: line.qty for line in self} if "qty" in vals else {}
         result = super().write(vals)
-        if self.env.context.get("lr_skip_inventory_consume"):
+        # INV-2: solo el servidor puede saltear el consumo mediante el sentinel
+        # privado. Un cliente que envíe `lr_skip_inventory_consume: true` recibe
+        # un bool, nunca este objeto, por lo que la comparación por identidad
+        # es segura.
+        skip = self.env.context.get("lr_skip_inventory_consume")
+        if skip is _LR_SKIP_CONSUME:
             return result
         for line in self:
             try:
@@ -321,13 +366,15 @@ class PosOrderLine(models.Model):
         return result
 
     def unlink(self):
-        if not self.env.context.get("lr_skip_inventory_consume"):
-            for line in self.filtered("lr_consumed_qty"):
-                try:
-                    line._lr_waste_cancelled_one()
-                except Exception:
-                    _logger.exception(
-                        "Inventario: fallo al registrar merma antes de borrar %s",
-                        line.id,
-                    )
+        skip = self.env.context.get("lr_skip_inventory_consume")
+        if skip is _LR_SKIP_CONSUME:
+            return super().unlink()
+        for line in self.filtered("lr_consumed_qty"):
+            try:
+                line._lr_waste_cancelled_one()
+            except Exception:
+                _logger.exception(
+                    "Inventario: fallo al registrar merma antes de borrar %s",
+                    line.id,
+                )
         return super().unlink()
