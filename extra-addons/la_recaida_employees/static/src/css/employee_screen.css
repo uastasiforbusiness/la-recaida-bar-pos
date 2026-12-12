@@ -344,72 +344,9 @@
     cursor: default;
 }
 
-.pos .lr-login-grid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    width: 100%;
-    max-width: 430px;
-    margin: 0 auto;
-}
-
-/* La rejilla de empleados y el panel de NIP se leen como una sola
-   tarjeta: mismo ancho, sin hueco y con un divisor tenue. El panel de
-   NIP lo añade pos_hr después de screen-login; la rejilla se ordena
-   justo debajo con flex order, sin tocar el marcado nativo. */
-.pos .login-overlay > .lr-login-grid + .screen-login {
-    flex-grow: 0 !important;
-    margin-top: auto;
-}
-
-.pos .login-overlay > .lr-login-grid {
-    order: 1;
-    margin-bottom: auto;
-    padding-top: 14px;
-}
-
-.pos .login-overlay > .w-100.d-flex.justify-content-center {
-    order: 2;
-}
-
 .pos .login-overlay .screen-login .bg-white.rounded {
     width: 430px;
     max-width: 100%;
-}
-
-.pos .lr-login-emp {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    border: 1px solid var(--lr-line-2);
-    background: var(--lr-surface);
-    color: var(--lr-text);
-    border-radius: 12px;
-    padding: 12px;
-    min-width: 92px;
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.pos .lr-login-emp img,
-.pos .lr-login-emp .lr-login-ava {
-    width: 48px;
-    height: 48px;
-    border-radius: 999px;
-    object-fit: cover;
-}
-
-.pos .lr-login-ava {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--lr-tile);
-    color: var(--lr-sand);
-    font-size: 18px;
-    font-weight: 600;
 }
 
 
