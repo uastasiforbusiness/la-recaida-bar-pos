@@ -27,7 +27,7 @@ Credenciales: nunca en código. Se usó el usuario `admin` y el NIP de la termin
 |---|---|---|
 | `la_recaida_branding` | PASS | 2 |
 | `la_recaida_pos_admin` | PASS | 1 |
-| `la_recaida_employees` | PASS con observaciones | 0 |
+| `la_recaida_employees` | PASS con observaciones | 1 |
 | `la_recaida_kds` | PASS con observaciones | 0 |
 | `la_recaida_pos_ops` | PASS con observaciones | 0 |
 
@@ -139,14 +139,92 @@ Caguama $70 y Quesadilla $85.
 | Enviar comanda | **PASS** | Aviso «Comanda enviada a barra y cocina»; mesa pasa a Ocupada $155.00 |
 | Cobro en efectivo | **PASS** | «Importe pagado $155.00»; orden `26POS/88-2-000001` en estado `paid` con pago Efectivo 155.00 |
 | Cierre de mesa | **PASS** | Mesa 1 vuelve a «Disponible / Libre»; contador «2 de 6 ocupadas» |
+| Reembolso en efectivo | **PASS** | Ticket $70 cobrado y reembolsado desde «Cuentas abiertas» → «Revisión» → «Reembolso». Orden `26POS/88-2-000003` con `is_refund=True`, total −70.00, pago Efectivo −70.00 y línea ligada a la original (`refunded_orderline_id`). La orden original queda `paid` con 70.00 y su pago intacto. |
+| Cierre de sesión con arqueo | **PASS** | Sesión `La Recaída Bar/00042` cerrada. Esperado en efectivo $925.00, contado $899.50, faltante $25.50 con nota. El extracto registra el faltante en una línea propia «Corrección de efectivo −25.50». |
 
 Sin errores en la consola del navegador durante el recorrido.
+
+### Cierre con arqueo: movimientos
+
+Antes del cierre el extracto tenía la línea 14 (corrección −375.00). Después del
+cierre sigue igual y solo se agregaron líneas nuevas:
+
+| Línea | Importe | Concepto |
+| --- | --- | --- |
+| 14 | −375.00 | Cash correction from La Recaída Bar/00042 (sin cambios) |
+| 15 | +995.00 | Pagos en efectivo de la sesión |
+| 16 | −70.00 | Reembolso en efectivo |
+| 17 | −25.50 | Corrección de efectivo (faltante contado) |
+
+Saldo inicial 375.00; esperado 925.00; contado y registrado 899.50. Ninguna línea
+anterior se editó ni se borró: el faltante se asienta como movimiento nuevo.
+
+- **Resuelto (auditoría):** antes el faltante quedaba solo en el asiento
+  contable. Ahora `pos.session.close_session_from_ui` registra un evento
+  `drawer_difference` con el monto (contado − esperado), el empleado que cerró,
+  la sesión, el POS y una nota. No toca movimientos: el asiento lo sigue creando
+  el núcleo. Ver «Cierre con diferencia: evento de auditoría» más abajo.
+- **Observación Media (operación):** el cierre se bloquea si hay cuentas en
+  borrador («No puede cerrar el PdV si aún hay órdenes del día en estado de
+  borrador»). Es el comportamiento del núcleo y protege cuentas abiertas; en un
+  turno real hay que cobrarlas o anularlas antes de cerrar.
+
+### Arqueo ciego (R16)
+
+| Caso | Resultado | Evidencia |
+| --- | --- | --- |
+| Servidor, cajero sin `lr_blind_cash_close` | **PASS** | `get_closing_control_data` con el usuario POS compartido y el cajero Mesero Prueba (id 6, `lr_blind_cash_close=False`) devuelve `blind=True` y **sin** `amount`, `opening` ni `payment_amount`. |
+| Servidor, encargado con el permiso | **PASS** | QA UI Auditoria (id 122, `lr_blind_cash_close=True`) recibe `amount=300.00`, `opening=300.00` y `payment_amount`. |
+
+- **Falla corregida (Alta):** el servidor entregaba el efectivo esperado a un cajero
+  sin `lr_blind_cash_close` cuando el usuario de Odoo estaba ligado a un encargado
+  (el caso normal del POS compartido: usuario `admin` → empleado Administrator,
+  rol manager). `_lr_actor_employee()` tomaba `res.users.employee_id` e ignoraba al
+  cajero que entró con PIN.
+- **Corrección:** `models/pos_session.py` agrega `_lr_closing_actor()`: acepta
+  `current_cashier_id` solo si ese empleado ya está en `logged_employee_ids` de la
+  sesión (prueba de PIN, no se puede suplantar desde el contexto); si no, usa el
+  actor anterior. Test de regresión:
+  `tests/test_blind_close.py::test_shared_pos_user_keeps_cashier_blind`.
+- **Pop-up:** con `blind=True`, `pos_blind_close.js` deja el conteo vacío y
+  `pos_blind_close.xml` oculta el esperado, el fondo y la diferencia hasta que se
+  teclea un conteo.
+- **No verificado en pantalla:** la sesión de Playwright se perdió al reiniciarse el
+  equipo y el contenedor `uastasi-odoo20-dev` quedó detenido. Falta abrir el cierre
+  en el POS y ver que no se muestre el esperado ni venga el conteo prellenado.
+- **Observación Media (operación):** el core solo muestra «Cerrar caja» al rol
+  `manager` (`pos_hr`, `canCloseSession`). Un cajero con `lr_can_close_session` no
+  puede cerrar la sesión desde el POS; esa capacidad aplica a su gaveta
+  `lr.pos.cash.drawer`. Por eso la prueba se hizo con un encargado y el permiso
+  apagado.
+- Tests `TestBlindCashClose` en una copia de staging: 5 pruebas, 0 fallas.
+
+### Cierre con diferencia: evento de auditoría
+
+Prueba en staging con la sesión `La Recaída Bar/00047`: esperado $300.00,
+contado $275.00 (faltante $25.00), cierre con el cajero Mesero Prueba.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Evento en `lr.audit.event` | **PASS** — `AUD/2026/000205`, tipo `drawer_difference`, monto −25.00, empleado Mesero Prueba, origen `session_close` |
+| Nota y detalle | **PASS** — «Cierre de sesión con faltante de efectivo…» y `esperado=300.0 contado=275.0` |
+| Movimientos | **PASS** — la línea 18 (−599.50) sigue igual; solo se agregó la línea 19 (−25.00). Saldo final 275.00 |
+| Cadena de hash | **PASS** — `_lr_verify` ok, 10 eventos, sin eslabón roto |
+
+- El evento queda como **sin aprobador** (`is_compliant = False`): el cierre no
+  pide una segunda firma. El reporte lo marca para revisión del dueño.
+- Tests `TestSessionDifferenceAudit`: 3 pruebas, 0 fallas (faltante, sobrante y
+  sin diferencia).
+- Solo se audita el efectivo. La diferencia de métodos de pago bancarios sigue
+  solo en su asiento de corrección.
 
 ## No verificado
 
 - Cobro con tarjeta, propina, cambio y pago mixto.
 - Comanda impresa y su delta.
-- Reembolso, cancelación y cierre de sesión con arqueo.
+- Cancelación de líneas enviadas.
+- El pop-up de arqueo ciego en el navegador (solo se confirmó la respuesta del
+  servidor y el código del pop-up).
 - Cualquier flujo escrito en producción: no se tocó la base real.
 
 ## Archivos modificados
@@ -154,6 +232,12 @@ Sin errores en la consola del navegador durante el recorrido.
 - `extra-addons/la_recaida_branding/static/src/css/pos_shell.css`
 - `extra-addons/la_recaida_pos_admin/models/pos_config.py`
 - `extra-addons/la_recaida_pos_admin/static/src/xml/admin_screen.xml`
+- `extra-addons/la_recaida_employees/models/pos_session.py`
+- `extra-addons/la_recaida_employees/tests/test_blind_close.py`
+- `extra-addons/la_recaida_audit/models/pos_session.py` (nuevo)
+- `extra-addons/la_recaida_audit/models/__init__.py`
+- `extra-addons/la_recaida_audit/tests/test_session_difference.py` (nuevo)
+- `extra-addons/la_recaida_audit/tests/__init__.py`
 - `.gitignore` (`.env.test`)
 
 ## Nota de despliegue
