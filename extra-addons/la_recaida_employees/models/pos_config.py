@@ -33,6 +33,12 @@ class PosConfig(models.Model):
         default=False,
         help="Si esta apagado, el checklist solo avisa (comportamiento normal).",
     )
+    lr_require_open_drawer = fields.Boolean(
+        string="Exigir gaveta abierta para cobrar efectivo",
+        default=False,
+        help="Si esta activo, un pago en efectivo exige una gaveta abierta "
+        "en la sesion. Apagado por defecto para no bloquear el cobro.",
+    )
 
     @api.constrains(*ROLE_FIELDS)
     def _lr_check_role_lists_disjoint(self):
