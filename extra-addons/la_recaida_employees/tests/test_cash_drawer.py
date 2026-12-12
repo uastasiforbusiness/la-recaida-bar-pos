@@ -192,6 +192,30 @@ class TestCashDrawer(TransactionCase):
             current_cashier_id=self.cashier.id
         )._lr_check_pay_capability(payload)
 
+    def test_cash_payment_create_requires_open_drawer_when_enabled(self):
+        self.config.lr_require_open_drawer = True
+        vals = {
+            "session_id": self.session.id,
+            "config_id": self.config.id,
+            "amount_tax": 0,
+            "amount_total": 50.0,
+            "amount_paid": 50.0,
+            "amount_return": 0,
+            "state": "draft",
+            "payment_ids": [
+                (0, 0, {"payment_method_id": self.cash_pm.id, "amount": 50.0})
+            ],
+        }
+        with self.assertRaises(AccessError):
+            self.env["pos.order"].with_context(
+                current_cashier_id=self.cashier.id
+            ).create(dict(vals))
+        self._open()
+        order = self.env["pos.order"].with_context(
+            current_cashier_id=self.cashier.id
+        ).create(dict(vals))
+        self.assertTrue(order)
+
     def test_cash_payment_lockdown(self):
         self._open()
         payload = {
