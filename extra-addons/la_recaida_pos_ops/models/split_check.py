@@ -4,6 +4,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
 
 
 class PosConfig(models.Model):
@@ -371,7 +372,9 @@ class PosConfig(models.Model):
                     # estación todavía no ha confirmado en la línea original.
                     kds_values["kds_state"] = "done"
                 new_line = line.with_context(
-                    lr_skip_kds_print=True, **skip
+                    lr_skip_kds_print=True,
+                    lr_kds_internal=_LR_KDS_INTERNAL,
+                    **skip,
                 ).copy({"order_id": child.id, "qty": qty, **kds_values})
                 new_line.with_context(**skip).write(
                     new_line._compute_amount_line_all(qty)

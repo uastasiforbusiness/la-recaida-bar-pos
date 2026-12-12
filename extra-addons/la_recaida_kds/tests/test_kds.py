@@ -1,6 +1,7 @@
 from unittest import mock
 
 from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+from odoo.addons.la_recaida_kds.models import kds_printer
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
@@ -62,11 +63,28 @@ class TestKdsComandas(CommonPosTest):
         line = self._create_order().lines
         with self.assertRaises(AccessError):
             line.write({"kds_sent_at": False})
+        with self.assertRaises(AccessError):
+            line.write({"kds_state": "done"})
         self.assertTrue(line.kds_sent_at)
         line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
             {"kds_sent_at": False}
         )
         self.assertFalse(line.kds_sent_at)
+
+    def test_send_tracked_retries_and_warns(self):
+        with (
+            mock.patch.object(
+                kds_printer, "_send_payload", return_value=True
+            ) as send
+        ):
+            kds_printer._send_tracked("192.0.2.10", 9100, b"x", "now")
+        self.assertEqual(send.call_count, 1)
+
+        with mock.patch.object(
+            kds_printer, "_send_payload", return_value=False
+        ) as failed:
+            kds_printer._send_tracked("192.0.2.10", 9100, b"x", "now")
+        self.assertEqual(failed.call_count, 2)
 
     def test_split_child_prints_root_note(self):
         if "lr_split_root_id" not in self.env["pos.order"]._fields:
@@ -85,7 +103,9 @@ class TestKdsComandas(CommonPosTest):
     def test_cancel_does_not_mark_delivered_line(self):
         order = self._create_order()
         line = order.lines
-        line.write({"kds_state": "done", "lr_kds_event": "modified"})
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"kds_state": "done", "lr_kds_event": "modified"}
+        )
         order.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
             {"state": "cancel"}
         )
@@ -296,8 +316,12 @@ class TestKdsComandas(CommonPosTest):
         line.kds_set_state("done")
         self.assertTrue(line.kds_done_at)
         sent_at = line.kds_sent_at
-        line.lr_kds_event = "partial_cancel"
-        line.lr_kds_confirmed_at = line.kds_done_at
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {
+                "lr_kds_event": "partial_cancel",
+                "lr_kds_confirmed_at": line.kds_done_at,
+            }
+        )
         line.kds_set_state("new")
         self.assertEqual(line.kds_state, "new")
         self.assertGreaterEqual(line.kds_sent_at, sent_at)

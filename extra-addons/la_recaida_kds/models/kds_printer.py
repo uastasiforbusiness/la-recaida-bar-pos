@@ -3,6 +3,7 @@ import logging
 import re
 import socket
 import textwrap
+import time
 from threading import Thread
 
 from odoo import api, fields, models
@@ -48,6 +49,19 @@ def _send_many(targets, payload):
     """Un hilo por impresora: una impresora caída no retrasa a las demás."""
     for ip, port in targets:
         Thread(target=_send_payload, args=(ip, port, payload), daemon=True).start()
+
+
+def _send_tracked(printer_ip, printer_port, payload, printed_at):
+    """Reintenta el envío y deja un warning del ticket no impreso."""
+    for _ in range(2):
+        if _send_payload(printer_ip, printer_port, payload):
+            return
+        time.sleep(0.5)
+    _logger.warning(
+        "KDS: comanda no impresa tras reintentos. Reimprima desde la pantalla "
+        "KDS (kds_sent_at=%s).",
+        printed_at or "",
+    )
 
 
 class KdsPrinter(models.Model):
@@ -234,6 +248,25 @@ class KdsPrinter(models.Model):
         payload = self._ticket_bytes(order, station, lines, qty_by_line=qty_by_line)
         if not payload:
             return False
-        targets = [(printer.ip, int(printer.port or 9100)) for printer in printers]
-        self.env.cr.postcommit.add(lambda: _send_many(targets, payload))
+        self.env.cr.postcommit.add(
+            lambda: self._lr_send_after_commit(payload, printers)
+        )
         return True
+
+    def _lr_send_after_commit(self, payload, printers):
+        """Después del commit: envía, reintenta y registra fallos por impresora.
+
+        Corre fuera de la transacción: el hilo no toca el ORM. Una impresora
+        caída no bloquea el cobro y no acumula tickets pendientes.
+        """
+        for printer in printers:
+            Thread(
+                target=_send_tracked,
+                args=(
+                    printer.ip,
+                    int(printer.port or 9100),
+                    payload,
+                    fields.Datetime.now(),
+                ),
+                daemon=True,
+            ).start()
