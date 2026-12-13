@@ -42,14 +42,39 @@ class PosConfig(models.Model):
             raise UserError(self.env._("El identificador de la operación no es válido."))
         return value.strip()
 
-    def _lr_split_already_applied(self, operation_uuid):
+    def _lr_split_replay(self, operation_uuid):
         if not operation_uuid:
             return False
-        return bool(
-            self.env["lr.pos.operation"].sudo().search_count(
-                [("operation_type", "=", "split_check"), ("payload", "=", operation_uuid)]
+        op = (
+            self.env["lr.pos.operation"]
+            .sudo()
+            .search(
+                [
+                    ("operation_type", "=", "split_check"),
+                    ("payload", "=", operation_uuid),
+                ],
+                limit=1,
             )
         )
+        child = op.target_order_id
+        if child and child.exists() and child.lr_is_split_child:
+            return {
+                "child_id": child.id,
+                "child_uuid": child.uuid,
+                "replayed": True,
+            }
+        return False
+
+    def _lr_lock_order(self, order):
+        """Serializa operaciones sobre la misma cuenta origen.
+
+        Sin el lock, dos requests leen las lineas antes de moverlas y ambos
+        crean una hija con la misma cantidad.
+        """
+        self.env.cr.execute(
+            "SELECT id FROM pos_order WHERE id = %s FOR UPDATE", (order.id,)
+        )
+        order.invalidate_recordset()
 
     def _lr_split_label(self, label, source):
         if label is not None and not isinstance(label, str):
@@ -297,22 +322,20 @@ class PosConfig(models.Model):
         self._lr_split_require_user()
         self._lr_split_require_enabled(config)
         operation_uuid = self._lr_split_operation_uuid(operation_uuid)
-        if self._lr_split_already_applied(operation_uuid):
-            # Reintento de la misma operación: devolver el resultado previo
-            # sin crear una segunda cuenta hija.
-            op = (
-                self.env["lr.pos.operation"]
-                .sudo()
-                .search([("operation_type", "=", "split_check"), ("payload", "=", operation_uuid)], limit=1)
-            )
-            child = op.target_order_id
-            if child and child.exists() and child.lr_is_split_child:
-                return {"child_id": child.id, "child_uuid": child.uuid, "replayed": True}
+        replay = self._lr_split_replay(operation_uuid)
+        if replay:
+            return replay
         source = self.env["pos.order"].browse(
             self._lr_split_id(source_order_id, "la cuenta origen")
         ).exists()
         if not source or source.config_id != config:
             raise UserError(self.env._("La cuenta origen no existe."))
+        self._lr_lock_order(source)
+        # Otro request pudo completar la misma operación mientras esperaba
+        # el lock: se devuelve su resultado en vez de dividir otra vez.
+        replay = self._lr_split_replay(operation_uuid)
+        if replay:
+            return replay
         self._lr_split_validate(source, config)
         if not isinstance(items, (list, tuple)) or not items:
             raise UserError(self.env._("Selecciona al menos un producto."))
