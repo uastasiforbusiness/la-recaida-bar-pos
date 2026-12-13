@@ -629,15 +629,16 @@ class LrAuditReport(models.TransientModel):
             data = report[field_name]
             if not data:
                 continue
-            if isinstance(data, bytes):
-                data = base64.b64encode(data)
+            if isinstance(data, str):
+                # Odoo 20 crea adjuntos con `raw` (bytes); un str viene en base64.
+                data = base64.b64decode(data)
             attachments.append(
                 self.env["ir.attachment"]
                 .sudo()
                 .create(
                     {
                         "name": f"auditoria-{date_from}_{date_to}.{suffix}",
-                        "datas": data,
+                        "raw": data,
                         "mimetype": mimetype,
                         "res_model": "res.company",
                         "res_id": company.id,
@@ -660,7 +661,6 @@ class LrAuditReport(models.TransientModel):
                     "attachment_ids": [
                         fields.Command.link(attachment) for attachment in attachments
                     ],
-                    "company_id": company.id,
                 }
             )
         )
@@ -668,6 +668,16 @@ class LrAuditReport(models.TransientModel):
             mail.send()
         except Exception as exc:  # noqa: BLE001 - el cron no debe caerse
             company.write({"lr_audit_delivery_last_error": str(exc)[:500]})
+            return False
+        if mail.state == "exception":
+            # send() no levanta cuando falta el servidor de correo: el estado sí.
+            company.write(
+                {
+                    "lr_audit_delivery_last_error": (
+                        mail.failure_reason or "El correo no salió."
+                    )[:500]
+                }
+            )
             return False
         company.write(
             {
