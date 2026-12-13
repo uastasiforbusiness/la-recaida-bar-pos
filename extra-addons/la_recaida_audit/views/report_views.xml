@@ -439,6 +439,70 @@
         </field>
     </record>
 
+    <!-- ===================== Salón y comensales ===================== -->
+    <record id="view_lr_audit_floor_pivot" model="ir.ui.view">
+        <field name="name">lr.audit.floor.pivot</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Rotación de salón">
+                <field name="table_id" type="row"/>
+                <field name="date_order" interval="day" type="col"/>
+                <field name="id" type="measure"/>
+                <field name="customer_count" type="measure"/>
+                <field name="amount_total" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_floor_list" model="ir.ui.view">
+        <field name="name">lr.audit.floor.list</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <list string="Salón y comensales" create="false" edit="false" delete="false">
+                <field name="date_order"/>
+                <field name="table_id"/>
+                <field name="customer_count" sum="Comensales"/>
+                <field name="amount_total" sum="Venta"/>
+                <field name="employee_id" optional="show"/>
+                <field name="state"/>
+                <field name="name" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_lr_audit_floor_search" model="ir.ui.view">
+        <field name="name">lr.audit.floor.search</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <search string="Salón y comensales">
+                <field name="name"/>
+                <field name="table_id"/>
+                <field name="employee_id"/>
+                <filter name="filter_date" string="Fecha" date="date_order"/>
+                <filter name="filter_state" string="Cobradas" domain="[('state', 'in', ['paid', 'done'])]"/>
+                <group>
+                    <filter name="group_table" string="Mesa" context="{'group_by': 'table_id'}"/>
+                    <filter name="group_day" string="Día" context="{'group_by': 'date_order:day'}"/>
+                    <filter name="group_employee" string="Mesero" context="{'group_by': 'employee_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_lr_audit_floor" model="ir.actions.act_window">
+        <field name="name">Salón y comensales</field>
+        <field name="res_model">pos.order</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_lr_audit_floor_list')}), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_lr_audit_floor_pivot')})]"/>
+        <field name="search_view_id" ref="view_lr_audit_floor_search"/>
+        <field name="domain">[('table_id', '!=', False)]</field>
+        <field name="context">{'search_default_filter_date': 1, 'search_default_filter_state': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin cuentas con mesa en el periodo</p>
+            <p>Rotación por mesa y día con comensales y ticket. Las cuentas de mostrador y barra no tienen mesa y no aparecen aquí.</p>
+        </field>
+    </record>
+
     <!-- ===================== Sesiones ===================== -->
     <record id="view_lr_audit_sessions_list" model="ir.ui.view">
         <field name="name">lr.audit.sessions.list</field>

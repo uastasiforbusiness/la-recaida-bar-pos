@@ -38,17 +38,19 @@
               parent="menu_lr_audit_root" action="action_lr_audit_pmix" sequence="11"/>
     <menuitem id="menu_lr_audit_refunds" name="Reembolsos"
               parent="menu_lr_audit_root" action="action_lr_audit_refunds" sequence="12"/>
+    <menuitem id="menu_lr_audit_floor" name="Salón y comensales"
+              parent="menu_lr_audit_root" action="action_lr_audit_floor" sequence="13"/>
     <menuitem id="menu_lr_audit_kds" name="Comandas y KDS"
-              parent="menu_lr_audit_root" action="action_lr_audit_kds" sequence="13"/>
+              parent="menu_lr_audit_root" action="action_lr_audit_kds" sequence="14"/>
     <menuitem id="menu_lr_audit_sessions" name="Sesiones y cierre"
-              parent="menu_lr_audit_root" action="action_lr_audit_sessions" sequence="14"/>
+              parent="menu_lr_audit_root" action="action_lr_audit_sessions" sequence="15"/>
     <menuitem id="menu_lr_audit_technical" name="Bitácora técnica"
-              parent="menu_lr_audit_root" action="action_lr_audit_technical" sequence="15"/>
+              parent="menu_lr_audit_root" action="action_lr_audit_technical" sequence="16"/>
     <menuitem id="menu_lr_audit_pack" name="Paquetes de evidencia"
-              parent="menu_lr_audit_root" action="action_lr_audit_pack" sequence="16"/>
+              parent="menu_lr_audit_root" action="action_lr_audit_pack" sequence="17"/>
 
     <menuitem id="menu_lr_audit_waste_root" name="Mermas y consumo"
-              parent="menu_lr_audit_root" sequence="17"
+              parent="menu_lr_audit_root" sequence="18"
               groups="la_recaida_audit.group_lr_audit_viewer"/>
     <menuitem id="menu_lr_audit_waste" name="Mermas"
               parent="menu_lr_audit_waste_root" action="action_lr_audit_waste" sequence="1"/>
