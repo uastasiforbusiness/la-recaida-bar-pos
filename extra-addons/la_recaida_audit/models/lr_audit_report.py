@@ -422,6 +422,14 @@ class LrAuditReport(models.TransientModel):
             )
         else:
             writer.writerow(["Sin registros de asistencia en el periodo"])
+        if not labor["totals"]["hours"]:
+            writer.writerow(
+                [
+                    "AVISO",
+                    "No hay horas de asistencia (hr.attendance) en el periodo: "
+                    "venta/hora y propina/hora quedan en cero.",
+                ]
+            )
         self.write(
             {"csv_file": BinaryBytes(output.getvalue().encode("utf-8-sig"))}
         )
@@ -567,6 +575,14 @@ class LrAuditReport(models.TransientModel):
         else:
             story.append(
                 Paragraph("Sin registros de asistencia en el periodo.", styles["Normal"])
+            )
+        if not labor["totals"]["hours"]:
+            story.append(
+                Paragraph(
+                    "No hay horas de asistencia (hr.attendance) en el periodo: la "
+                    "venta y las propinas por hora no se pueden calcular.",
+                    styles["Normal"],
+                )
             )
         if data["over_threshold"]:
             story += [
