@@ -258,6 +258,7 @@ class TestAdminServices(TransactionCase):
 
     def test_pos_manager_can_edit_catalog_and_inventory(self):
         manager_config = self.config.with_user(self.manager)
+        self.config.lr_auto_86 = False
         product_id = manager_config.lr_catalog_save(
             self.config.id,
             False,
