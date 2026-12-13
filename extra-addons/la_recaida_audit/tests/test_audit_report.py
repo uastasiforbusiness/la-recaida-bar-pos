@@ -17,7 +17,10 @@ class TestAuditReport(TransactionCase):
         )
 
     def test_empty_period_returns_zeroed_totals(self):
-        data = self._report()._lr_data()
+        report = self.env["lr.audit.report"].create(
+            {"date_from": "2000-01-01", "date_to": "2000-01-01"}
+        )
+        data = report._lr_data()
         self.assertEqual(data["totals"]["sales"], 0.0)
         self.assertEqual(data["totals"]["voids_count"], 0)
         self.assertEqual(data["rows"], [])

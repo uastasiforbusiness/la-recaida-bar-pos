@@ -1,6 +1,7 @@
 from unittest import mock
 
 from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+from odoo.addons.la_recaida_kds.controllers.kds import KdsController
 from odoo.addons.la_recaida_kds.models import kds_print_job
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
@@ -59,6 +60,20 @@ class TestKdsComandas(CommonPosTest):
         return self.env["restaurant.order.course"].create(
             {"order_id": order.id, "name": name, "fired": fired}
         )
+
+    def test_ticket_html_renders_and_escapes_notes(self):
+        order = self._create_order()
+        line = order.lines
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"customer_note": "<b>sin cebolla</b>"}
+        )
+        order.write({"general_customer_note": "<script>alert(1)</script>"})
+        html = KdsController()._kds_ticket_html(order, "bar")
+        self.assertIn("La Recaída Bar", html)
+        self.assertIn("&lt;b&gt;sin cebolla&lt;/b&gt;", html)
+        self.assertNotIn("<b>sin cebolla</b>", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+        self.assertNotIn("<script>alert(1)</script>", html)
 
     def test_client_cannot_clear_kds_sent_at(self):
         line = self._create_order().lines
