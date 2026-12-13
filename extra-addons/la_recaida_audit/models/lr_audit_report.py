@@ -1,6 +1,7 @@
 import csv
 import io
 from datetime import datetime, time
+from typing import cast
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -235,6 +236,89 @@ class LrAuditReport(models.TransientModel):
         }
 
     # ------------------------------------------------------------------
+    # Mano de obra
+    # ------------------------------------------------------------------
+    @api.model
+    def _lr_labor_data(self, data):
+        """Horas trabajadas y productividad por empleado en el periodo.
+
+        hr.attendance pertenece a RR. HH.: se lee con sudo porque el reporte es
+        de gestión (los mismos grupos que ya ven propinas y diferencias de
+        caja) y las reglas de asistencia limitan cada usuario a sus propios
+        registros. Un turno abierto se recorta a ahora, no se toma como cero.
+        """
+        Attendance = self.env["hr.attendance"].sudo()
+        start = datetime.combine(self.date_from, time.min)
+        end = datetime.combine(self.date_to, time.max)
+        now = fields.Datetime.now()
+        domain = [
+            ("check_in", "<=", end),
+            "|",
+            ("check_out", "=", False),
+            ("check_out", ">=", start),
+        ]
+        hours = {}
+        for att in Attendance.search(domain):
+            check_in = cast("datetime", att.check_in)
+            check_out = cast("datetime", att.check_out or now)
+            begin = cast("datetime", max(check_in, start))
+            finish = cast("datetime", min(check_out, end))
+            if finish > begin:
+                hours[att.employee_id.id] = hours.get(
+                    att.employee_id.id, 0.0
+                ) + (finish - begin).total_seconds() / 3600.0
+        rows = []
+        by_employee = {
+            row["employee_id"]: row for row in data["rows"] if row["employee_id"]
+        }
+        for employee_id in sorted(set(hours) | set(by_employee)):
+            sold = by_employee.get(employee_id)
+            if sold is None:
+                # Con horas pero sin ventas: no se pierde la fila.
+                sold = self._lr_empty_row()
+                sold["name"] = (
+                    self.env["hr.employee"].browse(employee_id).name
+                    or "Empleado sin nombre"
+                )
+            hours_worked = round(hours.get(employee_id, 0.0), 2)
+            rows.append(
+                {
+                    "employee_id": employee_id,
+                    "name": sold["name"],
+                    "hours": hours_worked,
+                    "orders": sold["orders"],
+                    "revenue": sold["revenue"],
+                    "tax": sold["tax"],
+                    "tips": sold["tips"],
+                    "sales_per_hour": (
+                        sold["revenue"] / hours_worked if hours_worked else 0.0
+                    ),
+                    "tips_per_hour": sold["tips"] / hours_worked if hours_worked else 0.0,
+                    "orders_per_hour": (
+                        sold["orders"] / hours_worked if hours_worked else 0.0
+                    ),
+                }
+            )
+        rows.sort(key=lambda row: -row["hours"])
+        totals = {
+            "hours": round(sum(row["hours"] for row in rows), 2),
+            "orders": sum(row["orders"] for row in rows),
+            "revenue": sum(row["revenue"] for row in rows),
+            "tax": sum(row["tax"] for row in rows),
+            "tips": sum(row["tips"] for row in rows),
+        }
+        totals["sales_per_hour"] = (
+            totals["revenue"] / totals["hours"] if totals["hours"] else 0.0
+        )
+        totals["tips_per_hour"] = (
+            totals["tips"] / totals["hours"] if totals["hours"] else 0.0
+        )
+        totals["orders_per_hour"] = (
+            totals["orders"] / totals["hours"] if totals["hours"] else 0.0
+        )
+        return {"rows": rows, "totals": totals}
+
+    # ------------------------------------------------------------------
     # Exportaciones
     # ------------------------------------------------------------------
     @api.model
@@ -295,6 +379,49 @@ class LrAuditReport(models.TransientModel):
         writer.writerow(["Propina en líneas TIPS", f"{data['tip_lines']:.2f}"])
         writer.writerow(["Propina en pos.order.tip_amount", f"{data['tip_reported']:.2f}"])
         writer.writerow(["Brecha de propina", f"{data['tip_gap']:.2f} {currency.name}"])
+        labor = self._lr_labor_data(data)
+        writer.writerow([])
+        writer.writerow(["Mano de obra y productividad"])
+        writer.writerow(
+            [
+                "Empleado",
+                "Horas",
+                "Cuentas",
+                "Cuentas/hora",
+                "Venta",
+                "Venta/hora",
+                "Propina",
+                "Propina/hora",
+            ]
+        )
+        for row in labor["rows"]:
+            writer.writerow(
+                [
+                    LrAuditPack._lr_csv_cell(row["name"]),
+                    f"{row['hours']:.2f}",
+                    row["orders"],
+                    f"{row['orders_per_hour']:.2f}",
+                    f"{row['revenue']:.2f}",
+                    f"{row['sales_per_hour']:.2f}",
+                    f"{row['tips']:.2f}",
+                    f"{row['tips_per_hour']:.2f}",
+                ]
+            )
+        if labor["rows"]:
+            writer.writerow(
+                [
+                    "TOTAL",
+                    f"{labor['totals']['hours']:.2f}",
+                    labor["totals"]["orders"],
+                    f"{labor['totals']['orders_per_hour']:.2f}",
+                    f"{labor['totals']['revenue']:.2f}",
+                    f"{labor['totals']['sales_per_hour']:.2f}",
+                    f"{labor['totals']['tips']:.2f}",
+                    f"{labor['totals']['tips_per_hour']:.2f}",
+                ]
+            )
+        else:
+            writer.writerow(["Sin registros de asistencia en el periodo"])
         self.write(
             {"csv_file": BinaryBytes(output.getvalue().encode("utf-8-sig"))}
         )
@@ -405,6 +532,42 @@ class LrAuditReport(models.TransientModel):
                 ]
             )
         story.append(table(body, highlight=False))
+        labor = self._lr_labor_data(data)
+        story += [
+            Spacer(1, 12),
+            Paragraph("Mano de obra y productividad", styles["Heading3"]),
+        ]
+        if labor["rows"]:
+            story.append(
+                table(
+                    [["Empleado", "Horas", "Cuentas", "Ctas/h", "Venta/h", "Propina/h"]]
+                    + [
+                        [
+                            Paragraph(row["name"], styles["Normal"]),
+                            f"{row['hours']:.2f}",
+                            row["orders"],
+                            f"{row['orders_per_hour']:.2f}",
+                            f"{row['sales_per_hour']:.2f}",
+                            f"{row['tips_per_hour']:.2f}",
+                        ]
+                        for row in labor["rows"]
+                    ]
+                    + [
+                        [
+                            "TOTAL",
+                            f"{labor['totals']['hours']:.2f}",
+                            labor["totals"]["orders"],
+                            f"{labor['totals']['orders_per_hour']:.2f}",
+                            f"{labor['totals']['sales_per_hour']:.2f}",
+                            f"{labor['totals']['tips_per_hour']:.2f}",
+                        ]
+                    ]
+                )
+            )
+        else:
+            story.append(
+                Paragraph("Sin registros de asistencia en el periodo.", styles["Normal"])
+            )
         if data["over_threshold"]:
             story += [
                 Spacer(1, 12),
