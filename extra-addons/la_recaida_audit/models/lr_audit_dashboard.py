@@ -169,6 +169,72 @@ class LrAuditDashboard(models.TransientModel):
             for day, amount in raw_series
         ]
 
+        # Secciones nuevas del resumen reutilizando el mismo cálculo: si se
+        # duplicara aquí, el dashboard y el PDF podrían dar números distintos.
+        report = self.env["lr.audit.report"].new(
+            {
+                "date_from": start_date,
+                "date_to": end_date,
+                "company_id": company.id,
+                "config_id": False,
+            }
+        )
+        labor = report._lr_labor_data(report._lr_data())
+        floor = report._lr_floor_data()
+        inventory = report._lr_inventory_data()
+        offline = report._lr_offline_data()
+
+        extras = {
+            "labor_hours": labor["totals"]["hours"],
+            "sales_per_hour": money(labor["totals"]["sales_per_hour"]),
+            "tips_per_hour": money(labor["totals"]["tips_per_hour"]),
+            "tables": len(floor["rows"]),
+            "guests": floor["totals"]["guests"],
+            "avg_turn_minutes": round(floor["totals"]["avg_minutes"] or 0.0, 1),
+            "per_guest": money(floor["totals"]["per_guest"]),
+            "inventory_variance": money(inventory["totals"]["variance_value"]),
+            "inventory_variance_pct": round(
+                inventory["totals"]["variance_pct"] or 0.0, 1
+            ),
+            "offline_late": offline["late"],
+            "offline_late_amount": money(offline["late_amount"]),
+            "offline_max_lag": round(offline["max_lag"] or 0.0, 1),
+            "offline_skew": offline["skew"],
+        }
+        panels = {
+            "floor": [
+                {
+                    "name": row["name"],
+                    "floor": row["floor"],
+                    "orders": row["orders"],
+                    "guests": row["guests"],
+                    "minutes": round(row["avg_minutes"] or 0.0, 1),
+                    "revenue": money(row["revenue"]),
+                }
+                for row in floor["rows"][:6]
+            ],
+            "labor": [
+                {
+                    "name": row["name"],
+                    "hours": row["hours"],
+                    "sales_per_hour": money(row["sales_per_hour"]),
+                    "tips_per_hour": money(row["tips_per_hour"]),
+                }
+                for row in labor["rows"][:6]
+            ],
+            "inventory": [
+                {
+                    "name": row["name"],
+                    "uom": row["uom"],
+                    "theoretical": round(row["theoretical"], 2),
+                    "waste": round(row["waste"], 2),
+                    "adjustment": round(row["adjustment"], 2),
+                    "variance_value": money(row["variance_value"]),
+                }
+                for row in inventory["rows"][:6]
+            ],
+        }
+
         return {
             "role": role,
             "role_label": ROLES[role],
@@ -213,7 +279,9 @@ class LrAuditDashboard(models.TransientModel):
                 "reviews_done": len(
                     reviews.filtered(lambda review: review.state == "done")
                 ),
-            },
+            }
+            | extras,
+            "panels": panels,
             "top_kinds": top_kinds,
             "employees": employees,
             "series": series,

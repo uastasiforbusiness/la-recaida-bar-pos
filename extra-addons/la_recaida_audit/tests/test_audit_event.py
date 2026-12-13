@@ -112,5 +112,7 @@ class TestAuditEvent(TransactionCase):
 
     def test_retention_below_five_years_is_rejected(self):
         config = self.env["pos.config"].search([], limit=1)
+        if not config:
+            self.skipTest("Sin punto de venta configurado en esta base")
         with self.assertRaises(ValidationError):
             config.write({"lr_audit_retention_years": 3})

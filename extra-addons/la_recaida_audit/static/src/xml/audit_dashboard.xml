@@ -5,45 +5,45 @@
             <div class="o_content p-3">
                 <div class="lr-dashboard-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
-                        <h2 class="mb-0" t-esc="state.data ? state.data.role_label : 'Auditoría'"/>
-                        <div class="text-muted small" t-if="state.data">
-                            <span t-esc="state.data.period_label"/>
-                            · <span t-esc="state.data.date_from"/> a
-                            <span t-esc="state.data.date_to"/>
+                        <h2 class="mb-0" t-esc="this.state.data ? this.state.data.role_label : 'Auditoría'"/>
+                        <div class="text-muted small" t-if="this.state.data">
+                            <span t-esc="this.state.data.period_label"/>
+                            · <span t-esc="this.state.data.date_from"/> a
+                            <span t-esc="this.state.data.date_to"/>
                         </div>
                     </div>
                     <div class="btn-group" role="group" aria-label="Periodo">
                         <button type="button" class="btn btn-sm btn-outline-secondary"
-                                t-att-class="{'active': state.period === 'today'}"
+                                t-att-class="{'active': this.state.period === 'today'}"
                                 t-on-click="() => this.setPeriod('today')">Hoy</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary"
-                                t-att-class="{'active': state.period === 'week'}"
+                                t-att-class="{'active': this.state.period === 'week'}"
                                 t-on-click="() => this.setPeriod('week')">Semana</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary"
-                                t-att-class="{'active': state.period === 'month'}"
+                                t-att-class="{'active': this.state.period === 'month'}"
                                 t-on-click="() => this.setPeriod('month')">Mes</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary"
-                                t-att-class="{'active': state.period === 'quarter'}"
+                                t-att-class="{'active': this.state.period === 'quarter'}"
                                 t-on-click="() => this.setPeriod('quarter')">Trimestre</button>
                     </div>
                 </div>
 
-                <div t-if="state.error" class="alert alert-danger" role="alert" t-esc="state.error"/>
-                <div t-elif="state.loading" class="text-center py-5">
+                <div t-if="this.state.error" class="alert alert-danger" role="alert" t-esc="this.state.error"/>
+                <div t-elif="this.state.loading" class="text-center py-5">
                     <div class="spinner-border text-warning" role="status"/>
                 </div>
-                <t t-elif="state.data">
+                <t t-elif="this.state.data">
                     <div class="row g-2 mb-3">
                         <div class="col-6 col-md-3 col-xl-2">
                             <div class="lr-kpi">
                                 <div class="lr-kpi-label">Ventas</div>
                                 <div class="lr-kpi-value">
-                                    <span class="lr-kpi-currency" t-esc="state.data.currency"/>
-                                    <span t-esc="fmt(state.data.kpis.sales)"/>
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.sales)"/>
                                 </div>
                                 <div class="lr-kpi-note">
-                                    <span t-esc="state.data.kpis.orders"/> cuentas · ticket
-                                    <span t-esc="fmt(state.data.kpis.ticket)"/>
+                                    <span t-esc="this.state.data.kpis.orders"/> cuentas · ticket
+                                    <span t-esc="this.fmt(this.state.data.kpis.ticket)"/>
                                 </div>
                             </div>
                         </div>
@@ -51,8 +51,8 @@
                             <div class="lr-kpi">
                                 <div class="lr-kpi-label">Propinas</div>
                                 <div class="lr-kpi-value">
-                                    <span class="lr-kpi-currency" t-esc="state.data.currency"/>
-                                    <span t-esc="fmt(state.data.kpis.tips)"/>
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.tips)"/>
                                 </div>
                                 <div class="lr-kpi-note">Fuera de la base gravable</div>
                             </div>
@@ -61,11 +61,11 @@
                             <div class="lr-kpi">
                                 <div class="lr-kpi-label">Voids</div>
                                 <div class="lr-kpi-value">
-                                    <span class="lr-kpi-currency" t-esc="state.data.currency"/>
-                                    <span t-esc="fmt(state.data.kpis.voids_amount)"/>
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.voids_amount)"/>
                                 </div>
                                 <div class="lr-kpi-note">
-                                    <span t-esc="state.data.kpis.voids_count"/> eventos
+                                    <span t-esc="this.state.data.kpis.voids_count"/> eventos
                                 </div>
                             </div>
                         </div>
@@ -73,8 +73,8 @@
                             <div class="lr-kpi">
                                 <div class="lr-kpi-label">Cortesías</div>
                                 <div class="lr-kpi-value">
-                                    <span class="lr-kpi-currency" t-esc="state.data.currency"/>
-                                    <span t-esc="fmt(state.data.kpis.comps_amount)"/>
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.comps_amount)"/>
                                 </div>
                                 <div class="lr-kpi-note">No son venta</div>
                             </div>
@@ -82,13 +82,13 @@
                         <div class="col-6 col-md-3 col-xl-2">
                             <div class="lr-kpi">
                                 <div class="lr-kpi-label">Diferencia de caja</div>
-                                <div class="lr-kpi-value lr-negative" t-if="state.data.kpis.drawer_difference &lt; 0">
-                                    <span class="lr-kpi-currency" t-esc="state.data.currency"/>
-                                    <span t-esc="fmt(state.data.kpis.drawer_difference)"/>
+                                <div class="lr-kpi-value lr-negative" t-if="this.state.data.kpis.drawer_difference &lt; 0">
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.drawer_difference)"/>
                                 </div>
                                 <div class="lr-kpi-value" t-else="">
-                                    <span class="lr-kpi-currency" t-esc="state.data.currency"/>
-                                    <span t-esc="fmt(state.data.kpis.drawer_difference)"/>
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.drawer_difference)"/>
                                 </div>
                                 <div class="lr-kpi-note">Sobrante o faltante registrado</div>
                             </div>
@@ -96,9 +96,78 @@
                         <div class="col-6 col-md-3 col-xl-2">
                             <div class="lr-kpi">
                                 <div class="lr-kpi-label">Excepciones</div>
-                                <div class="lr-kpi-value" t-esc="state.data.kpis.exceptions"/>
+                                <div class="lr-kpi-value" t-esc="this.state.data.kpis.exceptions"/>
                                 <div class="lr-kpi-note">
-                                    <span t-esc="state.data.kpis.critical"/> críticas
+                                    <span t-esc="this.state.data.kpis.critical"/> críticas
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <div class="lr-kpi">
+                                <div class="lr-kpi-label">Venta por hora</div>
+                                <div class="lr-kpi-value">
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.sales_per_hour)"/>
+                                </div>
+                                <div class="lr-kpi-note">
+                                    <span t-esc="this.state.data.kpis.labor_hours"/> h trabajadas
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <div class="lr-kpi">
+                                <div class="lr-kpi-label">Propina por hora</div>
+                                <div class="lr-kpi-value">
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.tips_per_hour)"/>
+                                </div>
+                                <div class="lr-kpi-note">Solo equipo con asistencia</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <div class="lr-kpi">
+                                <div class="lr-kpi-label">Comensales</div>
+                                <div class="lr-kpi-value" t-esc="this.state.data.kpis.guests"/>
+                                <div class="lr-kpi-note">
+                                    <span t-esc="this.state.data.kpis.tables"/> mesas con cuenta
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <div class="lr-kpi">
+                                <div class="lr-kpi-label">Rotación media</div>
+                                <div class="lr-kpi-value">
+                                    <span t-esc="this.state.data.kpis.avg_turn_minutes"/>
+                                    <span class="lr-kpi-currency">min</span>
+                                </div>
+                                <div class="lr-kpi-note">
+                                    <span t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.per_guest)"/> por comensal
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <div class="lr-kpi">
+                                <div class="lr-kpi-label">Variación de inventario</div>
+                                <div class="lr-kpi-value">
+                                    <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
+                                    <span t-esc="this.fmt(this.state.data.kpis.inventory_variance)"/>
+                                </div>
+                                <div class="lr-kpi-note">
+                                    <span t-esc="this.state.data.kpis.inventory_variance_pct"/>% del costo teórico
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <div class="lr-kpi">
+                                <div class="lr-kpi-label">Cola y offline</div>
+                                <div class="lr-kpi-value" t-esc="this.state.data.kpis.offline_late"/>
+                                <div class="lr-kpi-note">
+                                    máx. <span t-esc="this.state.data.kpis.offline_max_lag"/> min ·
+                                    <span t-esc="this.state.data.kpis.offline_skew"/> reloj
                                 </div>
                             </div>
                         </div>
@@ -108,18 +177,18 @@
                         <div class="col-lg-7">
                             <div class="lr-panel">
                                 <h3 class="lr-panel-title">Venta por día</h3>
-                                <div t-if="!state.data.series.length" class="text-muted small py-3">
+                                <div t-if="!this.state.data.series.length" class="text-muted small py-3">
                                     Sin ventas en el periodo.
                                 </div>
                                 <div class="lr-bars">
-                                    <div class="lr-bar-row" t-foreach="state.data.series" t-as="row" t-key="row.label">
+                                    <div class="lr-bar-row" t-foreach="this.state.data.series" t-as="row" t-key="row.label">
                                         <div class="lr-bar-label" t-esc="row.label"/>
                                         <div class="lr-bar-track">
                                             <div class="lr-bar-fill" t-att-style="`width: ${row.pct}%`"/>
                                         </div>
                                         <div class="lr-bar-value">
-                                            <span t-esc="state.data.currency"/>
-                                            <span t-esc="fmt(row.amount)"/>
+                                            <span t-esc="this.state.data.currency"/>
+                                            <span t-esc="this.fmt(row.amount)"/>
                                         </div>
                                     </div>
                                 </div>
@@ -130,27 +199,27 @@
                                 <h3 class="lr-panel-title">Operación</h3>
                                 <div class="lr-mini-grid">
                                     <div class="lr-mini">
-                                        <span class="lr-mini-value" t-esc="state.data.kpis.waste_count"/>
-                                        <span class="lr-mini-label">Mermas · <span t-esc="state.data.kpis.waste_qty"/> u.</span>
+                                        <span class="lr-mini-value" t-esc="this.state.data.kpis.waste_count"/>
+                                        <span class="lr-mini-label">Mermas · <span t-esc="this.state.data.kpis.waste_qty"/> u.</span>
                                     </div>
                                     <div class="lr-mini">
-                                        <span class="lr-mini-value" t-esc="state.data.kpis.consume_count"/>
-                                        <span class="lr-mini-label">Consumos · <span t-esc="state.data.kpis.consume_errors"/> con error</span>
+                                        <span class="lr-mini-value" t-esc="this.state.data.kpis.consume_count"/>
+                                        <span class="lr-mini-label">Consumos · <span t-esc="this.state.data.kpis.consume_errors"/> con error</span>
                                     </div>
                                     <div class="lr-mini">
-                                        <span class="lr-mini-value" t-esc="state.data.kpis.reviews_pending"/>
+                                        <span class="lr-mini-value" t-esc="this.state.data.kpis.reviews_pending"/>
                                         <span class="lr-mini-label">Revisiones pendientes</span>
                                     </div>
                                     <div class="lr-mini">
-                                        <span class="lr-mini-value" t-esc="state.data.kpis.missing_approver"/>
+                                        <span class="lr-mini-value" t-esc="this.state.data.kpis.missing_approver"/>
                                         <span class="lr-mini-label">Sin aprobador</span>
                                     </div>
                                 </div>
                                 <h3 class="lr-panel-title mt-3">Excepciones por empleado</h3>
-                                <div t-if="!state.data.employees.length" class="text-muted small">
+                                <div t-if="!this.state.data.employees.length" class="text-muted small">
                                     Sin excepciones.
                                 </div>
-                                <div class="lr-employee-row" t-foreach="state.data.employees" t-as="employee" t-key="employee.name">
+                                <div class="lr-employee-row" t-foreach="this.state.data.employees" t-as="employee" t-key="employee.name">
                                     <span t-esc="employee.name"/>
                                     <span class="badge text-bg-light" t-esc="employee.count"/>
                                 </div>
@@ -158,12 +227,108 @@
                         </div>
                     </div>
 
+                    <div class="row g-3 mt-1">
+                        <div class="col-lg-4">
+                            <div class="lr-panel h-100">
+                                <h3 class="lr-panel-title">Salón</h3>
+                                <div t-if="!this.state.data.panels.floor.length" class="text-muted small">
+                                    Sin cuentas con mesa en el periodo.
+                                </div>
+                                <table class="table table-sm lr-table" t-if="this.state.data.panels.floor.length">
+                                    <thead>
+                                        <tr>
+                                            <th>Mesa</th>
+                                            <th class="text-end">Cuentas</th>
+                                            <th class="text-end">Comensales</th>
+                                            <th class="text-end">Min.</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="this.state.data.panels.floor" t-as="row" t-key="row.name">
+                                            <td>
+                                                <span t-esc="row.name"/>
+                                                <div class="text-muted small" t-esc="row.floor"/>
+                                            </td>
+                                            <td class="text-end" t-esc="row.orders"/>
+                                            <td class="text-end" t-esc="row.guests"/>
+                                            <td class="text-end" t-esc="row.minutes"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="lr-panel h-100">
+                                <h3 class="lr-panel-title">Equipo</h3>
+                                <div t-if="!this.state.data.panels.labor.length" class="text-muted small">
+                                    Sin horas de asistencia ni ventas por empleado.
+                                </div>
+                                <table class="table table-sm lr-table" t-if="this.state.data.panels.labor.length">
+                                    <thead>
+                                        <tr>
+                                            <th>Empleado</th>
+                                            <th class="text-end">Horas</th>
+                                            <th class="text-end">Venta/h</th>
+                                            <th class="text-end">Propina/h</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="this.state.data.panels.labor" t-as="row" t-key="row.name">
+                                            <td t-esc="row.name"/>
+                                            <td class="text-end" t-esc="row.hours"/>
+                                            <td class="text-end">
+                                                <span t-esc="this.state.data.currency"/>
+                                                <span t-esc="this.fmt(row.sales_per_hour)"/>
+                                            </td>
+                                            <td class="text-end">
+                                                <span t-esc="this.state.data.currency"/>
+                                                <span t-esc="this.fmt(row.tips_per_hour)"/>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="lr-panel h-100">
+                                <h3 class="lr-panel-title">Inventario</h3>
+                                <div t-if="!this.state.data.panels.inventory.length" class="text-muted small">
+                                    Sin consumo, mermas ni conteos aplicados.
+                                </div>
+                                <table class="table table-sm lr-table" t-if="this.state.data.panels.inventory.length">
+                                    <thead>
+                                        <tr>
+                                            <th>Ingrediente</th>
+                                            <th class="text-end">Teórico</th>
+                                            <th class="text-end">Merma</th>
+                                            <th class="text-end">Variación</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="this.state.data.panels.inventory" t-as="row" t-key="row.name">
+                                            <td>
+                                                <span t-esc="row.name"/>
+                                                <div class="text-muted small" t-esc="row.uom"/>
+                                            </td>
+                                            <td class="text-end" t-esc="row.theoretical"/>
+                                            <td class="text-end" t-esc="row.waste"/>
+                                            <td class="text-end">
+                                                <span t-esc="this.state.data.currency"/>
+                                                <span t-esc="this.fmt(row.variance_value)"/>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="lr-panel mt-3">
                         <h3 class="lr-panel-title">Eventos por tipo</h3>
-                        <div t-if="!state.data.top_kinds.length" class="text-muted small py-2">
+                        <div t-if="!this.state.data.top_kinds.length" class="text-muted small py-2">
                             Sin eventos en el periodo.
                         </div>
-                        <table class="table table-sm lr-table" t-if="state.data.top_kinds.length">
+                        <table class="table table-sm lr-table" t-if="this.state.data.top_kinds.length">
                             <thead>
                                 <tr>
                                     <th>Tipo</th>
@@ -173,7 +338,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr t-foreach="state.data.top_kinds" t-as="kind" t-key="kind.code">
+                                <tr t-foreach="this.state.data.top_kinds" t-as="kind" t-key="kind.code">
                                     <td>
                                         <span class="lr-dot" t-att-class="`lr-dot-${kind.severity}`"/>
                                         <span t-esc="kind.name"/>
@@ -181,8 +346,8 @@
                                     <td class="text-muted small" t-esc="kind.code"/>
                                     <td class="text-end" t-esc="kind.count"/>
                                     <td class="text-end">
-                                        <span t-esc="state.data.currency"/>
-                                        <span t-esc="fmt(kind.amount)"/>
+                                        <span t-esc="this.state.data.currency"/>
+                                        <span t-esc="this.fmt(kind.amount)"/>
                                     </td>
                                 </tr>
                             </tbody>
