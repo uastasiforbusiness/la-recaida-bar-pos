@@ -28,20 +28,26 @@ class PosOrder(models.Model):
         string="Sincronizada tarde", compute="_compute_lr_audit_offline", store=True
     )
     lr_audit_clock_skew = fields.Boolean(
-        string="Reloj adelantado", compute="_compute_lr_audit_offline", store=True
+        string="Reloj adelantado",
+        compute="_compute_lr_audit_offline",
+        help="La cuenta trae fecha de cobro en el futuro: el reloj del dispositivo "
+        "iba adelantado. Un cobro posterior al alta (mesa que se cobra horas "
+        "después) NO es desfase y no se marca.",
     )
 
     @api.depends("date_order", "create_date")
     def _compute_lr_audit_offline(self):
+        now = fields.Datetime.now()
         for order in self:
             lag = 0.0
+            order.lr_audit_clock_skew = False
             if order.date_order and order.create_date:
                 created = cast("datetime", order.create_date)
                 ordered = cast("datetime", order.date_order)
                 lag = (created - ordered).total_seconds() / 60.0
+                order.lr_audit_clock_skew = ordered > now + timedelta(minutes=1)
             order.lr_audit_sync_lag_minutes = lag if lag > 0 else 0.0
             order.lr_audit_offline = lag > SYNC_LAG_THRESHOLD_MINUTES
-            order.lr_audit_clock_skew = lag < -1.0
 
     @api.model
     def _lr_audit_scan_offline(self):
@@ -71,9 +77,11 @@ class PosOrder(models.Model):
             if raw_lag > SYNC_LAG_THRESHOLD_MINUTES:
                 code = "offline_sync_late"
                 note = f"La cuenta llegó al servidor {raw_lag:.0f} min después de su cobro"
-            elif raw_lag < -1.0:
+            elif cast("datetime", order.date_order) > fields.Datetime.now() + timedelta(
+                minutes=1
+            ):
                 code = "offline_clock_skew"
-                note = "El reloj del dispositivo iba adelantado respecto al servidor"
+                note = "El reloj del dispositivo iba adelantado: fecha de cobro futura"
             elif order.uuid and uuid_count.get(order.uuid, 0) > 1:
                 code = "offline_duplicate"
                 note = f"UUID repetido {uuid_count[order.uuid]} veces: posible doble cobro"

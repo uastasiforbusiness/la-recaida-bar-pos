@@ -593,7 +593,6 @@
                 <field name="uuid"/>
                 <filter name="filter_date" string="Fecha" date="date_order"/>
                 <filter name="filter_late" string="Sincronizadas tarde" domain="[('lr_audit_offline', '=', True)]"/>
-                <filter name="filter_skew" string="Reloj adelantado" domain="[('lr_audit_clock_skew', '=', True)]"/>
                 <group>
                     <filter name="group_day" string="Día" context="{'group_by': 'date_order:day'}"/>
                     <filter name="group_employee" string="Mesero" context="{'group_by': 'employee_id'}"/>
