@@ -200,5 +200,27 @@
             <field name="severity">critical</field>
             <field name="sequence">270</field>
         </record>
+        <!-- Cola local del POS: la cuenta llegó tarde, con reloj desviado o repetida -->
+        <record id="kind_offline_sync_late" model="lr.audit.kind">
+            <field name="code">offline_sync_late</field>
+            <field name="name">Cuenta sincronizada tarde</field>
+            <field name="severity">warn</field>
+            <field name="needs_money" eval="True"/>
+            <field name="sequence">280</field>
+        </record>
+        <record id="kind_offline_clock_skew" model="lr.audit.kind">
+            <field name="code">offline_clock_skew</field>
+            <field name="name">Reloj del dispositivo desviado</field>
+            <field name="severity">warn</field>
+            <field name="sequence">281</field>
+        </record>
+        <record id="kind_offline_duplicate" model="lr.audit.kind">
+            <field name="code">offline_duplicate</field>
+            <field name="name">Cuenta duplicada al sincronizar</field>
+            <field name="severity">critical</field>
+            <field name="needs_money" eval="True"/>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">282</field>
+        </record>
     </data>
 </odoo>

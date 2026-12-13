@@ -51,6 +51,8 @@
 
     <menuitem id="menu_lr_audit_stock_consume" name="Consumo por receta (stock)"
               parent="menu_lr_audit_root" action="action_lr_audit_stock_consume" sequence="19"/>
+    <menuitem id="menu_lr_audit_offline" name="Cola y offline"
+              parent="menu_lr_audit_root" action="action_lr_audit_offline" sequence="20"/>
     <menuitem id="menu_lr_audit_waste_root" name="Mermas y consumo"
               parent="menu_lr_audit_root" sequence="18"
               groups="la_recaida_audit.group_lr_audit_viewer"/>

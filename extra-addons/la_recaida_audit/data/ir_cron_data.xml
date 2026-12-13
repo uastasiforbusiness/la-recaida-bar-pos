@@ -11,5 +11,25 @@
             <field name="nextcall" eval="(DateTime.now().replace(hour=11, minute=0, second=0, microsecond=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
             <field name="active" eval="True"/>
         </record>
+        <record id="cron_lr_audit_offline_scan" model="ir.cron">
+            <field name="name">Auditoría: escaneo de cola y offline</field>
+            <field name="model_id" ref="model_pos_order"/>
+            <field name="state">code</field>
+            <field name="code">model._lr_audit_scan_offline()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="nextcall" eval="(DateTime.now() + timedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="True"/>
+        </record>
+        <record id="cron_lr_audit_delivery" model="ir.cron">
+            <field name="name">Auditoría: entrega programada del resumen</field>
+            <field name="model_id" ref="model_lr_audit_report"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_send_delivery()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now().replace(hour=7, minute=30, second=0, microsecond=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="True"/>
+        </record>
     </data>
 </odoo>

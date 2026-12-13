@@ -24,6 +24,24 @@
                                 type="action" string="Paquetes de evidencia"
                                 icon="fa-archive" class="btn-link"/>
                     </setting>
+                    <setting string="Entrega programada del resumen"
+                             help="El cron manda por correo el CSV y el PDF del resumen del día anterior (o de la semana, los lunes).">
+                        <field name="lr_audit_delivery_enabled"/>
+                        <field name="lr_audit_delivery_period"
+                               invisible="not lr_audit_delivery_enabled"/>
+                        <field name="lr_audit_delivery_emails"
+                               invisible="not lr_audit_delivery_enabled"
+                               placeholder="dueno@barra.mx, contador@barra.mx"/>
+                        <button name="action_lr_audit_send_now" type="object"
+                                string="Enviar ahora" icon="fa-paper-plane"
+                                class="btn-link"/>
+                        <div class="text-muted" invisible="not lr_audit_delivery_last_sent">
+                            <field name="lr_audit_delivery_last_sent" readonly="1"/>
+                        </div>
+                        <div class="text-danger" invisible="not lr_audit_delivery_last_error">
+                            <field name="lr_audit_delivery_last_error" readonly="1"/>
+                        </div>
+                    </setting>
                 </block>
             </xpath>
         </field>

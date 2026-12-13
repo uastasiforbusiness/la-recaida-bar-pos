@@ -1,6 +1,7 @@
+import base64
 import csv
 import io
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from typing import cast
 
 from odoo import api, fields, models
@@ -537,6 +538,146 @@ class LrAuditReport(models.TransientModel):
         return {"rows": result, "totals": totals}
 
     # ------------------------------------------------------------------
+    # Cola y offline
+    # ------------------------------------------------------------------
+    @api.model
+    def _lr_offline_data(self):
+        """Cuentas que pasaron por la cola local del POS.
+
+        No hay tabla de cola: el rastro es la diferencia entre la hora del
+        dispositivo (date_order) y la llegada al servidor (create_date). Un uuid
+        repetido delata un reintento que acabó en doble cobro.
+        """
+        Order = self.env["pos.order"]
+        orders = Order.search(self._lr_order_domain())
+        late = orders.filtered(lambda order: order.lr_audit_offline)
+        skew = orders.filtered(lambda order: order.lr_audit_clock_skew)
+        lags = [order.lr_audit_sync_lag_minutes for order in late]
+        uuids = {}
+        for order in orders:
+            if order.uuid:
+                uuids[order.uuid] = uuids.get(order.uuid, 0) + 1
+        duplicates = sum(count - 1 for count in uuids.values() if count > 1)
+        return {
+            "orders": len(orders),
+            "late": len(late),
+            "late_amount": sum(late.mapped("amount_total")),
+            "max_lag": max(lags) if lags else 0.0,
+            "avg_lag": (sum(lags) / len(lags)) if lags else 0.0,
+            "skew": len(skew),
+            "duplicates": duplicates,
+            "threshold": 5.0,
+        }
+
+    # ------------------------------------------------------------------
+    # Entrega programada
+    # ------------------------------------------------------------------
+    @api.model
+    def _cron_send_delivery(self):
+        """Cron: manda el resumen a las compañías que lo tengan encendido."""
+        for company in (
+            self.env["res.company"]
+            .sudo()
+            .search([("lr_audit_delivery_enabled", "=", True)])
+        ):
+            today = fields.Date.context_today(self.with_company(company))
+            if company.lr_audit_delivery_period == "weekly" and today.weekday() != 0:
+                continue
+            self._lr_send_delivery(company, today=today)
+        return True
+
+    @api.model
+    def _lr_send_delivery(self, company, today=None):
+        """Genera el resumen del periodo y lo envía por correo.
+
+        Guarda el resultado en la compañía (last_sent / last_error) para que el
+        dueño vea si el envío está fallando; no propaga la excepción al cron.
+        """
+        company = company.sudo()
+        today = today or fields.Date.context_today(self.with_company(company))
+        yesterday = today - timedelta(days=1)
+        if company.lr_audit_delivery_period == "weekly":
+            date_from, date_to = today - timedelta(days=7), yesterday
+        else:
+            date_from, date_to = yesterday, yesterday
+        report = (
+            self.sudo()
+            .with_company(company)
+            .create(
+                {
+                    "date_from": date_from,
+                    "date_to": date_to,
+                    "company_id": company.id,
+                }
+            )
+        )
+        report.action_export_csv()
+        report.action_export_pdf()
+        emails = [
+            email.strip()
+            for email in (company.lr_audit_delivery_emails or "").split(",")
+            if email.strip()
+        ]
+        if not emails:
+            company.write({"lr_audit_delivery_last_error": "Sin correos configurados."})
+            return False
+        attachments = []
+        for field_name, suffix, mimetype in (
+            ("csv_file", "csv", "text/csv"),
+            ("pdf_file", "pdf", "application/pdf"),
+        ):
+            data = report[field_name]
+            if not data:
+                continue
+            if isinstance(data, bytes):
+                data = base64.b64encode(data)
+            attachments.append(
+                self.env["ir.attachment"]
+                .sudo()
+                .create(
+                    {
+                        "name": f"auditoria-{date_from}_{date_to}.{suffix}",
+                        "datas": data,
+                        "mimetype": mimetype,
+                        "res_model": "res.company",
+                        "res_id": company.id,
+                    }
+                )
+                .id
+            )
+        mail = (
+            self.env["mail.mail"]
+            .sudo()
+            .create(
+                {
+                    "subject": f"Auditoría {company.name}: {date_from} → {date_to}",
+                    "email_to": ",".join(emails),
+                    "body_html": (
+                        f"<p>Resumen de auditoría de <b>{company.name}</b> "
+                        f"del {date_from} al {date_to}.</p>"
+                        "<p>Adjuntos: CSV con el detalle y PDF con el resumen.</p>"
+                    ),
+                    "attachment_ids": [
+                        fields.Command.link(attachment) for attachment in attachments
+                    ],
+                    "company_id": company.id,
+                }
+            )
+        )
+        try:
+            mail.send()
+        except Exception as exc:  # noqa: BLE001 - el cron no debe caerse
+            company.write({"lr_audit_delivery_last_error": str(exc)[:500]})
+            return False
+        company.write(
+            {
+                "lr_audit_delivery_last_sent": fields.Datetime.now(),
+                "lr_audit_delivery_last_error": False,
+            }
+        )
+        return True
+
+    # ------------------------------------------------------------------
     # Exportaciones
     # ------------------------------------------------------------------
     @api.model
@@ -757,6 +898,20 @@ class LrAuditReport(models.TransientModel):
                 "el ajuste descubierto al contar (no repite mermas).",
             ]
         )
+        offline = self._lr_offline_data()
+        writer.writerow([])
+        writer.writerow(["Cola y offline"])
+        writer.writerow(["Cuentas en el periodo", offline["orders"]])
+        writer.writerow(
+            [f"Sincronizadas tarde (> {offline['threshold']:.0f} min)", offline["late"]]
+        )
+        writer.writerow(
+            ["Monto de las sincronizadas tarde", f"{offline['late_amount']:.2f}"]
+        )
+        writer.writerow(["Retraso máximo (min)", f"{offline['max_lag']:.0f}"])
+        writer.writerow(["Retraso promedio (min)", f"{offline['avg_lag']:.0f}"])
+        writer.writerow(["Reloj del dispositivo adelantado", offline["skew"]])
+        writer.writerow(["UUID repetidos (posible doble cobro)", offline["duplicates"]])
         self.write(
             {"csv_file": BinaryBytes(output.getvalue().encode("utf-8-sig"))}
         )
@@ -1031,6 +1186,35 @@ class LrAuditReport(models.TransientModel):
             Paragraph(
                 "Consumo teórico = receta congelada al vender; la variación es el "
                 "ajuste descubierto al contar y no repite las mermas.",
+                styles["Normal"],
+            )
+        )
+        offline = self._lr_offline_data()
+        story += [Spacer(1, 12), Paragraph("Cola y offline", styles["Heading3"])]
+        story.append(
+            table(
+                [
+                    ["Concepto", "Valor"],
+                    ["Cuentas en el periodo", offline["orders"]],
+                    [
+                        f"Sincronizadas tarde (> {offline['threshold']:.0f} min)",
+                        offline["late"],
+                    ],
+                    [
+                        "Monto de las sincronizadas tarde",
+                        f"{offline['late_amount']:.2f}",
+                    ],
+                    ["Retraso máximo (min)", f"{offline['max_lag']:.0f}"],
+                    ["Retraso promedio (min)", f"{offline['avg_lag']:.0f}"],
+                    ["Reloj del dispositivo adelantado", offline["skew"]],
+                    ["UUID repetidos (posible doble cobro)", offline["duplicates"]],
+                ]
+            )
+        )
+        story.append(
+            Paragraph(
+                "El POS no guarda una tabla de cola: el rastro es la hora del "
+                "dispositivo contra la llegada al servidor.",
                 styles["Normal"],
             )
         )
