@@ -62,7 +62,9 @@ class KdsPrintJob(models.Model):
         `next_attempt_at`, o en `failed` al agotar los intentos.
         """
         now = fields.Datetime.now()
-        for job in self:
+        # El cron corre con un usuario sin permisos sobre la cola: el trabajo
+        # pertenece al sistema, no al usuario que disparó la comanda.
+        for job in self.sudo():
             ok = _send_payload(
                 job.printer_id.ip,
                 int(job.printer_id.port or 9100),
@@ -100,7 +102,7 @@ class KdsPrintJob(models.Model):
 
     @api.model
     def _cron_retry(self, limit=50):
-        jobs = self.search(
+        jobs = self.sudo().search(
             [
                 ("state", "=", "pending"),
                 ("next_attempt_at", "<=", fields.Datetime.now()),

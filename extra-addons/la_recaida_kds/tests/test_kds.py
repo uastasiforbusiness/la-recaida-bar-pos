@@ -116,7 +116,19 @@ class TestKdsComandas(CommonPosTest):
         self.assertEqual(job.state, "sent")
         self.assertEqual(job.attempts, 1)
         self.assertTrue(job.sent_at)
-
+ 
+    def test_print_job_updates_as_admin_user(self):
+        # El cron no es miembro del grupo de gestión: la escritura del
+        # resultado es interna y no puede depender de su ACL.
+        job = self._job(self._printer())
+        admin = self.env.ref("base.user_admin")
+        with mock.patch.object(
+            kds_print_job, "_send_payload", return_value=True
+        ):
+            job.with_user(admin)._send_once()
+        self.assertEqual(job.state, "sent")
+        self.assertEqual(job.attempts, 1)
+ 
     def test_print_job_keeps_pending_on_failure(self):
         job = self._job(self._printer())
         with mock.patch.object(
