@@ -332,9 +332,14 @@ class TestSplitCheck(CommonPosTest):
         self.assertTrue(first.lines)
         self.assertTrue(second.lines)
 
+        moved = first.lines
+        moved.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "modified"}
+        )
         self.config.lr_checks_combine(self.config.id, first.id, root.id)
         self.assertEqual(first.state, "cancel")
         self.assertTrue(root.lines)
+        self.assertEqual(moved.lr_kds_event, "modified")
 
     def test_split_preserves_cents_across_three_checks(self):
         """$260.01 en 3 cuentas: 86.67 + 86.67 + 86.67, sin perder centavos.
@@ -401,6 +406,9 @@ class TestSplitCheck(CommonPosTest):
         order = self._create_kds_order(qty=2)
         line = order.lines
         line.kds_set_state("preparing")
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "modified"}
+        )
         total_before = order.amount_total
         self.assertGreater(total_before, 0)
 
@@ -415,6 +423,7 @@ class TestSplitCheck(CommonPosTest):
         # a aparecer en el tablero como nueva o en preparación.
         self.assertEqual(copy.kds_state, "done")
         self.assertEqual(copy.kds_sent_at, line.kds_sent_at)
+        self.assertEqual(copy.lr_kds_event, "modified")
         self.assertFalse(copy.kds_done_at)
         self.assertFalse(copy._kds_visible())
         board = self._kds_board()

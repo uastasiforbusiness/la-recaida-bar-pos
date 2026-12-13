@@ -170,9 +170,10 @@ class PosConfig(models.Model):
         lines.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
             {"order_id": target.id}
         )
-        source.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
-            {"state": "cancel"}
-        )
+        source.with_context(
+            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            lr_kds_internal=_LR_KDS_INTERNAL,
+        ).write({"state": "cancel"})
         self._lr_split_recompute(source, target)
         self.env["lr.pos.operation"].log(
             "combine_check",
@@ -214,9 +215,10 @@ class PosConfig(models.Model):
                     {"order_id": root.id}
                 )
                 moved += len(lines)
-            child.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
-                {"state": "cancel"}
-            )
+            child.with_context(
+                lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+                lr_kds_internal=_LR_KDS_INTERNAL,
+            ).write({"state": "cancel"})
         self._lr_split_recompute(root, *children)
         self.env["lr.pos.operation"].log(
             "undo_split",
@@ -364,6 +366,7 @@ class PosConfig(models.Model):
                         "kds_started_at",
                         "kds_ready_at",
                         "kds_done_at",
+                        "lr_kds_event",
                     )
                 }
                 if line.kds_sent_at or line.kds_state in ("preparing", "ready"):
