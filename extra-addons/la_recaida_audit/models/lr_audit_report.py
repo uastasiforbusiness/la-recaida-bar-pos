@@ -425,6 +425,118 @@ class LrAuditReport(models.TransientModel):
         return {"rows": rows, "totals": totals, "has_tables": True}
 
     # ------------------------------------------------------------------
+    # Variación de inventario
+    # ------------------------------------------------------------------
+    @api.model
+    def _lr_inventory_data(self):
+        """Variación de inventario del periodo por ingrediente.
+
+        Tres cubos disjuntos sobre las mismas salidas: consumo teórico de la
+        receta (movimientos del evento de consumo, congelados al vender), mermas
+        registradas y ajustes por conteo físico aplicado. La variación es el
+        ajuste descubierto al contar, en unidades del producto y en costo.
+
+        Las cantidades se convierten a la UoM del producto: las recetas pueden
+        guardar gramos o litros y el producto otro.
+        """
+        start = datetime.combine(self.date_from, time.min)
+        end = datetime.combine(self.date_to, time.max)
+        company = self.company_id or self.env.company
+        rows = {}
+
+        def bucket(product):
+            row = rows.get(product.id)
+            if row is None:
+                row = {
+                    "product_id": product.id,
+                    "name": product.display_name,
+                    "uom": product.uom_id.name,
+                    "cost": product.standard_price,
+                    "theoretical": 0.0,
+                    "waste": 0.0,
+                    "adjustment": 0.0,
+                }
+                rows[product.id] = row
+            return row
+
+        def to_product_uom(product, qty, uom):
+            if not qty:
+                return 0.0
+            if not uom or uom == product.uom_id:
+                return qty
+            return uom._compute_quantity(qty, product.uom_id, round=False)
+
+        moves = self.env["stock.move"].search(
+            [
+                ("lr_consume_event_id", "!=", False),
+                ("state", "=", "done"),
+                ("company_id", "=", company.id),
+                ("date", ">=", start),
+                ("date", "<=", end),
+            ]
+        )
+        for move in moves:
+            product = move.product_id
+            bucket(product)["theoretical"] += to_product_uom(
+                product, move.product_uom_qty, move.uom_id
+            )
+
+        wastes = self.env["lr.waste"].search(
+            [
+                ("company_id", "=", company.id),
+                ("date", ">=", start),
+                ("date", "<=", end),
+            ]
+        )
+        for waste in wastes:
+            product = waste.product_id
+            bucket(product)["waste"] += to_product_uom(
+                product, waste.qty, waste.uom_id
+            )
+
+        count_lines = self.env["lr.inventory.count.line"].search(
+            [
+                ("company_id", "=", company.id),
+                ("count_id.state", "=", "applied"),
+                ("count_id.applied_at", ">=", start),
+                ("count_id.applied_at", "<=", end),
+                ("is_counted", "=", True),
+            ]
+        )
+        for line in count_lines:
+            product = line.product_id
+            delta = (line.counted_qty or 0.0) - (line.expected_qty or 0.0)
+            bucket(product)["adjustment"] += to_product_uom(product, delta, line.uom_id)
+
+        result = []
+        for row in rows.values():
+            row["variance_pct"] = (
+                row["adjustment"] / row["theoretical"] * 100.0
+                if row["theoretical"]
+                else 0.0
+            )
+            row["variance_value"] = row["adjustment"] * row["cost"]
+            row["theoretical_value"] = row["theoretical"] * row["cost"]
+            if not (row["theoretical"] or row["waste"] or row["adjustment"]):
+                continue
+            result.append(row)
+        result.sort(key=lambda row: -abs(row["variance_value"]))
+        totals = {
+            "theoretical": sum(row["theoretical"] for row in result),
+            "waste": sum(row["waste"] for row in result),
+            "adjustment": sum(row["adjustment"] for row in result),
+            "variance_value": sum(row["variance_value"] for row in result),
+            "theoretical_value": sum(row["theoretical_value"] for row in result),
+        }
+        # Porcentaje en valor: sumar unidades de ingredientes distintos no dice nada.
+        totals["variance_pct"] = (
+            totals["variance_value"] / totals["theoretical_value"] * 100.0
+            if totals["theoretical_value"]
+            else 0.0
+        )
+        return {"rows": result, "totals": totals}
+
+    # ------------------------------------------------------------------
     # Exportaciones
     # ------------------------------------------------------------------
     @api.model
@@ -591,6 +703,59 @@ class LrAuditReport(models.TransientModel):
             writer.writerow(["Sin cuentas con mesa en el periodo"])
         writer.writerow(
             ["Nota", "Mostrador y barra (cuentas sin mesa) no entran en la rotación."]
+        )
+        inventory = self._lr_inventory_data()
+        writer.writerow([])
+        writer.writerow(["Variación de inventario"])
+        writer.writerow(
+            [
+                "Ingrediente",
+                "UoM",
+                "Consumo teórico",
+                "Mermas",
+                "Ajustes de conteo",
+                "Variación %",
+                "Costo teórico",
+                "Costo variación",
+            ]
+        )
+        for row in inventory["rows"]:
+            writer.writerow(
+                [
+                    LrAuditPack._lr_csv_cell(row["name"]),
+                    row["uom"],
+                    f"{row['theoretical']:.2f}",
+                    f"{row['waste']:.2f}",
+                    f"{row['adjustment']:.2f}",
+                    f"{row['variance_pct']:.2f}",
+                    f"{row['theoretical_value']:.2f}",
+                    f"{row['variance_value']:.2f}",
+                ]
+            )
+        if inventory["rows"]:
+            inv_totals = inventory["totals"]
+            writer.writerow(
+                [
+                    "TOTAL",
+                    "",
+                    f"{inv_totals['theoretical']:.2f}",
+                    f"{inv_totals['waste']:.2f}",
+                    f"{inv_totals['adjustment']:.2f}",
+                    f"{inv_totals['variance_pct']:.2f}",
+                    f"{inv_totals['theoretical_value']:.2f}",
+                    f"{inv_totals['variance_value']:.2f}",
+                ]
+            )
+        else:
+            writer.writerow(
+                ["Sin consumo, mermas ni conteos aplicados en el periodo"]
+            )
+        writer.writerow(
+            [
+                "Nota",
+                "Consumo teórico = receta congelada al vender; la variación es "
+                "el ajuste descubierto al contar (no repite mermas).",
+            ]
         )
         self.write(
             {"csv_file": BinaryBytes(output.getvalue().encode("utf-8-sig"))}
@@ -807,6 +972,65 @@ class LrAuditReport(models.TransientModel):
         story.append(
             Paragraph(
                 "Mostrador y barra (cuentas sin mesa) no entran en la rotación.",
+                styles["Normal"],
+            )
+        )
+        inventory = self._lr_inventory_data()
+        story += [
+            Spacer(1, 12),
+            Paragraph("Variación de inventario", styles["Heading3"]),
+        ]
+        if inventory["rows"]:
+            inv_totals = inventory["totals"]
+            story.append(
+                table(
+                    [
+                        [
+                            "Ingrediente",
+                            "UoM",
+                            "Teórico",
+                            "Mermas",
+                            "Ajuste",
+                            "Var %",
+                            "Costo var.",
+                        ]
+                    ]
+                    + [
+                        [
+                            Paragraph(str(row["name"]), styles["Normal"]),
+                            row["uom"],
+                            f"{row['theoretical']:.2f}",
+                            f"{row['waste']:.2f}",
+                            f"{row['adjustment']:.2f}",
+                            f"{row['variance_pct']:.1f}",
+                            f"{row['variance_value']:.2f}",
+                        ]
+                        for row in inventory["rows"]
+                    ]
+                    + [
+                        [
+                            "TOTAL",
+                            "",
+                            f"{inv_totals['theoretical']:.2f}",
+                            f"{inv_totals['waste']:.2f}",
+                            f"{inv_totals['adjustment']:.2f}",
+                            f"{inv_totals['variance_pct']:.1f}",
+                            f"{inv_totals['variance_value']:.2f}",
+                        ]
+                    ]
+                )
+            )
+        else:
+            story.append(
+                Paragraph(
+                    "Sin consumo, mermas ni conteos aplicados en el periodo.",
+                    styles["Normal"],
+                )
+            )
+        story.append(
+            Paragraph(
+                "Consumo teórico = receta congelada al vender; la variación es el "
+                "ajuste descubierto al contar y no repite las mermas.",
                 styles["Normal"],
             )
         )
