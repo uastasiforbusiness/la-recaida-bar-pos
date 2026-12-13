@@ -201,6 +201,71 @@ class PosConfig(models.Model):
                     "missing_approver": event.missing_approver,
                 }
             )
+        # Mismas secciones que el dashboard, acotadas al POS de la consola: el
+        # cálculo vive en lr.audit.report para que la consola, el tablero y el
+        # PDF no puedan dar cifras distintas.
+        money = config.currency_id.round
+        report = self.env["lr.audit.report"].new(
+            {
+                "date_from": fields.Date.to_date(start),
+                "date_to": fields.Date.to_date(end),
+                "company_id": config.company_id.id,
+                "config_id": config.id,
+            }
+        )
+        labor = report._lr_labor_data(report._lr_data())
+        floor = report._lr_floor_data()
+        inventory = report._lr_inventory_data()
+        offline = report._lr_offline_data()
+        extras = {
+            "sales_per_hour": money(labor["totals"]["sales_per_hour"]),
+            "tips_per_hour": money(labor["totals"]["tips_per_hour"]),
+            "labor_hours": labor["totals"]["hours"],
+            "tables": len(floor["rows"]),
+            "guests": floor["totals"]["guests"],
+            "avg_turn_minutes": round(floor["totals"]["avg_minutes"] or 0.0, 1),
+            "per_guest": money(floor["totals"]["per_guest"]),
+            "inventory_variance": money(inventory["totals"]["variance_value"]),
+            "inventory_variance_pct": round(
+                inventory["totals"]["variance_pct"] or 0.0, 1
+            ),
+            "offline_late": offline["late"],
+            "offline_max_lag": round(offline["max_lag"] or 0.0, 1),
+            "offline_skew": offline["skew"],
+        }
+        panels = {
+            "floor": [
+                {
+                    "name": row["name"],
+                    "floor": row["floor"],
+                    "orders": row["orders"],
+                    "guests": row["guests"],
+                    "minutes": round(row["avg_minutes"] or 0.0, 1),
+                    "revenue": money(row["revenue"]),
+                }
+                for row in floor["rows"][:6]
+            ],
+            "labor": [
+                {
+                    "name": row["name"],
+                    "hours": row["hours"],
+                    "sales_per_hour": money(row["sales_per_hour"]),
+                    "tips_per_hour": money(row["tips_per_hour"]),
+                }
+                for row in labor["rows"][:6]
+            ],
+            "inventory": [
+                {
+                    "name": row["name"],
+                    "uom": row["uom"],
+                    "theoretical": round(row["theoretical"], 2),
+                    "waste": round(row["waste"], 2),
+                    "variance_value": money(row["variance_value"]),
+                }
+                for row in inventory["rows"][:6]
+            ],
+        }
+
         return {
             "period": period,
             "period_label": PERIOD_LABELS[period],
@@ -216,7 +281,9 @@ class PosConfig(models.Model):
                 "tips": config.currency_id.round(tips),
                 "drawer_difference": config.currency_id.round(drawer_difference),
                 "sales": config.currency_id.round(sales),
-            },
+            }
+            | extras,
+            "panels": panels,
             "thresholds": {
                 "void_max_pct": config.lr_audit_void_max_pct,
                 "comp_max_pct": config.lr_audit_comp_max_pct,

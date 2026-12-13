@@ -99,6 +99,40 @@
                         </article>
                     </div>
 
+                    <div class="lr-admin-kpis">
+                        <article class="lr-admin-kpi">
+                            <span>Venta por hora</span>
+                            <strong t-out="this.formatMoney(this.state.audit.kpis.sales_per_hour)"/>
+                            <small t-out="this.state.audit.kpis.labor_hours + ' h trabajadas'"/>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Propina por hora</span>
+                            <strong t-out="this.formatMoney(this.state.audit.kpis.tips_per_hour)"/>
+                            <small>Equipo con asistencia</small>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Comensales</span>
+                            <strong t-out="this.state.audit.kpis.guests"/>
+                            <small t-out="this.state.audit.kpis.tables + ' mesas con cuenta'"/>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Rotación media</span>
+                            <strong t-out="this.state.audit.kpis.avg_turn_minutes + ' min'"/>
+                            <small t-out="this.formatMoney(this.state.audit.kpis.per_guest) + ' por comensal'"/>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Variación de inventario</span>
+                            <strong t-out="this.formatMoney(this.state.audit.kpis.inventory_variance)"/>
+                            <small t-out="this.state.audit.kpis.inventory_variance_pct + '% del costo teórico'"/>
+                        </article>
+                        <article class="lr-admin-kpi">
+                            <span>Cola y offline</span>
+                            <strong t-out="this.state.audit.kpis.offline_late"/>
+                            <small t-out="'máx. ' + this.state.audit.kpis.offline_max_lag + ' min · ' +
+                                this.state.audit.kpis.offline_skew + ' reloj'"/>
+                        </article>
+                    </div>
+
                     <article class="lr-admin-card">
                         <div class="lr-admin-card-head">
                             <h2>Últimos eventos</h2>
@@ -169,6 +203,107 @@
                                 </dd>
                             </div>
                         </dl>
+                    </article>
+
+                    <article class="lr-admin-card" t-if="this.state.audit.panels.floor.length">
+                        <div class="lr-admin-card-head">
+                            <h2>Salón</h2>
+                            <span class="lr-admin-pill" t-out="this.state.audit.period_label"/>
+                        </div>
+                        <div class="lr-admin-table-wrap">
+                            <table class="lr-admin-table">
+                                <caption class="lr-audit-sr">
+                                    Rotación de mesa y comensales del periodo.
+                                </caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Mesa</th>
+                                        <th scope="col" class="lr-audit-num">Cuentas</th>
+                                        <th scope="col" class="lr-audit-num">Comensales</th>
+                                        <th scope="col" class="lr-audit-num">Min.</th>
+                                        <th scope="col" class="lr-audit-num">Venta</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.audit.panels.floor" t-as="row"
+                                        t-key="row.name">
+                                        <td>
+                                            <span t-out="row.name"/>
+                                            <span class="lr-audit-text" t-out="row.floor"/>
+                                        </td>
+                                        <td class="lr-audit-num" t-out="row.orders"/>
+                                        <td class="lr-audit-num" t-out="row.guests"/>
+                                        <td class="lr-audit-num" t-out="row.minutes"/>
+                                        <td class="lr-audit-num" t-out="this.formatMoney(row.revenue)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                    <article class="lr-admin-card" t-if="this.state.audit.panels.labor.length">
+                        <div class="lr-admin-card-head">
+                            <h2>Equipo</h2>
+                            <span class="lr-admin-pill">Solo lectura</span>
+                        </div>
+                        <div class="lr-admin-table-wrap">
+                            <table class="lr-admin-table">
+                                <caption class="lr-audit-sr">
+                                    Horas trabajadas y productividad por empleado.
+                                </caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Empleado</th>
+                                        <th scope="col" class="lr-audit-num">Horas</th>
+                                        <th scope="col" class="lr-audit-num">Venta/hora</th>
+                                        <th scope="col" class="lr-audit-num">Propina/hora</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.audit.panels.labor" t-as="row"
+                                        t-key="row.name">
+                                        <td t-out="row.name"/>
+                                        <td class="lr-audit-num" t-out="row.hours"/>
+                                        <td class="lr-audit-num" t-out="this.formatMoney(row.sales_per_hour)"/>
+                                        <td class="lr-audit-num" t-out="this.formatMoney(row.tips_per_hour)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                    <article class="lr-admin-card" t-if="this.state.audit.panels.inventory.length">
+                        <div class="lr-admin-card-head">
+                            <h2>Inventario</h2>
+                            <span class="lr-admin-pill">Compañía</span>
+                        </div>
+                        <div class="lr-admin-table-wrap">
+                            <table class="lr-admin-table">
+                                <caption class="lr-audit-sr">
+                                    Consumo teórico, mermas y variación por ingrediente.
+                                </caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Ingrediente</th>
+                                        <th scope="col" class="lr-audit-num">Teórico</th>
+                                        <th scope="col" class="lr-audit-num">Merma</th>
+                                        <th scope="col" class="lr-audit-num">Variación</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.audit.panels.inventory" t-as="row"
+                                        t-key="row.name">
+                                        <td>
+                                            <span t-out="row.name"/>
+                                            <span class="lr-audit-text" t-out="row.uom"/>
+                                        </td>
+                                        <td class="lr-audit-num" t-out="row.theoretical"/>
+                                        <td class="lr-audit-num" t-out="row.waste"/>
+                                        <td class="lr-audit-num" t-out="this.formatMoney(row.variance_value)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </article>
 
                     <p class="lr-admin-hint">
