@@ -42,7 +42,7 @@ class TestApprovalsR15(CommonPosTest):
     def _approval(self, reason="Cortesía autorizada"):
         return {
             "current_cashier_id": self.cashier.id,
-            "lr_approver_pin_hash": hashlib.sha1(b"9876").hexdigest(),
+            "lr_approver_pin": "9876",
             "lr_approval_reason": reason,
         }
 
@@ -87,10 +87,41 @@ class TestApprovalsR15(CommonPosTest):
         order = self._order()
         line = order.lines
         context = self._approval()
-        context["lr_approver_pin_hash"] = hashlib.sha1(b"0000").hexdigest()
+        context["lr_approver_pin"] = "0000"
         with self.assertRaises(AccessError):
             line.with_context(**context).write({"discount": 10})
         self.assertEqual(line.discount, 0)
+
+    def _reset_pin_attempts(self):
+        self.env["hr.employee"]._lr_pin_throttle(self.config, reset=True)
+
+    def test_plain_pin_selects_the_approver(self):
+        self._reset_pin_attempts()
+        approver = self.env["hr.employee"]._lr_approver_from_pin(
+            "9876", "lr_can_close_session", self.config
+        )
+        self.assertEqual(approver, self.manager)
+
+    def test_sha1_hash_is_not_a_valid_approval(self):
+        self._reset_pin_attempts()
+        approver = self.env["hr.employee"]._lr_approver_from_pin(
+            hashlib.sha1(b"9876").hexdigest(),
+            "lr_can_close_session",
+            self.config,
+        )
+        self.assertFalse(approver)
+
+    def test_repeated_wrong_pins_lock_approval(self):
+        self._reset_pin_attempts()
+        for _attempt in range(5):
+            approver = self.env["hr.employee"]._lr_approver_from_pin(
+                "0000", "lr_can_close_session", self.config
+            )
+            self.assertFalse(approver)
+        with self.assertRaises(AccessError):
+            self.env["hr.employee"]._lr_approver_from_pin(
+                "9876", "lr_can_close_session", self.config
+            )
 
     def test_manager_discount_needs_no_pin(self):
         order = self._order()

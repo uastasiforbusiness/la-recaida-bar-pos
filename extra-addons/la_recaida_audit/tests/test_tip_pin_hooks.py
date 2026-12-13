@@ -32,7 +32,7 @@ class TestTipPinHooks(TransactionCase):
         if not self.config:
             self.skipTest("Sin punto de venta configurado en esta base")
         approver = self.env["hr.employee"]._lr_approver_from_pin(
-            "0" * 40, "lr_can_close_session", self.config
+            "0000", "lr_can_close_session", self.config
         )
         self.assertFalse(approver)
         event = self.Event.search(

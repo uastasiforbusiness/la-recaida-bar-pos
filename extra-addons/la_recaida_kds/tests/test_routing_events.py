@@ -1,5 +1,6 @@
 from unittest import mock
 
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tests import tagged
 
@@ -46,7 +47,7 @@ class TestKdsRoutingAndEvents(CommonPosTest):
             {
                 "name": name,
                 "station": station,
-                "ip": "127.0.0.1",
+                "ip": "192.168.1.50",
                 "auto_print": True,
                 "lr_floor_ids": [(6, 0, floor_ids or [])],
                 "lr_table_ids": [(6, 0, table_ids or [])],
@@ -135,13 +136,17 @@ class TestKdsRoutingAndEvents(CommonPosTest):
                 "price_subtotal_incl": 10.0,
             }
         )
-        removed.unlink()
+        removed.with_context(
+            lr_skip_capacity_check=_LR_SKIP_CAPACITY
+        ).unlink()
         self.assertEqual(keep.lr_kds_event, "partial_cancel")
 
     def test_cancelled_order_marks_comandas_and_kitchen_confirms(self):
         order = self._order(qty=1)
         line = order.lines
-        order.write({"state": "cancel"})
+        order.with_context(
+            lr_skip_capacity_check=_LR_SKIP_CAPACITY
+        ).write({"state": "cancel"})
         self.assertEqual(line.lr_kds_event, "cancel")
         self.assertFalse(line.lr_kds_confirmed_at)
         line.kds_set_state("done")

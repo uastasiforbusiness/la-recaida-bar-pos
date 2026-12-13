@@ -3,6 +3,8 @@ from unittest.mock import patch as mock_patch
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+
 
 @tagged("post_install", "-at_install")
 class TestPosCapabilityGuards(TransactionCase):
@@ -107,11 +109,22 @@ class TestPosCapabilityGuards(TransactionCase):
             self.env["pos.order.line"]
             .with_context(
                 current_cashier_id=self.supervisor.id,
-                lr_skip_capacity_check=True,
+                lr_skip_capacity_check=_LR_SKIP_CAPACITY,
             )
             .create(self._line_vals(qty=-1.0))
         )
         self.assertEqual(line.qty, -1.0)
+
+    def test_b1_client_boolean_context_does_not_bypass(self):
+        with self.assertRaises(AccessError):
+            (
+                self.env["pos.order.line"]
+                .with_context(
+                    current_cashier_id=self.supervisor.id,
+                    lr_skip_capacity_check=True,
+                )
+                .create(self._line_vals(qty=-1.0))
+            )
 
     # B5: price_type distingue promo/lista de precio manual.
 
@@ -294,6 +307,31 @@ class TestPosCapabilityGuards(TransactionCase):
         )
         self.assertFalse(self.env["hr.employee"]._lr_actor_open_session(self.manager))
 
+    def test_b6_userless_actor_requires_logged_session(self):
+        intruder = self.env["hr.employee"].create({"name": "Intruso Guard"})
+        user = new_test_user(
+            self.env, login="qa_lr_guard_intruder", groups="base.group_user"
+        )
+        Employee = self.env["hr.employee"].with_user(user)
+        self.assertFalse(
+            Employee.with_context(
+                current_cashier_id=intruder.id
+            )._lr_actor_employee()
+        )
+        self.session.write({"logged_employee_ids": [(4, intruder.id)]})
+        self.assertEqual(
+            Employee.with_context(
+                current_cashier_id=intruder.id
+            )._lr_actor_employee(self.config),
+            intruder,
+        )
+        other_config = self.env["pos.config"].create({"name": "Otro POS Guard"})
+        self.assertFalse(
+            Employee.with_context(
+                current_cashier_id=intruder.id
+            )._lr_actor_employee(other_config)
+        )
+
     def test_b2_try_cash_in_out_rejects_unlogged_actor(self):
         with self.assertRaises(AccessError):
             self.session.with_context(
@@ -318,15 +356,19 @@ class TestPosCapabilityGuards(TransactionCase):
                 "company_id": self.company.id,
             }
         )
-        cash_pm = self.env["pos.payment.method"].create(
-            {
-                "name": "Efectivo Guard",
-                "type": "cash",
-                "journal_id": cash_journal.id,
-                "company_id": self.company.id,
-            }
-        )
-        self.config.write({"payment_method_ids": [(4, cash_pm.id)]})
+        cash_pm = self.config.payment_method_ids.filtered(
+            lambda method: method.type == "cash"
+        )[:1]
+        if not cash_pm:
+            cash_pm = self.env["pos.payment.method"].create(
+                {
+                    "name": "Efectivo Guard",
+                    "type": "cash",
+                    "journal_id": cash_journal.id,
+                    "company_id": self.company.id,
+                }
+            )
+            self.config.write({"payment_method_ids": [(4, cash_pm.id)]})
         PaymentMethod = type(self.env["pos.payment.method"])
         with mock_patch.object(
             PaymentMethod,

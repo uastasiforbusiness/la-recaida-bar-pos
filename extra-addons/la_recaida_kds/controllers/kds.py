@@ -344,15 +344,17 @@ h1 { font-size: 16px; text-align: center; margin: 0 0 2mm; letter-spacing: 1px; 
 hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 .item { display: flex; gap: 2mm; margin: 1.5mm 0; font-size: 14px; }
 .qty { font-weight: bold; min-width: 8mm; }
-.note { font-size: 11px; padding-left: 10mm; }
-.foot { text-align: center; font-size: 10px; margin-top: 3mm; }
+ .note { font-size: 11px; padding-left: 10mm; }
+ .order-note { padding-left: 0; font-weight: bold; white-space: pre-wrap; }
+ .foot { text-align: center; font-size: 10px; margin-top: 3mm; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
 </style></head><body class="lr-app">
-<h1>LA RECAIDA BAR</h1>
+<h1>La Recaída Bar</h1>
 <div class="meta"><span>%(table)s</span><span>%(station)s</span></div>
-<div class="meta"><span>%(time)s</span><span>%(order_name)s</span></div>
-<hr/>
-%(items)s
+ <div class="meta"><span>%(time)s</span><span>%(order_name)s</span></div>
+ <hr/>
+ %(note)s
+ %(items)s
 <hr/>
 <div class="foot">%(footer)s</div>
 <script>window.addEventListener("load", () => setTimeout(() => window.print(), 300));</script>
@@ -371,17 +373,19 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 .item { display: flex; justify-content: space-between; gap: 2mm; margin: 1.5mm 0; font-size: 13px; }
 .item .l { flex: 1; }
 .item .r { text-align: right; white-space: nowrap; }
-.note { font-size: 10px; padding-left: 6mm; }
-.total { display: flex; justify-content: space-between; font-size: 17px; font-weight: bold; margin-top: 2mm; }
+ .note { font-size: 10px; padding-left: 6mm; }
+ .order-note { padding-left: 0; font-weight: bold; white-space: pre-wrap; }
+ .total { display: flex; justify-content: space-between; font-size: 17px; font-weight: bold; margin-top: 2mm; }
 .foot { text-align: center; font-size: 10px; margin-top: 3mm; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
 </style></head><body class="lr-app">
-<h1>LA RECAIDA BAR</h1>
+<h1>La Recaída Bar</h1>
 <div class="sub">CANTARITOS · CERVEZAS</div>
 <div class="meta"><span>%(table)s</span><span>%(time)s</span></div>
-<div class="meta"><span>%(order_name)s</span><span>%(waiter)s</span></div>
-<hr/>
-%(items)s
+ <div class="meta"><span>%(order_name)s</span><span>%(waiter)s</span></div>
+ <hr/>
+ %(note)s
+ %(items)s
 <hr/>
 <div class="total"><span>TOTAL</span><span>$%(total)s</span></div>
 <div class="foot">Precios con IVA incluido · ¡Gracias por su visita!</div>
@@ -518,7 +522,7 @@ class KdsController(http.Controller):
         return (
             request.env["pos.order.line"]
             .sudo()
-            ._kds_pickup_data(config.company_id)
+            ._kds_pickup_data(config=config)
         )
 
     @http.route("/kds/set", auth="user", type="jsonrpc")
@@ -564,7 +568,7 @@ class KdsController(http.Controller):
         self._check()
         oid = _int_or_none(order_id)
         order = request.env["pos.order"].browse(oid or 0).exists()
-        if not order:
+        if not order or not order.has_access("read"):
             return request.not_found()
         station = station if station in STATIONS else "bar"
         html = self._kds_ticket_html(order, station)
@@ -578,6 +582,8 @@ class KdsController(http.Controller):
         ticket_orders = order
         if order.table_id:
             ticket_orders = self._kds_ticket_orders(order.table_id, station)
+        if "lr_split_root_id" in order._fields:
+            ticket_orders |= ticket_orders.mapped("lr_split_root_id")
         lines = ticket_orders.mapped("lines").filtered(
             lambda l: l.kds_station == station and l._kds_visible()
         )
@@ -602,6 +608,15 @@ class KdsController(http.Controller):
         if not rows:
             rows = ['<div class="item">Sin articulos pendientes</div>']
         table = _order_label(order)
+        notes = []
+        for check in ticket_orders:
+            note = (check.general_customer_note or "").strip()
+            if note and note not in notes:
+                notes.append(note)
+        note_html = "".join(
+            f'<div class="note order-note">NOTA CLIENTE: {escape(note)}</div>'
+            for note in notes
+        )
         checks = len(ticket_orders)
         check_names = ", ".join(
             name for name in ticket_orders.mapped("name") if name
@@ -611,6 +626,7 @@ class KdsController(http.Controller):
             "station": STATIONS[station],
             "time": fields.Datetime.context_timestamp(order, fields.Datetime.now()).strftime("%H:%M"),
             "order_name": escape(order.name or ""),
+            "note": note_html,
             "items": "".join(rows),
             "footer": escape(
                 "Comanda %s%s"
@@ -626,7 +642,7 @@ class KdsController(http.Controller):
         self._check()
         oid = _int_or_none(order_id)
         order = request.env["pos.order"].browse(oid or 0).exists()
-        if not order:
+        if not order or not order.has_access("read"):
             return request.not_found()
         rows = []
         total = 0.0
@@ -645,11 +661,21 @@ class KdsController(http.Controller):
             if line.customer_note:
                 rows.append(f'<div class="note">{escape(line.customer_note)}</div>')
         table = _order_label(order)
+        general_note = (order.general_customer_note or "").strip()
+        if not general_note and "lr_split_root_id" in order._fields:
+            root = order.lr_split_root_id
+            general_note = (root.general_customer_note or "").strip() if root else ""
+        note_html = (
+            f'<div class="note order-note">NOTA CLIENTE: {escape(general_note)}</div>'
+            if general_note
+            else ""
+        )
         html = CUENTA % {
             "table": escape(table),
             "time": fields.Datetime.context_timestamp(order, fields.Datetime.now()).strftime("%d/%m %H:%M"),
             "order_name": escape(order.name or ""),
             "waiter": escape((order.user_id.name or "")[:20]),
+            "note": note_html,
             "items": "".join(rows),
             "total": f"{total:.2f}",
         }

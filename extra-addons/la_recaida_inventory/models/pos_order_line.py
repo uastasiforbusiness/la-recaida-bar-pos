@@ -333,10 +333,13 @@ class PosOrderLine(models.Model):
         return result
 
     def write(self, vals):
-        # INV-1: rechazar escritura de campos técnicos de consumo por no-sudo.
+        skip = self.env.context.get("lr_skip_inventory_consume")
+        # INV-1: campos técnicos solo por sudo o por el centinela interno.
         if isinstance(vals, dict):
             technical = set(vals) & set(_LR_TECHNICAL_FIELDS)
-            if technical and not getattr(self.env, "su", False):
+            if technical and not (
+                getattr(self.env, "su", False) or skip is _LR_SKIP_CONSUME
+            ):
                 raise AccessError(
                     self.env._(
                         "Los campos de consumo de receta solo pueden modificarse "
@@ -349,7 +352,6 @@ class PosOrderLine(models.Model):
         # privado. Un cliente que envíe `lr_skip_inventory_consume: true` recibe
         # un bool, nunca este objeto, por lo que la comparación por identidad
         # es segura.
-        skip = self.env.context.get("lr_skip_inventory_consume")
         if skip is _LR_SKIP_CONSUME:
             return result
         for line in self:

@@ -33,6 +33,7 @@ CONFIG_FIELDS = [
     "lr_drawer_require_note",
     "lr_drawer_deposit_required",
     "lr_drawer_block_clocked_in",
+    "lr_require_open_drawer",
     "iface_print_auto",
     "limit_categories",
     "restrict_price_control",
@@ -132,11 +133,13 @@ class PosConfig(models.Model):
         }
 
     def _lr_drawer_data(self, session):
+        # False (no {}) para que el cliente no pinte "Gaveta: undefined":
+        # un dict vacio es truthy en JS y `drawer.employee_name` no existe.
         if not session:
-            return {}
+            return False
         drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)
         if not drawer:
-            return {}
+            return False
         expected = (
             drawer._lr_expected_at(fields.Datetime.now())
             if drawer.state == "open"
@@ -1178,6 +1181,7 @@ class PosConfig(models.Model):
                 "lr_drawer_require_note": config.lr_drawer_require_note,
                 "lr_drawer_deposit_required": config.lr_drawer_deposit_required,
                 "lr_drawer_block_clocked_in": config.lr_drawer_block_clocked_in,
+                "lr_require_open_drawer": config.lr_require_open_drawer,
                 "iface_tax_included": config.iface_tax_included,
                 "restrict_price_control": config.restrict_price_control,
                 "limit_categories": config.limit_categories,
@@ -1302,6 +1306,7 @@ class PosConfig(models.Model):
             "lr_drawer_require_note",
             "lr_drawer_deposit_required",
             "lr_drawer_block_clocked_in",
+            "lr_require_open_drawer",
         ):
             if field_name in vals:
                 clean[field_name] = bool(vals.get(field_name))

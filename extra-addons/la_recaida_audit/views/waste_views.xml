@@ -204,6 +204,7 @@
         <field name="name">PMIX (productos vendidos)</field>
         <field name="res_model">pos.order.line</field>
         <field name="view_mode">pivot,list,graph</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_lr_audit_pmix_pivot')}), (0, 0, {'view_mode': 'list', 'view_id': ref('view_lr_audit_pmix_list')})]"/>
         <field name="search_view_id" ref="view_lr_audit_pmix_search"/>
         <field name="domain">[('order_id.state', 'in', ('paid', 'done', 'invoiced'))]</field>
         <field name="context">{'search_default_filter_date': 1, 'search_default_filter_no_tips': 1}</field>

@@ -668,6 +668,7 @@ class PosConfig(models.Model):
     # ------------------------------------------------------------------
     # División de cuenta
     # ------------------------------------------------------------------
+    @api.model
     def lr_split_apply(self, config_id, source_order_id, label, items, operation_uuid=None):
         source = self.env["pos.order"]
         try:
@@ -736,8 +737,13 @@ class PosConfig(models.Model):
                 )
                 continue
             moved_consumed = min(moved_qty, consumed_before)
-            target.lr_consumed_qty = moved_consumed
-            source_line.lr_consumed_qty = max(consumed_before - moved_consumed, 0.0)
+            consume_ctx = {"lr_skip_inventory_consume": _LR_SKIP_CONSUME}
+            target.with_context(**consume_ctx).write(
+                {"lr_consumed_qty": moved_consumed}
+            )
+            source_line.with_context(**consume_ctx).write(
+                {"lr_consumed_qty": max(consumed_before - moved_consumed, 0.0)}
+            )
             used.add(target.id)
             self.env["lr.pos.operation"].log(
                 "inventory_split_rebalance",

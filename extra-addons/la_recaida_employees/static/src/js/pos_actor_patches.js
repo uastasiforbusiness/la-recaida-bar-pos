@@ -66,8 +66,8 @@ patch(PosStore.prototype, {
                         ...kwargs.context,
                         current_cashier_id: cashierId,
                         ...(this.lrApproval
-                            ? {
-                                  lr_approver_pin_hash: this.lrApproval.pin_hash,
+                              ? {
+                                  lr_approver_pin: this.lrApproval.pin,
                                   lr_approval_reason: this.lrApproval.reason,
                               }
                             : {}),

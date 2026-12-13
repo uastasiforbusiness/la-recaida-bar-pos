@@ -13,6 +13,7 @@ _LR_CONFIG_ADMIN_FIELDS = (
     "lr_drawer_require_note",
     "lr_drawer_deposit_required",
     "lr_drawer_block_clocked_in",
+    "lr_require_open_drawer",
 )
 
 

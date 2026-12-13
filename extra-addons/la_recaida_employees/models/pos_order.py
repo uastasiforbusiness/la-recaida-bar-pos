@@ -1,6 +1,8 @@
 from odoo import api, models
 from odoo.exceptions import AccessError
 
+from ._security import _LR_SKIP_CAPACITY
+
 
 class PosOrder(models.Model):
     _inherit = "pos.order"
@@ -12,11 +14,13 @@ class PosOrder(models.Model):
         se bloquea aqui: el cobro es de `lr_can_pay` (branding) y la
         cancelacion de `lr_can_delete_order`.
         """
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
         if "lines" not in vals:
             return
-        actor = self.env["hr.employee"]._lr_actor_employee()
+        actor = self.env["hr.employee"]._lr_actor_employee(
+            self.mapped("config_id")[:1]
+        )
         if not actor or not self:
             # Sin actor identificable gobierna el guard fail-closed de
             # branding (rol none) para pagos; aqui no se bloquea el draft.
@@ -43,10 +47,10 @@ class PosOrder(models.Model):
                 )
 
     def _lr_check_cancel_actor(self):
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
-        actor = self.env["hr.employee"]._lr_actor_employee()
         config = self.mapped("config_id")[:1]
+        actor = self.env["hr.employee"]._lr_actor_employee(config)
         if actor and not actor._lr_has_capability(
             "lr_can_delete_order", config=config
         ):
@@ -68,17 +72,17 @@ class PosOrder(models.Model):
         que un override manual `lr_can_pay=False` siga cobrando porque su
         rol esta en la lista de pago.
         """
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
         payments = vals.get("payment_ids")
         if not payments:
             return
         if not any(command[0] in (0, 1, 4) for command in payments):
             return
-        actor = self.env["hr.employee"]._lr_actor_employee()
+        config = self.mapped("config_id")[:1]
+        actor = self.env["hr.employee"]._lr_actor_employee(config)
         if not actor:
             return
-        config = self.mapped("config_id")[:1]
         if (
             config
             and config.module_pos_hr
@@ -98,22 +102,53 @@ class PosOrder(models.Model):
         if cash_methods.filtered(lambda method: method.type == "cash"):
             session = self.mapped("session_id")[:1]
             drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)
+            if config and config.lr_require_open_drawer and not (
+                drawer and drawer.state == "open"
+            ):
+                raise AccessError(
+                    self.env._(
+                        "Abre la gaveta antes de cobrar en efectivo."
+                    )
+                )
             if drawer and drawer.state == "open" and actor != drawer.employee_id:
                 drawer._lr_check_owner_or_manager("lr_can_pay")
+
+    def _lr_check_open_drawer(self, config, session, payments):
+        """Exige gaveta abierta para efectivo si el POS lo pide.
+
+        Apagado por defecto: activarlo es una decision operativa del bar.
+        """
+        if not config or not config.lr_require_open_drawer or not payments:
+            return
+        method_ids = [
+            command[2].get("payment_method_id")
+            for command in payments
+            if command[0] in (0, 1) and isinstance(command[2], dict)
+        ]
+        methods = self.env["pos.payment.method"].browse(
+            [method_id for method_id in method_ids if method_id]
+        )
+        if not methods.filtered(lambda method: method.type == "cash"):
+            return
+        drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)
+        if not drawer or drawer.state != "open":
+            raise AccessError(
+                self.env._("Abre la gaveta antes de cobrar en efectivo.")
+            )
 
     @api.model_create_multi
     def create(self, vals_list):
         # B3: al alta de orden el actor debe poder tomar ordenes. El POS se
         # toma del payload (no del primer config de la BD).
-        if not self.env.context.get("lr_skip_capacity_check"):
-            actor = self.env["hr.employee"]._lr_actor_employee()
-            if actor:
-                for vals in vals_list:
-                    config = (
-                        self.env["pos.config"]
-                        .browse(vals.get("config_id") or 0)
-                        .exists()
-                    )
+        if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
+            for vals in vals_list:
+                config = (
+                    self.env["pos.config"]
+                    .browse(vals.get("config_id") or 0)
+                    .exists()
+                )
+                actor = self.env["hr.employee"]._lr_actor_employee(config)
+                if actor:
                     if (
                         config
                         and config.module_pos_hr
@@ -126,6 +161,14 @@ class PosOrder(models.Model):
                                 "Este empleado no puede tomar ordenes en este POS."
                             )
                         )
+                if config and config.lr_require_open_drawer:
+                    self._lr_check_open_drawer(
+                        config,
+                        self.env["pos.session"]
+                        .browse(vals.get("session_id") or 0)
+                        .exists(),
+                        vals.get("payment_ids"),
+                    )
         return super().create(vals_list)
 
     def write(self, vals):
@@ -143,7 +186,7 @@ class PosOrder(models.Model):
         el contexto para que el write interno de `state='cancel'` vea al
         mismo actor. Sin actor y con llamada del POS se deniega.
         """
-        if self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return super().cancel_order_from_pos()
         config = self.mapped("config_id")[:1]
         if not config or not config.module_pos_hr:
@@ -168,7 +211,7 @@ class PosOrder(models.Model):
         ).cancel_order_from_pos()
 
     def unlink(self):
-        if not self.env.context.get("lr_skip_capacity_check"):
+        if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
             actor = self.env["hr.employee"]._lr_actor_employee()
             config = self.mapped("config_id")[:1]
             if actor and not actor._lr_has_capability(

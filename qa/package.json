@@ -1,0 +1,22 @@
+{
+  "name": "lr-pos-qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "QA E2E del POS La Recaída con Playwright (por defecto contra odoo_pos_staging)",
+  "scripts": {
+    "test": "playwright test",
+    "test:screens": "playwright test specs/screens.spec.mjs",
+    "test:kds": "playwright test specs/kds.spec.mjs",
+    "test:inventario": "playwright test specs/inventario.spec.mjs",
+    "test:personal": "playwright test specs/personal.spec.mjs",
+    "test:writes": "QA_ALLOW_WRITES=1 playwright test specs/cobro.spec.mjs specs/dividir.spec.mjs specs/reembolso.spec.mjs",
+    "test:dividir": "QA_ALLOW_WRITES=1 playwright test specs/dividir.spec.mjs",
+    "test:reembolso": "QA_ALLOW_WRITES=1 playwright test specs/reembolso.spec.mjs",
+    "report": "playwright show-report playwright-report",
+    "install:browser": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

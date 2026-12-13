@@ -36,7 +36,7 @@ class PosSession(models.Model):
         ocultar las filas de diferencia hasta que haya un conteo tecleado.
         """
         data = super().get_closing_control_data()
-        actor = self.env["hr.employee"]._lr_actor_employee()
+        actor = self._lr_closing_actor()
         if not actor:
             return data
         if actor._lr_has_capability(
@@ -51,12 +51,31 @@ class PosSession(models.Model):
             cash["blind"] = True
         return data
 
+    def _lr_closing_actor(self):
+        """Empleado que cierra caja: manda el cajero con PIN en ESTA sesion.
+
+        El usuario de Odoo suele ser compartido (`res.users.employee_id`
+        apunta a un encargado), asi que ese empleado no prueba quien cerro.
+        Solo se acepta `current_cashier_id` si el empleado ya se autentico
+        en la sesion: el contexto por si solo no puede suplantar a nadie.
+        """
+        cashier_id = self.env.context.get("current_cashier_id")
+        try:
+            cashier_id = int(cashier_id)
+        except (TypeError, ValueError):
+            cashier_id = False
+        if cashier_id:
+            cashier = self.env["hr.employee"].browse(cashier_id).exists()
+            if cashier and cashier in self.logged_employee_ids:
+                return cashier
+        return self.env["hr.employee"]._lr_actor_employee(self.config_id)
+
     def try_cash_in_out(self, _type, amount, reason, partner_id):
         # Decision §4.2.1 (opcion B): el cajero mueve efectivo con su PIN.
         # El core ya valida `_has_cash_move_permission` (extendido en
         # res_users); aqui se exige que el actor este logueado en ESTA sesion
         # y conserve la capacidad.
-        actor = self.env["hr.employee"]._lr_actor_employee()
+        actor = self.env["hr.employee"]._lr_actor_employee(self.config_id)
         if actor:
             if actor not in self.logged_employee_ids:
                 raise AccessError(

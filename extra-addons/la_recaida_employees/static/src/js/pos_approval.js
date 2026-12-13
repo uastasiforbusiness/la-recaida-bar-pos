@@ -1,11 +1,11 @@
 /** @odoo-module **/
-/* global Sha1 */
 /*
  * R15 — aprobación por PIN del encargado en la misma pantalla.
  *
  * El cajero no cambia de sesión: escribe el motivo y el encargado teclea su
- * PIN. Solo viaja el SHA-1. El servidor resuelve al aprobador y valida que
- * tenga la capacidad concreta; sin eso, la acción sigue denegada.
+ * PIN. El PIN viaja por TLS y el servidor lo compara con `consteq`; un
+ * SHA-1 del PIN no es una credencial válida. El servidor resuelve al
+ * aprobador y valida que tenga la capacidad concreta.
  *
  * El contexto de aprobación viaja en el sync de la orden (descuento, precio,
  * reembolso), en la cancelación y en el movimiento de caja. Se limpia al
@@ -40,7 +40,7 @@ export async function lrAskApproval(pos, dialog) {
     if (!pin) {
         return null;
     }
-    return { reason: reason.trim(), pin_hash: Sha1.hash(pin) };
+    return { reason: reason.trim(), pin: String(pin) };
 }
 
 function lrCashier(pos) {
@@ -71,16 +71,19 @@ patch(PosStore.prototype, {
     getSyncAllOrdersContext(orders, options = {}) {
         const context = super.getSyncAllOrdersContext(orders, options);
         if (this.lrApproval) {
-            context.lr_approver_pin_hash = this.lrApproval.pin_hash;
+            context.lr_approver_pin = this.lrApproval.pin;
             context.lr_approval_reason = this.lrApproval.reason;
         }
         return context;
     },
 
     async syncAllOrders(options) {
-        const result = await super.syncAllOrders(options);
-        this.lrApproval = null;
-        return result;
+        try {
+            return await super.syncAllOrders(options);
+        } finally {
+            // El PIN no debe sobrevivir al intento, ni siquiera si falla.
+            this.lrApproval = null;
+        }
     },
 });
 
@@ -138,7 +141,7 @@ patch(CashMovePopup.prototype, {
             ...params,
             context: {
                 ...params.context,
-                lr_approver_pin_hash: this.lrApproval.pin_hash,
+                lr_approver_pin: this.lrApproval.pin,
                 lr_approval_reason: this.lrApproval.reason,
             },
         };

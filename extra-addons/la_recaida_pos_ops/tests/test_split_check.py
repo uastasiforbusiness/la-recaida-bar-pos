@@ -1,6 +1,7 @@
 from unittest import mock
 
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
+from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -269,7 +270,7 @@ class TestSplitCheck(CommonPosTest):
             {"order_id": root.id, "name": "Fuerte", "fired": False}
         )
         root.lines.course_id = course
-        root.lines.kds_sent_at = False
+        root.lines.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
         total_before = root.amount_total
 
         result = self._split(root, root.lines, 1, label="Cuenta B")
@@ -331,14 +332,83 @@ class TestSplitCheck(CommonPosTest):
         self.assertTrue(first.lines)
         self.assertTrue(second.lines)
 
+        moved = first.lines
+        moved.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "modified"}
+        )
         self.config.lr_checks_combine(self.config.id, first.id, root.id)
         self.assertEqual(first.state, "cancel")
         self.assertTrue(root.lines)
+        self.assertEqual(moved.lr_kds_event, "modified")
+
+    def test_split_preserves_cents_across_three_checks(self):
+        """$260.01 en 3 cuentas: 86.67 + 86.67 + 86.67, sin perder centavos.
+
+        La división mueve cantidades, no importes. Con un precio unitario con
+        centavos, cada parte debe conservar su importe y la suma de las partes
+        debe seguir siendo el total original (I1 e I4).
+        """
+        template = self.env["product.template"].create(
+            {
+                "name": "QA split centavos 86.67",
+                "available_in_pos": True,
+                "list_price": 86.67,
+                "taxes_id": [(5, 0)],
+            }
+        )
+        product = template.product_variant_id
+        order, _refund = self.create_backend_pos_order(
+            {
+                "pos_config": self.config,
+                "line_data": [{"product_id": product.id, "qty": 3}],
+            }
+        )
+        original_total = order.amount_total
+        self.assertAlmostEqual(original_total, 260.01, places=2)
+
+        children = self.env["pos.order"]
+        for label in ("A", "B", "C"):
+            result = self._split(order, order.lines, 1, label=label)
+            order.invalidate_recordset()
+            child = self.env["pos.order"].browse(result["child_id"])
+            child.invalidate_recordset()
+            children |= child
+            self.assertAlmostEqual(
+                order.amount_total + sum(children.mapped("amount_total")),
+                original_total,
+                places=2,
+            )
+
+        self.assertFalse(order.lines)
+        self.assertAlmostEqual(order.amount_total, 0.0, places=2)
+        self.assertEqual(len(children), 3)
+        for child in children:
+            self.assertAlmostEqual(child.amount_total, 86.67, places=2)
+            self.assertAlmostEqual(
+                sum(child.lines.mapped("price_subtotal_incl")),
+                child.amount_total,
+                places=2,
+            )
+        self.assertAlmostEqual(
+            sum(children.mapped("amount_total")), original_total, places=2
+        )
+        self.assertEqual(
+            self.env["lr.pos.operation"].search_count(
+                [
+                    ("operation_type", "=", "split_check"),
+                    ("source_order_id", "=", order.id),
+                ]
+            ),
+            3,
+        )
 
     def test_split_preparing_line_does_not_duplicate_active_tasks(self):
         order = self._create_kds_order(qty=2)
         line = order.lines
         line.kds_set_state("preparing")
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "modified"}
+        )
         total_before = order.amount_total
         self.assertGreater(total_before, 0)
 
@@ -353,6 +423,7 @@ class TestSplitCheck(CommonPosTest):
         # a aparecer en el tablero como nueva o en preparación.
         self.assertEqual(copy.kds_state, "done")
         self.assertEqual(copy.kds_sent_at, line.kds_sent_at)
+        self.assertEqual(copy.lr_kds_event, "modified")
         self.assertFalse(copy.kds_done_at)
         self.assertFalse(copy._kds_visible())
         board = self._kds_board()
@@ -386,8 +457,9 @@ class TestSplitCheck(CommonPosTest):
         )
         line = order.lines
         line.course_id = course
-        line.kds_sent_at = False
-        line.kds_state = "new"
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"kds_sent_at": False, "kds_state": "new"}
+        )
         self.assertFalse(line.kds_sent_at)
 
         result = self._split(order, line, 1)

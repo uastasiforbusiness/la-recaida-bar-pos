@@ -1,5 +1,3 @@
-import hashlib
-
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 
@@ -150,10 +148,9 @@ class TestCashDrawer(TransactionCase):
 
     def test_manager_pin_override_allows_cash_movement(self):
         self._open()
-        pin_hash = hashlib.sha1(b"1234").hexdigest()
         self.session.with_context(
             current_cashier_id=self.other.id,
-            lr_approver_pin_hash=pin_hash,
+            lr_approver_pin="1234",
             lr_approval_reason="cargo banco",
         ).try_cash_in_out("in", 10.0, "prueba", 0)
 
@@ -178,6 +175,46 @@ class TestCashDrawer(TransactionCase):
         self.assertFalse(result["status"])
         self.assertEqual(result["type"], "draft_orders")
         attendance.write({"check_out": attendance.check_in})
+
+    def test_cash_payment_requires_open_drawer_when_enabled(self):
+        self.config.lr_require_open_drawer = True
+        payload = {
+            "payment_ids": [
+                (0, 0, {"payment_method_id": self.cash_pm.id, "amount": 50.0})
+            ]
+        }
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                current_cashier_id=self.cashier.id
+            )._lr_check_pay_capability(payload)
+        self._open()
+        self.order.with_context(
+            current_cashier_id=self.cashier.id
+        )._lr_check_pay_capability(payload)
+
+    def test_cash_payment_create_requires_open_drawer_when_enabled(self):
+        self.config.lr_require_open_drawer = True
+        vals = {
+            "session_id": self.session.id,
+            "config_id": self.config.id,
+            "amount_tax": 0,
+            "amount_total": 50.0,
+            "amount_paid": 50.0,
+            "amount_return": 0,
+            "state": "draft",
+            "payment_ids": [
+                (0, 0, {"payment_method_id": self.cash_pm.id, "amount": 50.0})
+            ],
+        }
+        with self.assertRaises(AccessError):
+            self.env["pos.order"].with_context(
+                current_cashier_id=self.cashier.id
+            ).create(dict(vals))
+        self._open()
+        order = self.env["pos.order"].with_context(
+            current_cashier_id=self.cashier.id
+        ).create(dict(vals))
+        self.assertTrue(order)
 
     def test_cash_payment_lockdown(self):
         self._open()

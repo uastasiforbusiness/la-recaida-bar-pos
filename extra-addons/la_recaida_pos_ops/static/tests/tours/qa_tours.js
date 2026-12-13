@@ -86,7 +86,7 @@ function enterManagerPin() {
 registry.category("web_tour.tours").add("LrQaDeleteSentLineTour", {
     steps: () =>
         [
-            Chrome.startPoS(),
+            Chrome.clickBtn("Open Register"),
             ...openRegisterAs("Cajero QA", "1234"),
             ...ProductScreen.addOrderline("Lr QA Beer", "1"),
             ...ProductScreen.clickLine("Lr QA Beer"),

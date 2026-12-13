@@ -1,7 +1,12 @@
 from unittest import mock
 
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+from odoo.addons.la_recaida_kds.models import kds_print_job
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
+from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
+from odoo.tools.binary import BinaryBytes
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
 
@@ -55,6 +60,126 @@ class TestKdsComandas(CommonPosTest):
             {"order_id": order.id, "name": name, "fired": fired}
         )
 
+    def test_client_cannot_clear_kds_sent_at(self):
+        line = self._create_order().lines
+        with self.assertRaises(AccessError):
+            line.write({"kds_sent_at": False})
+        with self.assertRaises(AccessError):
+            line.write({"kds_state": "done"})
+        self.assertTrue(line.kds_sent_at)
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"kds_sent_at": False}
+        )
+        self.assertFalse(line.kds_sent_at)
+
+    def _printer(self):
+        return self.env["kds.printer"].create(
+            {
+                "name": "QA cola",
+                "station": "bar",
+                "ip": "192.168.1.50",
+                "port": 9100,
+            }
+        )
+
+    def _job(self, printer):
+        return self.env["kds.print.job"].sudo().create(
+            {
+                "printer_id": printer.id,
+                "station": "bar",
+                "payload": BinaryBytes(b"ticket"),
+            }
+        )
+
+    def test_print_job_marks_sent(self):
+        job = self._job(self._printer())
+        with mock.patch.object(
+            kds_print_job, "_send_payload", return_value=True
+        ) as send:
+            job._send_once()
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(job.state, "sent")
+        self.assertEqual(job.attempts, 1)
+        self.assertTrue(job.sent_at)
+
+    def test_print_job_keeps_pending_on_failure(self):
+        job = self._job(self._printer())
+        with mock.patch.object(
+            kds_print_job, "_send_payload", return_value=False
+        ):
+            job._send_once()
+        self.assertEqual(job.state, "pending")
+        self.assertEqual(job.attempts, 1)
+        self.assertTrue(job.next_attempt_at)
+        self.assertTrue(job.last_error)
+
+    def test_print_job_fails_after_max_attempts(self):
+        job = self._job(self._printer())
+        job.write({"attempts": 4})
+        with mock.patch.object(
+            kds_print_job, "_send_payload", return_value=False
+        ):
+            job._send_once()
+        self.assertEqual(job.state, "failed")
+        self.assertEqual(job.attempts, 5)
+
+    def test_queue_ticket_creates_persistent_job(self):
+        printer = self._printer()
+        order = self._create_order()
+        with mock.patch.object(
+            KdsPrinter, "_ticket_bytes", return_value=b"ticket"
+        ):
+            self.assertTrue(
+                self.env["kds.printer"]._queue_ticket(
+                    order, "bar", order.lines
+                )
+            )
+        job = self.env["kds.print.job"].sudo().search(
+            [("printer_id", "=", printer.id)], limit=1
+        )
+        self.assertTrue(job)
+        self.assertEqual(job.state, "pending")
+        self.assertEqual(job.order_id, order)
+
+    def test_split_child_prints_root_note(self):
+        if "lr_split_root_id" not in self.env["pos.order"]._fields:
+            self.skipTest("split check no instalado")
+        root = self._create_order()
+        root.write({"general_customer_note": "SIN CEBOLLA QA"})
+        child = self._create_order()
+        child.write(
+            {"lr_split_root_id": root.id, "lr_is_split_child": True}
+        )
+        payload = self.env["kds.printer"]._ticket_bytes(
+            child, "bar", child.lines
+        )
+        self.assertIn("SIN CEBOLLA QA", payload.decode("cp437"))
+
+    def test_cancel_does_not_mark_delivered_line(self):
+        order = self._create_order()
+        line = order.lines
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"kds_state": "done", "lr_kds_event": "modified"}
+        )
+        order.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
+            {"state": "cancel"}
+        )
+        self.assertEqual(line.lr_kds_event, "modified")
+
+    def test_printer_rejects_non_private_targets(self):
+        values = {"name": "QA printer", "station": "bar", "port": 9100}
+        for ip in ("8.8.8.8", "127.0.0.1", "169.254.169.254", "not-an-ip"):
+            with self.assertRaises(ValidationError):
+                self.env["kds.printer"].create({**values, "ip": ip})
+        with self.assertRaises(ValidationError):
+            self.env["kds.printer"].create(
+                {**values, "ip": "192.168.1.50", "port": 0}
+            )
+        printer = self.env["kds.printer"].create(
+            {**values, "ip": "192.168.1.50"}
+        )
+        self.assertTrue(printer)
+
     def _create_course_line(self, order, course, qty=1):
         return self.env["pos.order.line"].create(
             {
@@ -70,6 +195,49 @@ class TestKdsComandas(CommonPosTest):
 
     def _board(self):
         return self.env["pos.order.line"]._kds_board_lines("bar")
+
+    def test_general_customer_note_is_printed(self):
+        order = self._create_order()
+        order.write({"general_customer_note": "SIN CEBOLLA QA"})
+        payload = self.env["kds.printer"]._ticket_bytes(
+            order, "bar", order.lines
+        )
+        text = payload.decode("cp437")
+        self.assertIn("NOTA CLIENTE", text)
+        self.assertIn("SIN CEBOLLA QA", text)
+        self.assertIn("La Recaída Bar", text)
+
+        from odoo.addons.la_recaida_kds.controllers.kds import KdsController
+
+        html = KdsController()._kds_ticket_html(order, "bar")
+        self.assertIn("SIN CEBOLLA QA", html)
+        self.assertIn("La Recaída Bar", html)
+
+    def test_thermal_delta_prints_only_added_line(self):
+        order = self._create_order()
+        original = order.lines
+        original.customer_note = "ORIGINAL"
+        added = self.env["pos.order.line"].create(
+            {
+                "order_id": order.id,
+                "product_id": self.kds_product.id,
+                "qty": 1.0,
+                "price_unit": 10.0,
+                "price_subtotal": 10.0,
+                "price_subtotal_incl": 10.0,
+                "customer_note": "AGREGADA",
+            }
+        )
+        payload = self.env["kds.printer"]._ticket_bytes(
+            order,
+            "bar",
+            original | added,
+            qty_by_line={added.id: 1.0},
+        )
+        text = payload.decode("cp437")
+        self.assertIn("AGREGADA", text)
+        self.assertIn("AGREGADO", text)
+        self.assertNotIn("ORIGINAL", text)
 
     def test_mesa_ticket_reprint_includes_all_checks(self):
         floor = self.env["restaurant.floor"].create({"name": "QA KDS Mesa"})
@@ -148,7 +316,7 @@ class TestKdsComandas(CommonPosTest):
     def test_payment_does_not_send_unsent_line(self):
         order = self._create_order()
         line = order.lines
-        line.kds_sent_at = False
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
         self.assertNotIn(line, self._board())
 
         order.write({"state": "paid"})
@@ -187,7 +355,7 @@ class TestKdsComandas(CommonPosTest):
 
     def test_qty_increase_on_unsent_line_does_not_print(self):
         line = self._create_order().lines
-        line.kds_sent_at = False
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
         with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
             line.write({"qty": 5})
         queue.assert_not_called()
@@ -203,12 +371,20 @@ class TestKdsComandas(CommonPosTest):
         line.kds_set_state("done")
         self.assertTrue(line.kds_done_at)
         sent_at = line.kds_sent_at
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {
+                "lr_kds_event": "partial_cancel",
+                "lr_kds_confirmed_at": line.kds_done_at,
+            }
+        )
         line.kds_set_state("new")
         self.assertEqual(line.kds_state, "new")
         self.assertGreaterEqual(line.kds_sent_at, sent_at)
         self.assertFalse(line.kds_started_at)
         self.assertFalse(line.kds_ready_at)
         self.assertFalse(line.kds_done_at)
+        self.assertEqual(line.lr_kds_event, "new")
+        self.assertFalse(line.lr_kds_confirmed_at)
 
     def test_course_is_sent_only_when_fired(self):
         order = self._create_order()

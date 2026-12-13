@@ -1,8 +1,11 @@
 import logging
 
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 
 _logger = logging.getLogger(__name__)
+
+_LR_KDS_INTERNAL = object()
 
 
 class PosOrderLine(models.Model):
@@ -108,22 +111,38 @@ class PosOrderLine(models.Model):
     @api.private
     def kds_set_state(self, state):
         now = fields.Datetime.now()
+        internal = {"lr_kds_internal": _LR_KDS_INTERNAL}
         for line in self:
-            line.kds_state = state
-            if state == "preparing":
-                line.kds_started_at = line.kds_started_at or now
-            elif state == "ready":
-                line.kds_ready_at = now
-            elif state == "done":
-                line.kds_done_at = now
-                if line.lr_kds_event in ("partial_cancel", "cancel"):
-                    # Cocina confirma la cancelación al cerrar la tarjeta.
-                    line.lr_kds_confirmed_at = now
-            elif state == "new":
-                line.kds_sent_at = now
-                line.kds_started_at = False
-                line.kds_ready_at = False
-                line.kds_done_at = False
+            line.with_context(**internal).write(
+                {
+                    "kds_state": state,
+                    **(
+                        {"kds_started_at": line.kds_started_at or now}
+                        if state == "preparing"
+                        else {}
+                    ),
+                    **({"kds_ready_at": now} if state == "ready" else {}),
+                    **({"kds_done_at": now} if state == "done" else {}),
+                    **(
+                        {"lr_kds_confirmed_at": now}
+                        if state == "done"
+                        and line.lr_kds_event in ("partial_cancel", "cancel")
+                        else {}
+                    ),
+                    **(
+                        {
+                            "kds_sent_at": now,
+                            "kds_started_at": False,
+                            "kds_ready_at": False,
+                            "kds_done_at": False,
+                            "lr_kds_event": "new",
+                            "lr_kds_confirmed_at": False,
+                        }
+                        if state == "new"
+                        else {}
+                    ),
+                }
+            )
         return True
 
     def _kds_print(self, qty_by_line=None):
@@ -173,7 +192,7 @@ class PosOrderLine(models.Model):
             already_sent = bool(
                 (order.lines - order_pending).filtered(lambda l: l.kds_sent_at)
             )
-            order_pending.write(
+            order_pending.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
                 {
                     "kds_sent_at": now,
                     "lr_kds_event": "modified" if already_sent else "new",
@@ -184,7 +203,7 @@ class PosOrderLine(models.Model):
         return lines
 
     @api.model
-    def _kds_pickup_data(self, company=None):
+    def _kds_pickup_data(self, company=None, config=None):
         """Pantalla de recogida: que se esta preparando y que ya esta listo.
 
         Solo nombre y cantidad por producto: es una pantalla que ve el
@@ -194,7 +213,11 @@ class PosOrderLine(models.Model):
         buckets = {"preparing": {}, "ready": {}}
         for station in ("bar", "kitchen"):
             lines = self._kds_board_lines(station)
-            if company is not None:
+            if config is not None:
+                lines = lines.filtered(
+                    lambda line, cfg=config: line.order_id.config_id == cfg
+                )
+            elif company is not None:
                 lines = lines.filtered(
                     lambda line, c=company: line.order_id.company_id == c
                 )
@@ -231,6 +254,28 @@ class PosOrderLine(models.Model):
             "updated": fields.Datetime.now().isoformat(timespec="seconds"),
         }
 
+    def _lr_check_kds_sent_write(self, vals):
+        if "kds_sent_at" not in vals:
+            return
+        if (
+            self.env.su
+            or self.env.uid == 1
+            or self.env.context.get("lr_kds_internal") is _LR_KDS_INTERNAL
+        ):
+            return
+        new_value = (
+            fields.Datetime.to_datetime(vals["kds_sent_at"])
+            if vals["kds_sent_at"]
+            else False
+        )
+        for line in self:
+            if line.kds_sent_at != new_value:
+                raise AccessError(
+                    self.env._(
+                        "El envio a estacion solo puede cambiarlo el servidor."
+                    )
+                )
+
     @api.model
     def _lr_flag_partial_cancel(self, order_id, station):
         """Marca las lineas vivas del ticket como cancelacion parcial.
@@ -248,10 +293,43 @@ class PosOrderLine(models.Model):
                 ("kds_state", "!=", "done"),
             ]
         )
-        lines.write({"lr_kds_event": "partial_cancel"})
+        lines.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "partial_cancel"}
+        )
         return True
 
+    _LR_KDS_TECHNICAL = (
+        "kds_state",
+        "kds_started_at",
+        "kds_ready_at",
+        "kds_done_at",
+        "lr_kds_event",
+        "lr_kds_confirmed_at",
+    )
+
+    def _lr_check_kds_technical_write(self, vals):
+        """El estado KDS solo lo cambia el servidor (estacion o flujo interno).
+
+        El cliente ve los campos (tablero) pero no los escribe: un RPC no
+        puede marcar `done` para sacar la comanda del tablero sin preparar.
+        """
+        if not any(field in vals for field in self._LR_KDS_TECHNICAL):
+            return
+        if (
+            self.env.su
+            or self.env.uid == 1
+            or self.env.context.get("lr_kds_internal") is _LR_KDS_INTERNAL
+        ):
+            return
+        # La pantalla KDS cambia el estado por `kds_set_state`, nunca por
+        # write directo: cualquier escritura directa del cliente se rechaza.
+        raise AccessError(
+            self.env._("El estado de la comanda solo puede cambiarlo la estacion.")
+        )
+
     def write(self, vals):
+        self._lr_check_kds_sent_write(vals)
+        self._lr_check_kds_technical_write(vals)
         previous_qty = {line.id: line.qty for line in self} if "qty" in vals else {}
         res = super().write(vals)
         if previous_qty:
@@ -265,7 +343,9 @@ class PosOrderLine(models.Model):
                 and l.qty > previous_qty.get(l.id, l.qty)
             )
             if increased:
-                increased.write({"lr_kds_event": "modified"})
+                increased.with_context(
+                    lr_kds_internal=_LR_KDS_INTERNAL
+                ).write({"lr_kds_event": "modified"})
                 if not self.env.context.get("lr_skip_kds_print"):
                     # Solo el delta: imprimir line.qty duplicaria lo ya enviado.
                     increased._kds_print(

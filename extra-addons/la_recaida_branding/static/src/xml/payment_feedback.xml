@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <!-- El cambio se muestra en positivo: la caja lo devuelve, no lo cobra. -->
+    <t t-inherit="point_of_sale.PaymentScreenStatus" t-inherit-mode="extension">
+        <xpath expr="//span[hasclass('amount')]" position="attributes">
+            <attribute name="t-att-amount">this.lrAmountText()</attribute>
+        </xpath>
+        <xpath expr="//PriceFormatter" position="attributes">
+            <attribute name="price">this.lrAmountText()</attribute>
+        </xpath>
+    </t>
+
+    <!-- Confirmación del cobro: efectivo recibido y cambio devuelto. -->
+    <t t-inherit="point_of_sale.FeedbackScreen" t-inherit-mode="extension">
+        <xpath expr="//FeedbackPaymentSummary" position="after">
+            <div class="lr-feedback-payments" t-if="!this.loading()">
+                <div class="lr-feedback-row" t-foreach="this.lrReceivedLines()" t-as="line"
+                     t-key="line.id">
+                    <span t-out="line.label"/>
+                    <span class="lr-feedback-amount" t-out="line.amount"/>
+                </div>
+                <div class="lr-feedback-row lr-feedback-change" t-if="this.lrChangeText()">
+                    <span>Cambio</span>
+                    <span class="lr-feedback-amount" t-out="this.lrChangeText()"/>
+                </div>
+            </div>
+        </xpath>
+    </t>
+</templates>

@@ -1,3 +1,4 @@
+import ipaddress
 import logging
 import re
 import socket
@@ -5,7 +6,9 @@ import textwrap
 from threading import Thread
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.sql_db import db_connect
+from odoo.tools.binary import BinaryBytes
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -43,10 +46,22 @@ def _send_payload(ip, port, payload):
         return False
 
 
-def _send_many(targets, payload):
-    """Un hilo por impresora: una impresora caída no retrasa a las demás."""
-    for ip, port in targets:
-        Thread(target=_send_payload, args=(ip, port, payload), daemon=True).start()
+def _dispatch_jobs(job_ids, dbname, uid, context):
+    """Envía los trabajos encolados en un hilo con su propio cursor."""
+
+    def run():
+        cr = db_connect(dbname).cursor()
+        try:
+            env = api.Environment(cr, uid, context)
+            env["kds.print.job"].browse(job_ids)._send_once()
+            cr.commit()
+        except Exception:
+            _logger.exception("KDS: fallo al enviar la cola de impresion")
+            cr.rollback()
+        finally:
+            cr.close()
+
+    Thread(target=run, daemon=True).start()
 
 
 class KdsPrinter(models.Model):
@@ -76,6 +91,27 @@ class KdsPrinter(models.Model):
     )
     active = fields.Boolean(default=True)
 
+    @api.constrains("ip", "port")
+    def _check_network_target(self):
+        for printer in self:
+            host = (printer.ip or "").strip()
+            try:
+                address = ipaddress.ip_address(host)
+            except ValueError:
+                raise ValidationError(
+                    self.env._("La direccion de la impresora no es una IP valida.")
+                )
+            if address.is_loopback or address.is_link_local or not address.is_private:
+                raise ValidationError(
+                    self.env._(
+                        "La impresora debe estar en la red privada del bar."
+                    )
+                )
+            if not 1 <= int(printer.port or 0) <= 65535:
+                raise ValidationError(
+                    self.env._("El puerto de la impresora no es valido.")
+                )
+
     def _lr_accepts(self, order):
         """Una impresora sin alcance imprime todo; con alcance, solo su zona."""
         self.ensure_one()
@@ -99,7 +135,7 @@ class KdsPrinter(models.Model):
         failed = []
         for printer in self:
             sent = printer._send_raw(
-                b"\x1b@" + b"\x1bt\x00" + b"\x1ba\x01" + b"LA RECAIDA BAR\n" +
+                b"\x1b@" + b"\x1bt\x00" + b"\x1ba\x01" + _enc("La Recaída Bar") + b"\n" +
                 b"PRUEBA DE IMPRESION\n" + b"\n\n\n" + b"\x1dV\x00"
             )
             if not sent:
@@ -122,6 +158,14 @@ class KdsPrinter(models.Model):
         if qty_by_line:
             # Ticket de delta: solo lo agregado a una comanda ya enviada.
             label += " - AGREGADO"
+            delta = {
+                line_id: qty
+                for line_id, qty in qty_by_line.items()
+                if qty and qty > 0
+            }
+            lines = lines.filtered(lambda line: line.id in delta)
+            if not lines:
+                return b""
         if order.table_id:
             table = f"Mesa {order.table_id.table_number}"
         elif order.floating_order_name:
@@ -137,10 +181,23 @@ class KdsPrinter(models.Model):
         out += b"\x1b@"                      # init
         out += b"\x1bt\x00"                  # codepage PC437 (acentos en español)
         out += b"\x1ba\x01"                  # center
-        out += b"\x1d!\x11" + _enc("LA RECAIDA BAR") + b"\n" + b"\x1d!\x00"
+        out += b"\x1d!\x11" + _enc("La Recaída Bar") + b"\n" + b"\x1d!\x00"
         out += b"\x1d!\x01" + _enc(label) + b"\n" + b"\x1d!\x00"
         out += b"\x1ba\x00"                  # left
         out += _enc(f"{table}  {now.strftime('%H:%M')}\n")
+        note = (order.general_customer_note or "").strip()
+        root = (
+            order.lr_split_root_id
+            if "lr_split_root_id" in order._fields
+            else order.browse()
+        )
+        if not note and root:
+            note = (root.general_customer_note or "").strip()
+        if note:
+            out += b"\x1d!\x01" + _enc("NOTA CLIENTE") + b"\n" + b"\x1d!\x00"
+            for raw in note.splitlines() or [""]:
+                for chunk in _wrap(raw, COLS):
+                    out += _enc(chunk) + b"\n"
         out += b"-" * COLS + b"\n"
         for line in lines:
             raw_qty = (qty_by_line or {}).get(line.id, line.qty)
@@ -189,6 +246,29 @@ class KdsPrinter(models.Model):
         if not printers:
             return False
         payload = self._ticket_bytes(order, station, lines, qty_by_line=qty_by_line)
-        targets = [(printer.ip, int(printer.port or 9100)) for printer in printers]
-        self.env.cr.postcommit.add(lambda: _send_many(targets, payload))
+        if not payload:
+            return False
+        jobs = (
+            self.env["kds.print.job"]
+            .sudo()
+            .create(
+                [
+                    {
+                        "printer_id": printer.id,
+                        "order_id": order.id,
+                        "station": station,
+                        "payload": BinaryBytes(payload),
+                    }
+                    for printer in printers
+                ]
+            )
+        )
+        self.env.cr.postcommit.add(
+            lambda: _dispatch_jobs(
+                jobs.ids,
+                self.env.cr.dbname,
+                self.env.uid,
+                dict(self.env.context),
+            )
+        )
         return True

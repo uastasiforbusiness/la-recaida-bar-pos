@@ -65,6 +65,24 @@ class TestBlindCashClose(TransactionCase):
         self.assertIn("amount", cash)
         self.assertIn("opening", cash)
 
+    def test_shared_pos_user_keeps_cashier_blind(self):
+        # El usuario de Odoo puede estar ligado a un encargado; el cajero con
+        # PIN en la sesion manda y no hereda los permisos de ese usuario.
+        user = self.env["res.users"].with_context(no_reset_password=True).create(
+            {
+                "name": "Caja compartida",
+                "login": "caja_blind_shared",
+                "employee_id": self.manager.id,
+            }
+        )
+        self.session.write({"logged_employee_ids": [(4, self.cashier.id)]})
+        cash = self.session.with_user(user).with_context(
+            current_cashier_id=self.cashier.id
+        ).get_closing_control_data()["default_cash_details"]
+        self.assertTrue(cash.get("blind"))
+        self.assertNotIn("amount", cash)
+        self.assertNotIn("opening", cash)
+
     def test_no_actor_keeps_backend_payload(self):
         cash = self.session.get_closing_control_data()["default_cash_details"]
         self.assertNotIn("blind", cash)

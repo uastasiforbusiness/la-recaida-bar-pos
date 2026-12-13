@@ -74,6 +74,9 @@ class ResConfigSettings(models.TransientModel):
     lr_drawer_block_clocked_in = fields.Boolean(
         related="pos_config_id.lr_drawer_block_clocked_in", readonly=False
     )
+    lr_require_open_drawer = fields.Boolean(
+        related="pos_config_id.lr_require_open_drawer", readonly=False
+    )
 
     lr_check_printers = fields.Boolean(
         string="Impresoras probadas",

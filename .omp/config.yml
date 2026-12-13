@@ -4,6 +4,7 @@ mcp:
   allowedServers:
     - codegraph
     - odoo-db
+    - playwright
 
 memory:
   backend: local

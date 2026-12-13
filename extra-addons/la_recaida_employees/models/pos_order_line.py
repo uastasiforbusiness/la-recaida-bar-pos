@@ -1,6 +1,8 @@
 from odoo import api, models
 from odoo.exceptions import AccessError
 
+from ._security import _LR_SKIP_CAPACITY
+
 PRICE_EPSILON = 1e-6
 
 
@@ -15,10 +17,7 @@ class PosOrderLine(models.Model):
         sync interno) no se gobierna aqui: el cobro fail-closed vive en
         branding.
         """
-        if self.env.context.get("lr_skip_capacity_check"):
-            return
-        actor = self.env["hr.employee"]._lr_actor_employee()
-        if not actor:
+        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
         if lines:
             targets = [(line, line.order_id) for line in lines]
@@ -28,6 +27,9 @@ class PosOrderLine(models.Model):
         for line, order in targets:
             config = order.config_id if order else self.env["pos.config"]
             if config and not config.module_pos_hr:
+                continue
+            actor = self.env["hr.employee"]._lr_actor_employee(config)
+            if not actor:
                 continue
             qty = vals.get("qty")
             if (
@@ -167,9 +169,9 @@ class PosOrderLine(models.Model):
         # R12: este guard solo exige el permiso de linea NO enviada; el caso
         # post-KDS lo gobierna la_recaida_pos_ops, que es quien conoce
         # `kds_sent_at` y registra la operacion auditada.
-        if not self.env.context.get("lr_skip_capacity_check"):
-            actor = self.env["hr.employee"]._lr_actor_employee()
+        if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
             config = self.mapped("order_id.config_id")[:1]
+            actor = self.env["hr.employee"]._lr_actor_employee(config)
             if actor and not actor._lr_has_capability(
                 "lr_can_delete_unsent_line", config=config
             ):

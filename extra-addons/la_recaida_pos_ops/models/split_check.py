@@ -3,6 +3,9 @@ import math
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
+
 
 class PosConfig(models.Model):
     _inherit = "pos.config"
@@ -39,14 +42,39 @@ class PosConfig(models.Model):
             raise UserError(self.env._("El identificador de la operación no es válido."))
         return value.strip()
 
-    def _lr_split_already_applied(self, operation_uuid):
+    def _lr_split_replay(self, operation_uuid):
         if not operation_uuid:
             return False
-        return bool(
-            self.env["lr.pos.operation"].sudo().search_count(
-                [("operation_type", "=", "split_check"), ("payload", "=", operation_uuid)]
+        op = (
+            self.env["lr.pos.operation"]
+            .sudo()
+            .search(
+                [
+                    ("operation_type", "=", "split_check"),
+                    ("payload", "=", operation_uuid),
+                ],
+                limit=1,
             )
         )
+        child = op.target_order_id
+        if child and child.exists() and child.lr_is_split_child:
+            return {
+                "child_id": child.id,
+                "child_uuid": child.uuid,
+                "replayed": True,
+            }
+        return False
+
+    def _lr_lock_order(self, order):
+        """Serializa operaciones sobre la misma cuenta origen.
+
+        Sin el lock, dos requests leen las lineas antes de moverlas y ambos
+        crean una hija con la misma cantidad.
+        """
+        self.env.cr.execute(
+            "SELECT id FROM pos_order WHERE id = %s FOR UPDATE", (order.id,)
+        )
+        order.invalidate_recordset()
 
     def _lr_split_label(self, label, source):
         if label is not None and not isinstance(label, str):
@@ -67,7 +95,7 @@ class PosConfig(models.Model):
     def _lr_split_config(self, config_id):
         config_id = self._lr_split_id(config_id, "el punto de venta")
         config = self.browse(config_id).exists()
-        if not config or config.company_id not in self.env.companies:
+        if not config or not config.has_access("read"):
             raise UserError(self.env._("El punto de venta no es válido."))
         return config
 
@@ -164,10 +192,13 @@ class PosConfig(models.Model):
             raise UserError(self.env._("La cuenta no tiene productos."))
         # Operación estructural ya autorizada por encargado: no debe chocar
         # con los guards de capacidad de employees (B1).
-        lines.with_context(lr_skip_capacity_check=True).write(
+        lines.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
             {"order_id": target.id}
         )
-        source.with_context(lr_skip_capacity_check=True).write({"state": "cancel"})
+        source.with_context(
+            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            lr_kds_internal=_LR_KDS_INTERNAL,
+        ).write({"state": "cancel"})
         self._lr_split_recompute(source, target)
         self.env["lr.pos.operation"].log(
             "combine_check",
@@ -205,11 +236,14 @@ class PosConfig(models.Model):
         for child in children:
             lines = child.lines
             if lines:
-                lines.with_context(lr_skip_capacity_check=True).write(
+                lines.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
                     {"order_id": root.id}
                 )
                 moved += len(lines)
-            child.with_context(lr_skip_capacity_check=True).write({"state": "cancel"})
+            child.with_context(
+                lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+                lr_kds_internal=_LR_KDS_INTERNAL,
+            ).write({"state": "cancel"})
         self._lr_split_recompute(root, *children)
         self.env["lr.pos.operation"].log(
             "undo_split",
@@ -288,22 +322,20 @@ class PosConfig(models.Model):
         self._lr_split_require_user()
         self._lr_split_require_enabled(config)
         operation_uuid = self._lr_split_operation_uuid(operation_uuid)
-        if self._lr_split_already_applied(operation_uuid):
-            # Reintento de la misma operación: devolver el resultado previo
-            # sin crear una segunda cuenta hija.
-            op = (
-                self.env["lr.pos.operation"]
-                .sudo()
-                .search([("operation_type", "=", "split_check"), ("payload", "=", operation_uuid)], limit=1)
-            )
-            child = op.target_order_id
-            if child and child.exists() and child.lr_is_split_child:
-                return {"child_id": child.id, "child_uuid": child.uuid, "replayed": True}
+        replay = self._lr_split_replay(operation_uuid)
+        if replay:
+            return replay
         source = self.env["pos.order"].browse(
             self._lr_split_id(source_order_id, "la cuenta origen")
         ).exists()
         if not source or source.config_id != config:
             raise UserError(self.env._("La cuenta origen no existe."))
+        self._lr_lock_order(source)
+        # Otro request pudo completar la misma operación mientras esperaba
+        # el lock: se devuelve su resultado en vez de dividir otra vez.
+        replay = self._lr_split_replay(operation_uuid)
+        if replay:
+            return replay
         self._lr_split_validate(source, config)
         if not isinstance(items, (list, tuple)) or not items:
             raise UserError(self.env._("Selecciona al menos un producto."))
@@ -344,7 +376,7 @@ class PosConfig(models.Model):
             qty = min(qty, line.qty)
             if qty <= 0:
                 continue
-            skip = {"lr_skip_capacity_check": True}
+            skip = {"lr_skip_capacity_check": _LR_SKIP_CAPACITY}
             if qty >= line.qty:
                 line.with_context(**skip).write({"order_id": child.id})
             else:
@@ -357,6 +389,7 @@ class PosConfig(models.Model):
                         "kds_started_at",
                         "kds_ready_at",
                         "kds_done_at",
+                        "lr_kds_event",
                     )
                 }
                 if line.kds_sent_at or line.kds_state in ("preparing", "ready"):
@@ -365,7 +398,9 @@ class PosConfig(models.Model):
                     # estación todavía no ha confirmado en la línea original.
                     kds_values["kds_state"] = "done"
                 new_line = line.with_context(
-                    lr_skip_kds_print=True, **skip
+                    lr_skip_kds_print=True,
+                    lr_kds_internal=_LR_KDS_INTERNAL,
+                    **skip,
                 ).copy({"order_id": child.id, "qty": qty, **kds_values})
                 new_line.with_context(**skip).write(
                     new_line._compute_amount_line_all(qty)
@@ -375,7 +410,7 @@ class PosConfig(models.Model):
                 )
             moved += qty
         if not moved:
-            child.with_context(lr_skip_capacity_check=True).unlink()
+            child.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).unlink()
             raise UserError(self.env._("No se movió ningún producto."))
         self._lr_split_recompute(source, child)
         self.env["lr.pos.operation"].log(

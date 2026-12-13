@@ -1,3 +1,4 @@
 id,name,model_id,group_id/id,operation,domain
 access_kds_printer_user,kds.printer user,kds.printer,point_of_sale.group_pos_user,r,
 access_kds_printer_manager,kds.printer manager,kds.printer,point_of_sale.group_pos_manager,crud,
+access_kds_print_job_manager,kds.print.job manager,kds.print.job,point_of_sale.group_pos_manager,r,

@@ -1,8 +1,8 @@
 from datetime import timedelta
 
 from odoo import fields
-from odoo.exceptions import UserError
-from odoo.tests import TransactionCase, tagged
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import TransactionCase, new_test_user, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -10,9 +10,20 @@ class TestAuditReview(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.config = cls.env["pos.config"].search([], limit=1)
-        if not cls.config:
-            cls.skipTest("Sin punto de venta configurado en esta base")
+        journal = cls.env["account.journal"].search(
+            [
+                ("type", "=", "sale"),
+                ("company_id", "=", cls.env.company.id),
+            ],
+            limit=1,
+        )
+        cls.config = cls.env["pos.config"].create(
+            {
+                "name": "Auditoría QA",
+                "company_id": cls.env.company.id,
+                "closing_journal_id": journal.id if journal else False,
+            }
+        )
         cls.employee = cls.env["hr.employee"].create({"name": "Mesero revisión"})
 
     def _event(self, when=None, amount=80.0):
@@ -45,6 +56,16 @@ class TestAuditReview(TransactionCase):
         review.action_confirm()
         self.assertEqual(review.state, "done")
         self.assertTrue(review.reviewed_at)
+
+    def test_viewer_cannot_modify_review(self):
+        viewer = new_test_user(
+            self.env,
+            login="qa_audit_viewer",
+            groups="la_recaida_audit.group_lr_audit_viewer",
+        )
+        review = self._review()
+        with self.assertRaises(AccessError):
+            review.with_user(viewer).write({"note": "cambio"})
 
     def test_a_note_justifies_an_unmarked_item(self):
         self._event()

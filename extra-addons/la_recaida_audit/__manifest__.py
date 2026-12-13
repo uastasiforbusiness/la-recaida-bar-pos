@@ -8,6 +8,7 @@
         "point_of_sale",
         "pos_hr",
         "auditlog",
+        "la_recaida_branding",
         "la_recaida_pos_ops",
         "la_recaida_pos_admin",
         "la_recaida_employees",
@@ -47,5 +48,6 @@
         ],
     },
     "installable": True,
+    "application": True,
     "license": "LGPL-3",
 }

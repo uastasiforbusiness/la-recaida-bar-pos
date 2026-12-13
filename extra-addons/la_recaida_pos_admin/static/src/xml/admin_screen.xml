@@ -113,7 +113,7 @@
                             <div class="lr-admin-card-head">
                                 <h2>Cierre de turno</h2>
                                 <span class="lr-admin-pill"
-                                      t-out="this.state.data.drawer ? 'Gaveta: ' + this.state.data.drawer.employee_name : 'Sin gaveta'"/>
+                                      t-out="this.state.data.drawer and this.state.data.drawer.employee_name ? 'Gaveta: ' + this.state.data.drawer.employee_name : 'Sin gaveta'"/>
                             </div>
                             <ul class="lr-close-list">
                                 <li t-foreach="this.state.data.close_checklist || []" t-as="item" t-key="item.key">
@@ -749,6 +749,12 @@
                                            t-att-checked="this.state.config.values.lr_drawer_block_clocked_in"
                                            t-on-change="(ev) => this.setConfigField('lr_drawer_block_clocked_in', ev.target.checked)"/>
                                     <span>Bloquear cierre con empleados sin salida</span>
+                                </label>
+                                <label class="lr-admin-check">
+                                    <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-checked="this.state.config.values.lr_require_open_drawer"
+                                           t-on-change="(ev) => this.setConfigField('lr_require_open_drawer', ev.target.checked)"/>
+                                    <span>Exigir gaveta abierta para cobrar efectivo</span>
                                 </label>
                             </article>
 

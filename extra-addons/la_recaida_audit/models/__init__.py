@@ -12,6 +12,7 @@ from . import (  # noqa: F401
     pos_config,
     pos_order,
     pos_order_line,
+    pos_session,
     res_company,
     res_config_settings,
 )

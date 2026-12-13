@@ -44,12 +44,15 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
 
   SELECT id FROM pos_order WHERE amount_return < 0;
   ```
+- **Test (2026-12-12):** `TestCashChange` en `la_recaida_pos_standard/tests/test_payment_change.py` cobra $20 sobre una cuenta de $10, exige cambio negativo de $10, `amount_return` positivo y `Σ pagos = total`.
+- **Nota propina después del pago:** si `is_tipped`, la consulta debe comparar `SUM(p.amount) + o.tip_amount = o.amount_total`. Odoo sube `amount_total` con la línea TIPS pero no crea un pago por la propina; sin este ajuste la consulta marca un falso descuadre. Ver `TestTipAfterPayment`.
 
 ## I4 — División de cuenta conserva centavos
 - **Enunciado:** Σ partes = total original; el residuo de centavos se asigna a una sola parte; cada parte cumple I1 e I3.
 - **Riesgo:** pérdida sistemática de centavos; cuentas que no suman; clientes cobrados de más.
 - **Verificación (tour/QA + SQL):** orden de $260 dividida en 3 → 86.67 + 86.67 + 86.66; ejecutar I1/I3 sobre las órdenes resultantes. Tour JS con plantilla de `point_of_sale/static/tests/pos/tours/`.
 - **[NECESITA VALIDACIÓN]** La división es lógica del frontend en 20 (no hay método `split` en los modelos). Falta confirmar que el shell propio del bar expone la acción nativa de dividir; probar en la UI antes de escribir una división propia.
+- **Test (2026-12-12):** `TestSplitCheck.test_split_preserves_cents_across_three_checks` divide 3 × $86.67 en tres cuentas de $86.67 y exige que la suma siga siendo $260.01. Cubre cantidades enteras con precio en centavos; la división monetaria igualitaria ($260 / 3) sigue pendiente.
 
 ## I5 — Propina no gravada
 - **Enunciado:** el producto de propina ("Tips", `default_code = TIPS`) no tiene impuestos de venta y la propina no aparece como venta gravada.
@@ -64,6 +67,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
 
   SELECT iface_tipproduct, tip_product_id FROM pos_config WHERE id = 2;
   ```
+- **Test (2026-12-12):** `TestTipAfterPayment` en `la_recaida_pos_standard/tests/test_tip_after_payment.py` cobra $95, agrega $20 de propina después del pago y exige que el IVA no cambie, que la propina no lleve impuesto y que `amount_paid + tip_amount = amount_total`.
 - **[NECESITA VALIDACIÓN]** No puedo leer la BD local: falta confirmar si la config 2 tiene `iface_tipproduct` activo y a qué cuenta contable se registra la propina en este bar. El flujo nativo existe en 20 (ver skill `odoo-pos-20`); la decisión de activarlo y su contabilización son del dueño.
 
 ## I6 — Trazabilidad de órdenes y sesiones
