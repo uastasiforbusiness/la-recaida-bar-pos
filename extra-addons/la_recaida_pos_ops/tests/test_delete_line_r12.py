@@ -182,7 +182,7 @@ class TestDeleteLineR12(CommonPosTest):
         order = self._order()
         line = order.lines
         self._mark_sent(line)
-        line.unlink()
+        line.with_context(current_cashier_id=False).unlink()
         self.assertFalse(line.exists())
 
     def test_skip_context_allows_structural_delete(self):

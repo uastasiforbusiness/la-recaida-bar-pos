@@ -2,6 +2,8 @@ from unittest import mock
 
 from odoo.tests import tagged
 
+from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
+
 from .common import LrInventoryCommon
 
 
@@ -18,7 +20,9 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._set_on_hand(self.beer_keg, 5000.0)
         order = self._create_order(self.beer, 1)
         line = order.lines
-        line.write({"lr_kds_event": "cancel"})
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "cancel"}
+        )
         self.assertAlmostEqual(line.lr_consumed_qty, 0.0)
         self.assertFalse(self._events(line))
         self.assertFalse(self._wastes(line))
@@ -29,7 +33,9 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._beer_recipe()
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 2)
-        line.write({"lr_kds_event": "cancel"})
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "cancel"}
+        )
         waste = self._wastes(line)
         self.assertEqual(len(waste), 1)
         self.assertEqual(waste.reason, "cancel_after_prep")
@@ -46,8 +52,12 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._beer_recipe()
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 2)
-        line.write({"lr_kds_event": "cancel"})
-        line.write({"lr_kds_event": "cancel"})
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "cancel"}
+        )
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "cancel"}
+        )
         self.assertEqual(len(self._wastes(line)), 1)
 
     # T8 -----------------------------------------------------------------
@@ -55,7 +65,9 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._beer_recipe()
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 4)
-        line.write({"lr_kds_event": "partial_cancel", "qty": 2})
+        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            {"lr_kds_event": "partial_cancel", "qty": 2}
+        )
         waste = self._wastes(line)
         self.assertEqual(len(waste), 1)
         self.assertEqual(waste.reason, "prep")

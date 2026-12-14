@@ -20,9 +20,14 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   GROUP BY o.id, o.amount_total
   HAVING ABS(o.amount_total - SUM(l.price_subtotal_incl)) > 0.01;
   ```
+- **Nota (2026-12-14):** en órdenes `is_refund` el core guarda los subtotales de línea
+  positivos (`abs`, `pos_order_line.py:180` *"Line prices are always positive"*) y aplica el
+  signo en `amount_total` (`refund_factor`, `pos_order.py:526-530`). La verificación debe
+  comparar `ABS(o.amount_total)` contra Σ líneas o excluir refunds; si no, marca falso
+  descuadre (ver `docs/historico/I1-I17-issues.md`).
 
 ## I2 — IVA incluido en la config del bar
-- **Enunciado:** la config POS 2 usa `iface_tax_included = 'total'`; ningún flujo suma IVA encima del precio de carta.
+- **Enunciado:** la config POS 2 usa `iface_tax_included = 'total'; ningún flujo suma IVA encima del precio de carta.
 - **Riesgo:** doble impuesto al cliente; precios de carta que no coinciden con el ticket.
 - **Verificación (SQL + QA):**
   ```sql

@@ -38,7 +38,7 @@ class TestServiceReport(CommonPosTest):
 
     def test_cancel_also_closes_the_clock(self):
         order = self._order()
-        order.write({"state": "cancel"})
+        order.with_context(current_cashier_id=False).write({"state": "cancel"})
         self.assertTrue(order.lr_closed_at)
         self.assertGreaterEqual(order.lr_service_minutes, 0)
 
@@ -51,7 +51,7 @@ class TestServiceReport(CommonPosTest):
 
     def test_abandoned_orders_are_reportable(self):
         order = self._order()
-        order.write(
+        order.with_context(current_cashier_id=False).write(
             {
                 "lr_abandoned": True,
                 "lr_abandon_reason": "Se fue sin pagar",
