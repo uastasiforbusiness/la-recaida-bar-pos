@@ -53,3 +53,7 @@ reference/
 backups/
 !extra-addons/la_recaida_audit/
 !extra-addons/la_recaida_audit/**
+
+# Re-afirmar tras las negaciones !la_recaida_* (van al final y pisarían *.pyc)
+__pycache__/
+*.pyc
