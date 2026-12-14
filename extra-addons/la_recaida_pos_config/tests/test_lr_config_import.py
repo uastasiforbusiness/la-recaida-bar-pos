@@ -27,7 +27,8 @@ class TestLrConfigImport(TransactionCase):
         cls.printer = cls.env["kds.printer"].create(
             {
                 "name": "QA Import Printer",
-                "ip": "127.0.0.1",
+                # No se usa loopback: kds.printer solo acepta IP privada de red.
+                "ip": "10.0.0.5",
                 "company_id": company.id,
             }
         )

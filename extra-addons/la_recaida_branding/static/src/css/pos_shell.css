@@ -1777,7 +1777,8 @@ body.lr-no-pay .pos .pay-button,
 body.lr-no-pay .pos .fast-pay-button {
     display: none !important;
 }
-.pos .lr-orderhead-tables {
+.pos .lr-orderhead-tables,
+.pos .lr-orderhead-print {
     border: 1px solid var(--lr-line);
     border-radius: 8px;
     background: transparent;
@@ -1789,6 +1790,34 @@ body.lr-no-pay .pos .fast-pay-button {
     min-height: 40px;
     cursor: pointer;
     white-space: nowrap;
+}
+.pos .lr-salon-cart-bill {
+    min-height: 44px;
+    border: 1px solid var(--lr-line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--lr-text);
+    font-family: var(--lr-font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.pos .lr-payment-bill {
+    align-self: center;
+    margin-bottom: 12px;
+    border: 1px solid var(--lr-line);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--lr-text);
+    font-family: var(--lr-font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    cursor: pointer;
+}
+.pos .lr-orderhead-print:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 .pos .lr-orderhead-pay {
     border: 1px solid var(--lr-accent);

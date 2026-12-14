@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="lr_turno_asignado_view_list" model="ir.ui.view">
+        <field name="name">lr.turno.asignado.list</field>
+        <field name="model">lr.turno.asignado</field>
+        <field name="arch" type="xml">
+            <list string="Cuadrante">
+                <field name="date"/>
+                <field name="employee_id"/>
+                <field name="config_id" optional="show"/>
+                <field name="check_in_planned"/>
+                <field name="check_out_planned"/>
+                <field name="planned_hours" sum="Horas"/>
+                <field name="state" widget="badge"/>
+                <field name="employee_confirmed" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="lr_turno_asignado_view_form" model="ir.ui.view">
+        <field name="name">lr.turno.asignado.form</field>
+        <field name="model">lr.turno.asignado</field>
+        <field name="arch" type="xml">
+            <form string="Turno asignado">
+                <header>
+                    <button name="action_publish" type="object" string="Publicar"
+                            class="btn-primary" invisible="state == 'published'"/>
+                    <button name="action_confirm" type="object" string="Confirmar"
+                            invisible="state != 'published' or employee_confirmed"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,published"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Turno">
+                            <field name="employee_id"/>
+                            <field name="config_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Horario">
+                            <field name="check_in_planned"/>
+                            <field name="check_out_planned"/>
+                            <field name="planned_hours"/>
+                            <field name="date"/>
+                        </group>
+                    </group>
+                    <group string="Confirmacion">
+                        <field name="employee_confirmed"/>
+                        <field name="confirmed_at"/>
+                    </group>
+                    <field name="note" placeholder="Nota del turno"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="lr_turno_asignado_view_calendar" model="ir.ui.view">
+        <field name="name">lr.turno.asignado.calendar</field>
+        <field name="model">lr.turno.asignado</field>
+        <field name="arch" type="xml">
+            <calendar string="Cuadrante" date_start="check_in_planned"
+                      date_stop="check_out_planned" color="employee_id" mode="week">
+                <field name="employee_id"/>
+                <field name="config_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="lr_turno_asignado_view_search" model="ir.ui.view">
+        <field name="name">lr.turno.asignado.search</field>
+        <field name="model">lr.turno.asignado</field>
+        <field name="arch" type="xml">
+            <search string="Cuadrante">
+                <field name="employee_id"/>
+                <field name="config_id"/>
+                <filter name="filter_draft" string="Borradores"
+                        domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_published" string="Publicados"
+                        domain="[('state', '=', 'published')]"/>
+                <filter name="filter_confirmed" string="Confirmados"
+                        domain="[('employee_confirmed', '=', True)]"/>
+                <separator/>
+                <filter name="filter_date" string="Fecha" date="date"/>
+                <group>
+                    <filter name="group_employee" string="Empleado"
+                            context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_config" string="Punto de venta"
+                            context="{'group_by': 'config_id'}"/>
+                    <filter name="group_state" string="Estado"
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="lr_turno_asignado_action" model="ir.actions.act_window">
+        <field name="name">Cuadrante de turnos</field>
+        <field name="res_model">lr.turno.asignado</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="path">cuadrante</field>
+    </record>
+
+    <menuitem id="lr_turno_asignado_menu"
+              name="Cuadrante de turnos"
+              parent="menu_lr_employee"
+              action="lr_turno_asignado_action"
+              sequence="20"
+              groups="hr.group_hr_user"/>
+</odoo>

@@ -43,6 +43,16 @@ class PosConfig(models.Model):
             )
         return config
 
+    def _lr_pos_require_manager(self):
+        if not self.env.user.lr_is_pos_manager():
+            raise AccessError(
+                self.env._("Necesitas permisos de encargado para esta acción.")
+            )
+
+    @api.model
+    def _lr_pos_config(self, config_id):
+        return self._lr_catalog_config(config_id)
+
     @api.model
     def _lr_catalog_image(self, image):
         if not image:

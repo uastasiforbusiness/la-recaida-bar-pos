@@ -100,6 +100,28 @@ class ResConfigSettings(models.TransientModel):
     )
     lr_can_manage = fields.Boolean(compute="_compute_lr_can_manage")
 
+    # Resumen de solo lectura de la impresora de caja. No guarda nada y no se
+    # puede editar: los valores viven en el `pos.printer` del core y se editan
+    # desde el boton "Impresoras de recibos (caja)".
+    lr_cash_printer_name = fields.Char(
+        string="Impresora", compute="_compute_lr_cash_printer_summary"
+    )
+    lr_cash_printer_ip = fields.Char(
+        string="IP / puerto", compute="_compute_lr_cash_printer_summary"
+    )
+    lr_cash_printer_lna = fields.Char(
+        string="LNA (HTTP local)", compute="_compute_lr_cash_printer_summary"
+    )
+    lr_cash_printer_cashdrawer = fields.Char(
+        string="Gaveta", compute="_compute_lr_cash_printer_summary"
+    )
+    lr_cash_printer_paper = fields.Char(
+        string="Papel", compute="_compute_lr_cash_printer_summary"
+    )
+    lr_cash_printer_timeout = fields.Char(
+        string="Timeout", compute="_compute_lr_cash_printer_summary"
+    )
+
     @api.depends("pos_config_id")
     def _compute_lr_checks(self):
         keys = {
@@ -124,6 +146,34 @@ class ResConfigSettings(models.TransientModel):
     def _compute_lr_can_manage(self):
         for record in self:
             record.lr_can_manage = lr_is_manager(record.env.user)
+
+    @api.depends("pos_receipt_printer_ids")
+    def _compute_lr_cash_printer_summary(self):
+        paper_labels = dict(
+            self.env["pos.printer"]
+            ._fields["paper_size"]
+            ._description_selection(self.env)
+        )
+        for record in self:
+            # Se toma la primera impresora de recibos de la terminal: es la que
+            # cobra en caja. El resto de la lista se ve en el boton de impresoras.
+            printer = record.pos_receipt_printer_ids.sudo()[:1]
+            if not printer:
+                record.lr_cash_printer_name = record.env._("Sin impresora de recibos")
+                record.lr_cash_printer_ip = False
+                record.lr_cash_printer_lna = False
+                record.lr_cash_printer_cashdrawer = False
+                record.lr_cash_printer_paper = False
+                record.lr_cash_printer_timeout = False
+                continue
+            record.lr_cash_printer_name = printer.name
+            record.lr_cash_printer_ip = printer.printer_ip or False
+            record.lr_cash_printer_lna = record.env._("Si") if printer.use_lna else record.env._("No")
+            record.lr_cash_printer_cashdrawer = (
+                record.env._("Si") if printer.use_cashdrawer else record.env._("No")
+            )
+            record.lr_cash_printer_paper = paper_labels.get(printer.paper_size, printer.paper_size)
+            record.lr_cash_printer_timeout = "%s ms" % printer.timeout
 
     def _lr_write_check(self, field_name):
         if not self._lr_is_manager():

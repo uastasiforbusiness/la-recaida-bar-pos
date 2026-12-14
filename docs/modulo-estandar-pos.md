@@ -1,5 +1,8 @@
 # Módulo estándar de POS restaurante — consolidación
 
+> **Snapshot 2026-12-14 (commit base `c856e96`).** Describe la consolidación previa a la
+> separación modular; no es la arquitectura objetivo. Ver `docs/arquitectura-actual.md`.
+
 Fecha: 2026-12-10
 Alcance: `extra-addons/la_recaida_*`, POS Odoo 20, config 2, base `odoo_pos`
 Referencias analizadas (GitHub, datos al 2026-12-10):

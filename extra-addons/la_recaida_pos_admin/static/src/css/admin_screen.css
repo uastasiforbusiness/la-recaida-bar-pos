@@ -51,6 +51,16 @@
     gap: 14px;
 }
 
+/* Logo del ticket: vista previa sin deformar ni desbordar la tarjeta. */
+.pos .lr-admin-ticket-logo {
+    max-height: 64px;
+    max-width: 100%;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 6px;
+    padding: 4px;
+}
+
 /* Filas de detalle: lista de definición, no tabla. */
 .pos .lr-admin-rows {
     display: flex;

@@ -526,7 +526,7 @@ cambio de modelo. E2 en adelante sí requiere revisión de código.
 **Proyecto:**
 
 - `docs/modulo-estandar-pos.md` (modelo operativo y matriz de funcionalidades).
-- `docs/plan-frontend-pos.md` (rail y pantallas propias).
+- `docs/historico/plan-frontend-pos.md` (rail y pantallas propias).
 - `docs/investigacion-gestion-mesas.md` (plano, reservas, decisión de unir/transferir reabierta).
 - `docs/pos-invariantes.md` (I1–I20).
 - `extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js`, `.../xml/pos_shell.xml`.

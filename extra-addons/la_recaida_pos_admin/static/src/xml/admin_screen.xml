@@ -386,6 +386,90 @@
                         <div class="lr-admin-message" t-else="">Sin impresora de recibos vinculada al POS.</div>
                         <article class="lr-admin-card" t-if="this.state.config">
                             <div class="lr-admin-card-head">
+                                <h2>Formato de ticket</h2>
+                            </div>
+                            <label class="lr-admin-check">
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                       t-att-checked="this.state.config.values.use_header_or_footer"
+                                       t-on-change="(ev) => this.setConfigField('use_header_or_footer', ev.target.checked)"/>
+                                <span>Encabezado y pie propios</span>
+                            </label>
+                            <p class="lr-admin-hint" t-if="!this.state.config.values.use_header_or_footer">Activa la casilla para escribir el encabezado y el pie.</p>
+                            <label class="lr-admin-field" t-if="this.state.config.values.use_header_or_footer">
+                                <span>Encabezado del ticket</span>
+                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
+                                          placeholder="Ej. La Recaída Bar, RFC y teléfono"
+                                          t-att-value="this.state.config.values.receipt_header"
+                                          t-on-input="(ev) => this.setConfigField('receipt_header', ev.target.value)"></textarea>
+                            </label>
+                            <label class="lr-admin-field" t-if="this.state.config.values.use_header_or_footer">
+                                <span>Pie del ticket</span>
+                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
+                                          placeholder="Ej. Gracias por su visita"
+                                          t-att-value="this.state.config.values.receipt_footer"
+                                          t-on-input="(ev) => this.setConfigField('receipt_footer', ev.target.value)"></textarea>
+                            </label>
+                            <label class="lr-admin-check">
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                       t-att-checked="this.state.config.values.use_custom_receipt_info"
+                                       t-on-change="(ev) => this.setConfigField('use_custom_receipt_info', ev.target.checked)"/>
+                                <span>Personalizar datos del negocio</span>
+                            </label>
+                            <p class="lr-admin-hint" t-if="!this.state.config.values.use_custom_receipt_info">Activa la casilla para escribir teléfono, correo, sitio, dirección y logo.</p>
+                            <t t-if="this.state.config.values.use_custom_receipt_info">
+                                <label class="lr-admin-field">
+                                    <span>Teléfono</span>
+                                    <input type="text" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-placeholder="this.state.config.values.company_phone || 'Teléfono de la compañía'"
+                                           t-att-value="this.state.config.values.custom_phone"
+                                           t-on-input="(ev) => this.setConfigField('custom_phone', ev.target.value)"/>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Correo</span>
+                                    <input type="text" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-placeholder="this.state.config.values.company_email || 'Correo de la compañía'"
+                                           t-att-value="this.state.config.values.custom_email"
+                                           t-on-input="(ev) => this.setConfigField('custom_email', ev.target.value)"/>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Sitio web</span>
+                                    <input type="text" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-placeholder="this.state.config.values.company_website || 'Sitio de la compañía'"
+                                           t-att-value="this.state.config.values.custom_website"
+                                           t-on-input="(ev) => this.setConfigField('custom_website', ev.target.value)"/>
+                                </label>
+                                <label class="lr-admin-field">
+                                    <span>Dirección</span>
+                                    <input type="text" t-att-disabled="!this.state.config.can_edit"
+                                           t-att-value="this.state.config.values.custom_receipt_address"
+                                           t-on-input="(ev) => this.setConfigField('custom_receipt_address', ev.target.value)"/>
+                                </label>
+                                <div class="lr-admin-field">
+                                    <span>Logo del ticket</span>
+                                    <img t-if="this.ticketLogoUrl()" class="lr-admin-ticket-logo"
+                                         t-att-src="this.ticketLogoUrl()" alt="Logo del ticket"/>
+                                    <div class="lr-admin-actions-inline" t-if="this.state.config.can_edit">
+                                        <label class="lr-admin-btn-small lr-admin-file-btn">
+                                            <t t-out="this.ticketLogoUrl() ? 'Cambiar logo' : 'Subir logo'"/>
+                                            <input type="file" accept="image/*"
+                                                   t-on-change="(ev) => this.setTicketLogo(ev)"/>
+                                        </label>
+                                        <button type="button" class="lr-admin-btn-small lr-admin-btn-small-danger"
+                                                t-if="this.ticketLogoUrl()"
+                                                t-on-click="() => this.clearTicketLogo()">Quitar logo</button>
+                                    </div>
+                                </div>
+                            </t>
+                            <label class="lr-admin-check">
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                       t-att-checked="this.state.config.values.basic_receipt"
+                                       t-on-change="(ev) => this.setConfigField('basic_receipt', ev.target.checked)"/>
+                                <span>Permitir ticket de regalo</span>
+                            </label>
+                            <p class="lr-admin-hint">La pre-cuenta se activa en “Comportamiento del POS”. El ancho de papel y la gaveta se editan en la impresora de caja.</p>
+                        </article>
+                        <article class="lr-admin-card" t-if="this.state.config">
+                            <div class="lr-admin-card-head">
                                 <h2>Comportamiento del POS</h2>
                                 <button type="button" class="lr-admin-btn-primary"
                                         t-att-disabled="!this.state.config.can_edit or this.state.configSaving"
@@ -421,18 +505,6 @@
                                        t-att-checked="this.state.config.values.iface_big_scrollbars"
                                        t-on-change="(ev) => this.setConfigField('iface_big_scrollbars', ev.target.checked)"/>
                                 <span>Usar barras de desplazamiento grandes</span>
-                            </label>
-                            <label class="lr-admin-field">
-                                <span>Encabezado del ticket</span>
-                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
-                                          t-att-value="this.state.config.values.receipt_header"
-                                          t-on-input="(ev) => this.setConfigField('receipt_header', ev.target.value)"></textarea>
-                            </label>
-                            <label class="lr-admin-field">
-                                <span>Pie del ticket</span>
-                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
-                                          t-att-value="this.state.config.values.receipt_footer"
-                                          t-on-input="(ev) => this.setConfigField('receipt_footer', ev.target.value)"></textarea>
                             </label>
                         </article>
                         <div class="lr-admin-message" t-else="">Cargando configuración...</div>
@@ -663,7 +735,7 @@
                         <div class="lr-admin-section-head">
                             <div>
                                 <h2>Configuración La Recaída</h2>
-                                <p>Ocho secciones del POS, sin salir a Odoo.</p>
+                                <p>Nueve secciones del POS, sin salir a Odoo.</p>
                             </div>
                             <div class="lr-admin-actions-inline" t-if="this.state.config and this.state.config.can_edit">
                                 <button type="button" class="lr-admin-btn-small" t-on-click="() => this.exportConfig()">Exportar JSON</button>

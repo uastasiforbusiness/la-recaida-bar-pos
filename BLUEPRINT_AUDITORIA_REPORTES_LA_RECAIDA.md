@@ -276,7 +276,7 @@ Acción real (void, descuento, gaveta, propina, PIN)
 No existe un RPC `lr_audit_register` abierto al cliente: el POS no crea eventos directamente.
 El único reporte desde el cliente es `lr_audit_report_pin_failure`, que no acepta payload libre
 ni credenciales. Nada confía en el contexto del cliente: es la lección de los críticos A-1 y
-L2 de `docs/auditoria-permisos-2026-12-12.md`.
+L2 de `docs/historico/auditoria-permisos-2026-12-12.md`.
 
 ---
 

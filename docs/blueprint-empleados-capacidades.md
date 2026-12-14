@@ -2,7 +2,7 @@
 
 > **Estado (2026-12-11):** E1–E3 implementadas y probadas en `odoo_pos_test`
 > (ver §13). E4/E5 quedan para Fase 5b (borrado post-KDS y piloto).
-> **Base:** código al 2026-12-11, plan maestro `docs/plan-personal-pos.md`
+> **Base:** código al 2026-12-11, plan maestro `docs/historico/plan-personal-pos.md`
 > §4.1–§4.2, verificación de Odoo 20 y contraste de industria §10.
 > **Objetivo:** cerrar B1–B6 sin romper pagos, KDS, split, inventario, consola ni
 > sesiones, y dejar una ruta de despliegue reversible.

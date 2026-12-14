@@ -341,6 +341,56 @@ class TestAdminServices(TransactionCase):
         for field_name in fields:
             self.assertTrue(self.config[field_name], field_name)
 
+    def test_ticket_format_card_uses_core_fields(self):
+        values = self.config.lr_config_data(self.config.id)["values"]
+        for field_name in (
+            "use_header_or_footer",
+            "use_custom_receipt_info",
+            "custom_phone",
+            "custom_email",
+            "custom_website",
+            "custom_receipt_address",
+            "custom_logo",
+            "basic_receipt",
+        ):
+            self.assertIn(field_name, values)
+            self.assertIn(field_name, self.env["pos.config"]._fields)
+
+        logo = (
+            "data:image/png;base64,"
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4"
+            "2mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+        )
+        config = self.config.sudo()
+        config.lr_config_save(
+            config.id,
+            {
+                "use_header_or_footer": True,
+                "receipt_header": "La Recaída Bar",
+                "receipt_footer": "Gracias por su visita",
+                "use_custom_receipt_info": True,
+                "custom_phone": "555 123 4567",
+                "custom_email": "bar@larecaida.mx",
+                "custom_website": "larecaida.mx",
+                "custom_receipt_address": "Calle 1",
+                "custom_logo": logo,
+                "basic_receipt": True,
+            },
+        )
+        self.assertTrue(config.use_header_or_footer)
+        self.assertEqual(config.receipt_header, "La Recaída Bar")
+        self.assertTrue(config.use_custom_receipt_info)
+        self.assertEqual(config.custom_phone, "555 123 4567")
+        self.assertTrue(config.custom_logo)
+        self.assertTrue(config.basic_receipt)
+
+        saved = config.lr_config_data(config.id)["values"]
+        self.assertEqual(saved["custom_receipt_address"], "Calle 1")
+        self.assertTrue(saved["custom_logo"])
+
+        with self.assertRaises(UserError):
+            config.lr_config_save(config.id, {"custom_logo": "no-es-base64"})
+
     def test_spanish_config_labels(self):
         selections = self.config.lr_config_data(self.config.id)["selections"]
         self.assertEqual(

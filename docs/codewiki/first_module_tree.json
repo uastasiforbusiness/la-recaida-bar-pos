@@ -1,0 +1,825 @@
+{
+    "runtime_deployment_and_operational_resilience": {
+        "path": "",
+        "components": [
+            ".omp/config.yml::config.yml",
+            ".omp/dbhub.toml::dbhub.toml",
+            "config/nginx/nginx.conf::nginx.conf",
+            "config/odoo-entrypoint.sh::odoo-entrypoint.sh",
+            "docker-compose.yml::db",
+            "docker-compose.yml::docker-compose.yml",
+            "docker-compose.yml::odoo",
+            "docker-compose.yml::odoo-dev",
+            "docker-compose.yml::proxy",
+            "docker-compose.yml::virtual-printers",
+            "ruff.toml::ruff.toml",
+            "scripts/backup_odoo.sh::backup_odoo.sh",
+            "scripts/fetch-odoo-src.sh::fetch-odoo-src.sh",
+            "scripts/systemd/lr-epos-bridge.service::lr-epos-bridge.service",
+            "scripts/ui_check.sh::ui_check.sh",
+            "setup.sh::setup.sh",
+            "ty.toml::ty.toml",
+            "extra-addons/auto_backup/__init__.py::__file__",
+            "extra-addons/auto_backup/__manifest__.py::__file__",
+            "extra-addons/auto_backup/models/__init__.py::__file__",
+            "extra-addons/auto_backup/models/db_backup.py::DbBackup",
+            "extra-addons/auto_backup/pyproject.toml::pyproject.toml",
+            "scripts/backfill_employee_caps.py::__file__",
+            "scripts/cleanup_pos_session.py::__file__",
+            "scripts/close_pos_session.py::__file__",
+            "scripts/configure_virtual_printers.py::__file__",
+            "scripts/epos_usb_bridge.py::Bridge",
+            "scripts/epos_usb_bridge.py::BridgeServer",
+            "scripts/epos_usb_bridge.py::EposHandler",
+            "scripts/epos_usb_bridge.py::Result",
+            "scripts/fix_auditlog_rules.py::__file__",
+            "scripts/fix_tip_product.py::__file__",
+            "scripts/la_recaida_inventory_pilot.py::ensure_ingredient",
+            "scripts/la_recaida_setup.py::__file__",
+            "scripts/la_recaida_setup_floors.py::table_layout",
+            "scripts/load_product_costs.py::_csv_costs",
+            "scripts/mcp_dsn.py::main",
+            "scripts/pos80_fase1.py::Check",
+            "scripts/test_epos_usb_bridge.py::Arranque",
+            "scripts/test_epos_usb_bridge.py::BridgeBehaviour",
+            "scripts/test_epos_usb_bridge.py::HttpSurface",
+            "scripts/test_epos_usb_bridge.py::TranslateOther",
+            "scripts/test_epos_usb_bridge.py::TranslateRaster",
+            "scripts/test_tip_product_utils.py::JsonbNamesMatch",
+            "scripts/test_tip_product_utils.py::PickTemplate",
+            "scripts/tip_product_utils.py::jsonb_names_match",
+            "scripts/virtual_printers.py::RawPrinterHandler",
+            "scripts/virtual_printers.py::RawPrinterServer",
+            "scripts/virtual_printers.py::Ticket",
+            "scripts/virtual_printers.py::TicketStore",
+            "scripts/virtual_printers.py::VirtualHTTPHandler",
+            "scripts/virtual_printers.py::VirtualHTTPServer"
+        ],
+        "children": {
+            "runtime_deployment_configuration": {
+                "path": "",
+                "components": [
+                    ".omp/config.yml::config.yml",
+                    ".omp/dbhub.toml::dbhub.toml",
+                    "config/nginx/nginx.conf::nginx.conf",
+                    "config/odoo-entrypoint.sh::odoo-entrypoint.sh",
+                    "docker-compose.yml::db",
+                    "docker-compose.yml::docker-compose.yml",
+                    "docker-compose.yml::odoo",
+                    "docker-compose.yml::odoo-dev",
+                    "docker-compose.yml::proxy",
+                    "docker-compose.yml::virtual-printers",
+                    "ruff.toml::ruff.toml",
+                    "scripts/backup_odoo.sh::backup_odoo.sh",
+                    "scripts/fetch-odoo-src.sh::fetch-odoo-src.sh",
+                    "scripts/systemd/lr-epos-bridge.service::lr-epos-bridge.service",
+                    "scripts/ui_check.sh::ui_check.sh",
+                    "setup.sh::setup.sh",
+                    "ty.toml::ty.toml"
+                ],
+                "children": {}
+            },
+            "auto_backup_addon": {
+                "path": "extra-addons/auto_backup",
+                "components": [
+                    "extra-addons/auto_backup/__init__.py::__file__",
+                    "extra-addons/auto_backup/__manifest__.py::__file__",
+                    "extra-addons/auto_backup/models/__init__.py::__file__",
+                    "extra-addons/auto_backup/models/db_backup.py::DbBackup",
+                    "extra-addons/auto_backup/pyproject.toml::pyproject.toml"
+                ],
+                "children": {}
+            },
+            "operational_scripts": {
+                "path": "scripts",
+                "components": [
+                    "scripts/backfill_employee_caps.py::__file__",
+                    "scripts/cleanup_pos_session.py::__file__",
+                    "scripts/close_pos_session.py::__file__",
+                    "scripts/configure_virtual_printers.py::__file__",
+                    "scripts/epos_usb_bridge.py::Bridge",
+                    "scripts/epos_usb_bridge.py::BridgeServer",
+                    "scripts/epos_usb_bridge.py::EposHandler",
+                    "scripts/epos_usb_bridge.py::Result",
+                    "scripts/fix_auditlog_rules.py::__file__",
+                    "scripts/fix_tip_product.py::__file__",
+                    "scripts/la_recaida_inventory_pilot.py::ensure_ingredient",
+                    "scripts/la_recaida_setup.py::__file__",
+                    "scripts/la_recaida_setup_floors.py::table_layout",
+                    "scripts/load_product_costs.py::_csv_costs",
+                    "scripts/mcp_dsn.py::main",
+                    "scripts/pos80_fase1.py::Check",
+                    "scripts/test_epos_usb_bridge.py::Arranque",
+                    "scripts/test_epos_usb_bridge.py::BridgeBehaviour",
+                    "scripts/test_epos_usb_bridge.py::HttpSurface",
+                    "scripts/test_epos_usb_bridge.py::TranslateOther",
+                    "scripts/test_epos_usb_bridge.py::TranslateRaster",
+                    "scripts/test_tip_product_utils.py::JsonbNamesMatch",
+                    "scripts/test_tip_product_utils.py::PickTemplate",
+                    "scripts/tip_product_utils.py::jsonb_names_match",
+                    "scripts/virtual_printers.py::RawPrinterHandler",
+                    "scripts/virtual_printers.py::RawPrinterServer",
+                    "scripts/virtual_printers.py::Ticket",
+                    "scripts/virtual_printers.py::TicketStore",
+                    "scripts/virtual_printers.py::VirtualHTTPHandler",
+                    "scripts/virtual_printers.py::VirtualHTTPServer"
+                ],
+                "children": {}
+            }
+        }
+    },
+    "audit_compliance_and_quality_assurance": {
+        "path": "extra-addons",
+        "components": [
+            "extra-addons/auditlog/__init__.py::__file__",
+            "extra-addons/auditlog/__manifest__.py::__file__",
+            "extra-addons/auditlog/migrations/19.0.1.0.0/post-migration.py::migrate",
+            "extra-addons/auditlog/models/__init__.py::__file__",
+            "extra-addons/auditlog/models/auditlog_http_request.py::AuditlogHTTPRequest",
+            "extra-addons/auditlog/models/auditlog_http_session.py::AuditlogHTTPSession",
+            "extra-addons/auditlog/models/auditlog_log.py::AuditlogLog",
+            "extra-addons/auditlog/models/auditlog_log_line.py::AuditlogLogLine",
+            "extra-addons/auditlog/models/auditlog_log_line_view.py::AuditlogLogLineView",
+            "extra-addons/auditlog/models/auditlog_rule.py::AuditlogRule",
+            "extra-addons/auditlog/models/auditlog_rule.py::DictDiffer",
+            "extra-addons/auditlog/models/auditlog_rule.py::ThrowAwayCache",
+            "extra-addons/auditlog/pyproject.toml::pyproject.toml",
+            "extra-addons/auditlog/wizards/__init__.py::__file__",
+            "extra-addons/auditlog/wizards/autovacuum.py::AuditlogAutovacuum",
+            "extra-addons/la_recaida_audit/__init__.py::__file__",
+            "extra-addons/la_recaida_audit/__manifest__.py::__file__",
+            "extra-addons/la_recaida_audit/models/__init__.py::__file__",
+            "extra-addons/la_recaida_audit/models/hr_employee.py::HrEmployee",
+            "extra-addons/la_recaida_audit/models/lr_audit_dashboard.py::LrAuditDashboard",
+            "extra-addons/la_recaida_audit/models/lr_audit_event.py::LrAuditEvent",
+            "extra-addons/la_recaida_audit/models/lr_audit_kind.py::LrAuditKind",
+            "extra-addons/la_recaida_audit/models/lr_audit_pack.py::LrAuditPack",
+            "extra-addons/la_recaida_audit/models/lr_audit_reason.py::LrAuditReason",
+            "extra-addons/la_recaida_audit/models/lr_audit_report.py::LrAuditReport",
+            "extra-addons/la_recaida_audit/models/lr_audit_review.py::LrAuditReview",
+            "extra-addons/la_recaida_audit/models/lr_audit_review.py::LrAuditReviewLine",
+            "extra-addons/la_recaida_audit/models/lr_pos_cash_drawer.py::LrPosCashDrawer",
+            "extra-addons/la_recaida_audit/models/lr_pos_operation.py::LrPosOperation",
+            "extra-addons/la_recaida_audit/models/pos_config.py::PosConfig",
+            "extra-addons/la_recaida_audit/models/pos_order.py::PosOrder",
+            "extra-addons/la_recaida_audit/models/pos_order_line.py::PosOrderLine",
+            "extra-addons/la_recaida_audit/models/pos_session.py::PosSession",
+            "extra-addons/la_recaida_audit/models/res_company.py::ResCompany",
+            "extra-addons/la_recaida_audit/models/res_config_settings.py::ResConfigSettings",
+            "extra-addons/la_recaida_audit/static/src/js/audit_dashboard.js::LrAuditDashboard",
+            "extra-addons/la_recaida_audit/static/src/js/pos_audit_panel.js::__file__",
+            "extra-addons/la_recaida_audit/static/src/js/pos_pin_failure.js::reportPinFailure",
+            "audit_findings.json::audit_findings.json",
+            "qa/package.json::install:browser",
+            "qa/package.json::package.json",
+            "qa/package.json::report",
+            "qa/package.json::test",
+            "qa/package.json::test:dividir",
+            "qa/package.json::test:inventario",
+            "qa/package.json::test:kds",
+            "qa/package.json::test:personal",
+            "qa/package.json::test:reembolso",
+            "qa/package.json::test:screens",
+            "qa/package.json::test:writes"
+        ],
+        "children": {
+            "auditlog_addon": {
+                "path": "extra-addons/auditlog",
+                "components": [
+                    "extra-addons/auditlog/__init__.py::__file__",
+                    "extra-addons/auditlog/__manifest__.py::__file__",
+                    "extra-addons/auditlog/migrations/19.0.1.0.0/post-migration.py::migrate",
+                    "extra-addons/auditlog/models/__init__.py::__file__",
+                    "extra-addons/auditlog/models/auditlog_http_request.py::AuditlogHTTPRequest",
+                    "extra-addons/auditlog/models/auditlog_http_session.py::AuditlogHTTPSession",
+                    "extra-addons/auditlog/models/auditlog_log.py::AuditlogLog",
+                    "extra-addons/auditlog/models/auditlog_log_line.py::AuditlogLogLine",
+                    "extra-addons/auditlog/models/auditlog_log_line_view.py::AuditlogLogLineView",
+                    "extra-addons/auditlog/models/auditlog_rule.py::AuditlogRule",
+                    "extra-addons/auditlog/models/auditlog_rule.py::DictDiffer",
+                    "extra-addons/auditlog/models/auditlog_rule.py::ThrowAwayCache",
+                    "extra-addons/auditlog/pyproject.toml::pyproject.toml",
+                    "extra-addons/auditlog/wizards/__init__.py::__file__",
+                    "extra-addons/auditlog/wizards/autovacuum.py::AuditlogAutovacuum"
+                ],
+                "children": {}
+            },
+            "la_recaida_audit_addon": {
+                "path": "extra-addons/la_recaida_audit",
+                "components": [
+                    "extra-addons/la_recaida_audit/__init__.py::__file__",
+                    "extra-addons/la_recaida_audit/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_audit/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_audit/models/hr_employee.py::HrEmployee",
+                    "extra-addons/la_recaida_audit/models/lr_audit_dashboard.py::LrAuditDashboard",
+                    "extra-addons/la_recaida_audit/models/lr_audit_event.py::LrAuditEvent",
+                    "extra-addons/la_recaida_audit/models/lr_audit_kind.py::LrAuditKind",
+                    "extra-addons/la_recaida_audit/models/lr_audit_pack.py::LrAuditPack",
+                    "extra-addons/la_recaida_audit/models/lr_audit_reason.py::LrAuditReason",
+                    "extra-addons/la_recaida_audit/models/lr_audit_report.py::LrAuditReport",
+                    "extra-addons/la_recaida_audit/models/lr_audit_review.py::LrAuditReview",
+                    "extra-addons/la_recaida_audit/models/lr_audit_review.py::LrAuditReviewLine",
+                    "extra-addons/la_recaida_audit/models/lr_pos_cash_drawer.py::LrPosCashDrawer",
+                    "extra-addons/la_recaida_audit/models/lr_pos_operation.py::LrPosOperation",
+                    "extra-addons/la_recaida_audit/models/pos_config.py::PosConfig",
+                    "extra-addons/la_recaida_audit/models/pos_order.py::PosOrder",
+                    "extra-addons/la_recaida_audit/models/pos_order_line.py::PosOrderLine",
+                    "extra-addons/la_recaida_audit/models/pos_session.py::PosSession",
+                    "extra-addons/la_recaida_audit/models/res_company.py::ResCompany",
+                    "extra-addons/la_recaida_audit/models/res_config_settings.py::ResConfigSettings",
+                    "extra-addons/la_recaida_audit/static/src/js/audit_dashboard.js::LrAuditDashboard",
+                    "extra-addons/la_recaida_audit/static/src/js/pos_audit_panel.js::__file__",
+                    "extra-addons/la_recaida_audit/static/src/js/pos_pin_failure.js::reportPinFailure"
+                ],
+                "children": {
+                    "pos_audit_operational_capture": {
+                        "components": [
+                            "extra-addons/la_recaida_audit/models/hr_employee.py::HrEmployee",
+                            "extra-addons/la_recaida_audit/models/lr_pos_cash_drawer.py::LrPosCashDrawer",
+                            "extra-addons/la_recaida_audit/models/lr_pos_operation.py::LrPosOperation",
+                            "extra-addons/la_recaida_audit/models/pos_config.py::PosConfig",
+                            "extra-addons/la_recaida_audit/models/pos_order.py::PosOrder",
+                            "extra-addons/la_recaida_audit/models/pos_order_line.py::PosOrderLine",
+                            "extra-addons/la_recaida_audit/models/pos_session.py::PosSession"
+                        ],
+                        "children": {}
+                    },
+                    "audit_reporting_and_review": {
+                        "components": [
+                            "extra-addons/la_recaida_audit/models/lr_audit_dashboard.py::LrAuditDashboard",
+                            "extra-addons/la_recaida_audit/models/lr_audit_pack.py::LrAuditPack",
+                            "extra-addons/la_recaida_audit/models/lr_audit_report.py::LrAuditReport",
+                            "extra-addons/la_recaida_audit/models/lr_audit_review.py::LrAuditReview",
+                            "extra-addons/la_recaida_audit/models/lr_audit_review.py::LrAuditReviewLine"
+                        ],
+                        "children": {}
+                    },
+                    "audit_taxonomy_and_events": {
+                        "components": [
+                            "extra-addons/la_recaida_audit/models/lr_audit_event.py::LrAuditEvent",
+                            "extra-addons/la_recaida_audit/models/lr_audit_kind.py::LrAuditKind",
+                            "extra-addons/la_recaida_audit/models/lr_audit_reason.py::LrAuditReason"
+                        ],
+                        "children": {}
+                    },
+                    "company_audit_settings": {
+                        "components": [
+                            "extra-addons/la_recaida_audit/__init__.py::__file__",
+                            "extra-addons/la_recaida_audit/__manifest__.py::__file__",
+                            "extra-addons/la_recaida_audit/models/__init__.py::__file__",
+                            "extra-addons/la_recaida_audit/models/res_company.py::ResCompany",
+                            "extra-addons/la_recaida_audit/models/res_config_settings.py::ResConfigSettings"
+                        ],
+                        "children": {}
+                    },
+                    "audit_pos_ui_assets": {
+                        "components": [
+                            "extra-addons/la_recaida_audit/static/src/js/audit_dashboard.js::LrAuditDashboard",
+                            "extra-addons/la_recaida_audit/static/src/js/pos_audit_panel.js::__file__",
+                            "extra-addons/la_recaida_audit/static/src/js/pos_pin_failure.js::reportPinFailure"
+                        ],
+                        "children": {}
+                    }
+                }
+            },
+            "qa_and_audit": {
+                "path": "",
+                "components": [
+                    "audit_findings.json::audit_findings.json",
+                    "qa/package.json::install:browser",
+                    "qa/package.json::package.json",
+                    "qa/package.json::report",
+                    "qa/package.json::test",
+                    "qa/package.json::test:dividir",
+                    "qa/package.json::test:inventario",
+                    "qa/package.json::test:kds",
+                    "qa/package.json::test:personal",
+                    "qa/package.json::test:reembolso",
+                    "qa/package.json::test:screens",
+                    "qa/package.json::test:writes"
+                ],
+                "children": {}
+            }
+        }
+    },
+    "web_ui_foundation_and_pos_brand_experience": {
+        "path": "extra-addons",
+        "components": [
+            "extra-addons/web_dark_mode/__init__.py::__file__",
+            "extra-addons/web_dark_mode/__manifest__.py::__file__",
+            "extra-addons/web_dark_mode/models/__init__.py::__file__",
+            "extra-addons/web_dark_mode/models/ir_http.py::IrHttp",
+            "extra-addons/web_dark_mode/models/res_users.py::ResUsers",
+            "extra-addons/web_dark_mode/models/res_users_settings.py::ResUsersSettings",
+            "extra-addons/web_dark_mode/pyproject.toml::pyproject.toml",
+            "extra-addons/web_dark_mode/static/src/js/switch_item.esm.js::darkModeSwitchItem",
+            "extra-addons/web_responsive/__init__.py::__file__",
+            "extra-addons/web_responsive/__manifest__.py::__file__",
+            "extra-addons/web_responsive/models/__init__.py::__file__",
+            "extra-addons/web_responsive/models/ir_http.py::IrHttp",
+            "extra-addons/web_responsive/models/res_users.py::ResUsers",
+            "extra-addons/web_responsive/pyproject.toml::pyproject.toml",
+            "extra-addons/web_responsive/static/src/clickbot/clickbot.esm.js::checkCalledFromClickEverywhere",
+            "extra-addons/web_responsive/static/src/components/apps_menu/apps_menu.esm.js::AppsMenu",
+            "extra-addons/web_responsive/static/src/components/apps_menu/apps_menu_preferences.esm.js::AppsMenuPreferences",
+            "extra-addons/web_responsive/static/src/components/apps_menu_item/apps_menu_item.esm.js::AppMenuItem",
+            "extra-addons/web_responsive/static/src/components/apps_menu_tools.esm.js::collectRootMenuItems",
+            "extra-addons/web_responsive/static/src/components/command_palette/main.esm.js::__file__",
+            "extra-addons/web_responsive/static/src/components/control_panel/control_panel.esm.js::max",
+            "extra-addons/web_responsive/static/src/components/file_viewer/file_viewer.esm.js::updateActualFormChatterSize",
+            "extra-addons/web_responsive/static/src/components/file_viewer/file_viewer_hook_patch.esm.js::__file__",
+            "extra-addons/web_responsive/static/src/components/menu_canonical_searchbar/searchbar.esm.js::AppsMenuCanonicalSearchBar",
+            "extra-addons/web_responsive/static/src/components/menu_fuse_searchbar/searchbar.esm.js::AppsMenuFuseSearchBar",
+            "extra-addons/web_responsive/static/src/components/menu_odoo_searchbar/searchbar.esm.js::AppsMenuOdooSearchBar",
+            "extra-addons/web_responsive/static/src/components/menu_searchbar/searchbar.esm.js::AppsMenuSearchBar",
+            "extra-addons/web_responsive/static/src/legacy/js/web_responsive.esm.js::handleResize",
+            "extra-addons/web_responsive/static/src/lib/fuse/fuse.basic.js::BitapSearch",
+            "extra-addons/web_responsive/static/src/views/form/form_renderer.esm.js::__file__",
+            "extra-addons/la_recaida_branding/__init__.py::__file__",
+            "extra-addons/la_recaida_branding/__manifest__.py::__file__",
+            "extra-addons/la_recaida_branding/models/__init__.py::__file__",
+            "extra-addons/la_recaida_branding/models/lr_dates.py::lr_day_bounds",
+            "extra-addons/la_recaida_branding/models/pos_config.py::PosConfig",
+            "extra-addons/la_recaida_branding/models/pos_order.py::PosOrder",
+            "extra-addons/la_recaida_branding/models/pos_order.py::PosOrderReceiptPrint",
+            "extra-addons/la_recaida_branding/models/product_template.py::ProductTemplate",
+            "extra-addons/la_recaida_branding/models/res_users.py::ResUsers",
+            "extra-addons/la_recaida_branding/static/src/js/catalog_screen.js::LrCatalogScreen",
+            "extra-addons/la_recaida_branding/static/src/js/comanda.js::changedSinceSend",
+            "extra-addons/la_recaida_branding/static/src/js/login_pin.js::armObserver",
+            "extra-addons/la_recaida_branding/static/src/js/notify.js::cleanText",
+            "extra-addons/la_recaida_branding/static/src/js/payment_feedback.js::__file__",
+            "extra-addons/la_recaida_branding/static/src/js/pos_shell.js::__file__",
+            "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrOrderHeader",
+            "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrSalonAgenda",
+            "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrSalonCart",
+            "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrSalonMenu",
+            "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrSidebar",
+            "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrTopbarTitle",
+            "extra-addons/la_recaida_branding/static/src/js/tools_screen.js::LrToolsScreen",
+            "extra-addons/la_recaida_branding/static/src/js/utils.js::errorMessage"
+        ],
+        "children": {
+            "web_dark_mode_addon": {
+                "path": "extra-addons/web_dark_mode",
+                "components": [
+                    "extra-addons/web_dark_mode/__init__.py::__file__",
+                    "extra-addons/web_dark_mode/__manifest__.py::__file__",
+                    "extra-addons/web_dark_mode/models/__init__.py::__file__",
+                    "extra-addons/web_dark_mode/models/ir_http.py::IrHttp",
+                    "extra-addons/web_dark_mode/models/res_users.py::ResUsers",
+                    "extra-addons/web_dark_mode/models/res_users_settings.py::ResUsersSettings",
+                    "extra-addons/web_dark_mode/pyproject.toml::pyproject.toml",
+                    "extra-addons/web_dark_mode/static/src/js/switch_item.esm.js::darkModeSwitchItem"
+                ],
+                "children": {}
+            },
+            "web_responsive_addon": {
+                "path": "extra-addons/web_responsive",
+                "components": [
+                    "extra-addons/web_responsive/__init__.py::__file__",
+                    "extra-addons/web_responsive/__manifest__.py::__file__",
+                    "extra-addons/web_responsive/models/__init__.py::__file__",
+                    "extra-addons/web_responsive/models/ir_http.py::IrHttp",
+                    "extra-addons/web_responsive/models/res_users.py::ResUsers",
+                    "extra-addons/web_responsive/pyproject.toml::pyproject.toml",
+                    "extra-addons/web_responsive/static/src/clickbot/clickbot.esm.js::checkCalledFromClickEverywhere",
+                    "extra-addons/web_responsive/static/src/components/apps_menu/apps_menu.esm.js::AppsMenu",
+                    "extra-addons/web_responsive/static/src/components/apps_menu/apps_menu_preferences.esm.js::AppsMenuPreferences",
+                    "extra-addons/web_responsive/static/src/components/apps_menu_item/apps_menu_item.esm.js::AppMenuItem",
+                    "extra-addons/web_responsive/static/src/components/apps_menu_tools.esm.js::collectRootMenuItems",
+                    "extra-addons/web_responsive/static/src/components/command_palette/main.esm.js::__file__",
+                    "extra-addons/web_responsive/static/src/components/control_panel/control_panel.esm.js::max",
+                    "extra-addons/web_responsive/static/src/components/file_viewer/file_viewer.esm.js::updateActualFormChatterSize",
+                    "extra-addons/web_responsive/static/src/components/file_viewer/file_viewer_hook_patch.esm.js::__file__",
+                    "extra-addons/web_responsive/static/src/components/menu_canonical_searchbar/searchbar.esm.js::AppsMenuCanonicalSearchBar",
+                    "extra-addons/web_responsive/static/src/components/menu_fuse_searchbar/searchbar.esm.js::AppsMenuFuseSearchBar",
+                    "extra-addons/web_responsive/static/src/components/menu_odoo_searchbar/searchbar.esm.js::AppsMenuOdooSearchBar",
+                    "extra-addons/web_responsive/static/src/components/menu_searchbar/searchbar.esm.js::AppsMenuSearchBar",
+                    "extra-addons/web_responsive/static/src/legacy/js/web_responsive.esm.js::handleResize",
+                    "extra-addons/web_responsive/static/src/lib/fuse/fuse.basic.js::BitapSearch",
+                    "extra-addons/web_responsive/static/src/views/form/form_renderer.esm.js::__file__"
+                ],
+                "children": {}
+            },
+            "la_recaida_branding_addon": {
+                "path": "extra-addons/la_recaida_branding",
+                "components": [
+                    "extra-addons/la_recaida_branding/__init__.py::__file__",
+                    "extra-addons/la_recaida_branding/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_branding/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_branding/models/lr_dates.py::lr_day_bounds",
+                    "extra-addons/la_recaida_branding/models/pos_config.py::PosConfig",
+                    "extra-addons/la_recaida_branding/models/pos_order.py::PosOrder",
+                    "extra-addons/la_recaida_branding/models/pos_order.py::PosOrderReceiptPrint",
+                    "extra-addons/la_recaida_branding/models/product_template.py::ProductTemplate",
+                    "extra-addons/la_recaida_branding/models/res_users.py::ResUsers",
+                    "extra-addons/la_recaida_branding/static/src/js/catalog_screen.js::LrCatalogScreen",
+                    "extra-addons/la_recaida_branding/static/src/js/comanda.js::changedSinceSend",
+                    "extra-addons/la_recaida_branding/static/src/js/login_pin.js::armObserver",
+                    "extra-addons/la_recaida_branding/static/src/js/notify.js::cleanText",
+                    "extra-addons/la_recaida_branding/static/src/js/payment_feedback.js::__file__",
+                    "extra-addons/la_recaida_branding/static/src/js/pos_shell.js::__file__",
+                    "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrOrderHeader",
+                    "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrSalonAgenda",
+                    "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrSalonCart",
+                    "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrSalonMenu",
+                    "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrSidebar",
+                    "extra-addons/la_recaida_branding/static/src/js/pos_sidebar.js::LrTopbarTitle",
+                    "extra-addons/la_recaida_branding/static/src/js/tools_screen.js::LrToolsScreen",
+                    "extra-addons/la_recaida_branding/static/src/js/utils.js::errorMessage"
+                ],
+                "children": {}
+            }
+        }
+    },
+    "pos_administration_and_configuration": {
+        "path": "extra-addons",
+        "components": [
+            "extra-addons/la_recaida_pos_admin/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_admin/__manifest__.py::__file__",
+            "extra-addons/la_recaida_pos_admin/controllers/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_admin/controllers/customer_display.py::LrCustomerDisplay",
+            "extra-addons/la_recaida_pos_admin/hooks.py::post_init_hook",
+            "extra-addons/la_recaida_pos_admin/models/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_admin/models/auditlog_rule.py::AuditlogRule",
+            "extra-addons/la_recaida_pos_admin/models/pos_config.py::PosConfig",
+            "extra-addons/la_recaida_pos_admin/models/pos_order.py::PosOrder",
+            "extra-addons/la_recaida_pos_admin/models/pos_session.py::PosSession",
+            "extra-addons/la_recaida_pos_admin/models/product_template.py::ProductTemplate",
+            "extra-addons/la_recaida_pos_admin/static/src/js/admin_screen.js::LrAdminScreen",
+            "extra-addons/la_recaida_pos_admin/static/src/js/inventory_screen.js::LrInventoryScreen",
+            "extra-addons/la_recaida_pos_config/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_config/__manifest__.py::__file__",
+            "extra-addons/la_recaida_pos_config/models/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_config/models/lr_config_export.py::LrConfigExport",
+            "extra-addons/la_recaida_pos_config/models/lr_config_import.py::LrConfigImport",
+            "extra-addons/la_recaida_pos_config/models/lr_pos_menu.py::LrPosMenu",
+            "extra-addons/la_recaida_pos_config/models/pos_config.py::PosConfig",
+            "extra-addons/la_recaida_pos_config/models/pos_session.py::PosSession",
+            "extra-addons/la_recaida_pos_config/models/product_template_attribute_line.py::PosOrderLine",
+            "extra-addons/la_recaida_pos_config/models/product_template_attribute_line.py::ProductTemplateAttributeLine",
+            "extra-addons/la_recaida_pos_config/models/res_config_settings.py::ResConfigSettings",
+            "extra-addons/la_recaida_pos_config/static/src/js/menu_filter.js::lrMenuIsCurrent",
+            "extra-addons/la_recaida_pos_config/static/src/js/menu_model.js::LrPosMenu",
+            "extra-addons/la_recaida_pos_standard/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_standard/__manifest__.py::__file__",
+            "extra-addons/la_recaida_pos_standard/hooks.py::post_init_hook",
+            "extra-addons/la_recaida_pos_standard/models/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_standard/models/lr_pos_standard.py::LrPosStandard",
+            "extra-addons/la_recaida_pos_standard/models/pos_config.py::PosConfig",
+            "extra-addons/la_recaida_pos_standard/models/pos_order_line.py::PosOrderLine"
+        ],
+        "children": {
+            "la_recaida_pos_admin_addon": {
+                "path": "extra-addons/la_recaida_pos_admin",
+                "components": [
+                    "extra-addons/la_recaida_pos_admin/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_admin/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_pos_admin/controllers/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_admin/controllers/customer_display.py::LrCustomerDisplay",
+                    "extra-addons/la_recaida_pos_admin/hooks.py::post_init_hook",
+                    "extra-addons/la_recaida_pos_admin/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_admin/models/auditlog_rule.py::AuditlogRule",
+                    "extra-addons/la_recaida_pos_admin/models/pos_config.py::PosConfig",
+                    "extra-addons/la_recaida_pos_admin/models/pos_order.py::PosOrder",
+                    "extra-addons/la_recaida_pos_admin/models/pos_session.py::PosSession",
+                    "extra-addons/la_recaida_pos_admin/models/product_template.py::ProductTemplate",
+                    "extra-addons/la_recaida_pos_admin/static/src/js/admin_screen.js::LrAdminScreen",
+                    "extra-addons/la_recaida_pos_admin/static/src/js/inventory_screen.js::LrInventoryScreen"
+                ],
+                "children": {
+                    "customer_display_controller": {
+                        "components": [
+                            "extra-addons/la_recaida_pos_admin/controllers/__init__.py::__file__",
+                            "extra-addons/la_recaida_pos_admin/controllers/customer_display.py::LrCustomerDisplay"
+                        ],
+                        "children": {}
+                    },
+                    "pos_admin_core_models": {
+                        "components": [
+                            "extra-addons/la_recaida_pos_admin/models/__init__.py::__file__",
+                            "extra-addons/la_recaida_pos_admin/models/pos_config.py::PosConfig",
+                            "extra-addons/la_recaida_pos_admin/models/pos_order.py::PosOrder",
+                            "extra-addons/la_recaida_pos_admin/models/pos_session.py::PosSession",
+                            "extra-addons/la_recaida_pos_admin/models/product_template.py::ProductTemplate"
+                        ],
+                        "children": {}
+                    },
+                    "audit_rule_configuration": {
+                        "components": [
+                            "extra-addons/la_recaida_pos_admin/__init__.py::__file__",
+                            "extra-addons/la_recaida_pos_admin/__manifest__.py::__file__",
+                            "extra-addons/la_recaida_pos_admin/hooks.py::post_init_hook",
+                            "extra-addons/la_recaida_pos_admin/models/auditlog_rule.py::AuditlogRule"
+                        ],
+                        "children": {}
+                    },
+                    "pos_admin_frontend_screens": {
+                        "components": [
+                            "extra-addons/la_recaida_pos_admin/static/src/js/admin_screen.js::LrAdminScreen",
+                            "extra-addons/la_recaida_pos_admin/static/src/js/inventory_screen.js::LrInventoryScreen"
+                        ],
+                        "children": {}
+                    }
+                }
+            },
+            "la_recaida_pos_config_addon": {
+                "path": "extra-addons/la_recaida_pos_config",
+                "components": [
+                    "extra-addons/la_recaida_pos_config/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_config/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_pos_config/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_config/models/lr_config_export.py::LrConfigExport",
+                    "extra-addons/la_recaida_pos_config/models/lr_config_import.py::LrConfigImport",
+                    "extra-addons/la_recaida_pos_config/models/lr_pos_menu.py::LrPosMenu",
+                    "extra-addons/la_recaida_pos_config/models/pos_config.py::PosConfig",
+                    "extra-addons/la_recaida_pos_config/models/pos_session.py::PosSession",
+                    "extra-addons/la_recaida_pos_config/models/product_template_attribute_line.py::PosOrderLine",
+                    "extra-addons/la_recaida_pos_config/models/product_template_attribute_line.py::ProductTemplateAttributeLine",
+                    "extra-addons/la_recaida_pos_config/models/res_config_settings.py::ResConfigSettings",
+                    "extra-addons/la_recaida_pos_config/static/src/js/menu_filter.js::lrMenuIsCurrent",
+                    "extra-addons/la_recaida_pos_config/static/src/js/menu_model.js::LrPosMenu"
+                ],
+                "children": {}
+            },
+            "la_recaida_pos_standard_addon": {
+                "path": "extra-addons/la_recaida_pos_standard",
+                "components": [
+                    "extra-addons/la_recaida_pos_standard/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_standard/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_pos_standard/hooks.py::post_init_hook",
+                    "extra-addons/la_recaida_pos_standard/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_standard/models/lr_pos_standard.py::LrPosStandard",
+                    "extra-addons/la_recaida_pos_standard/models/pos_config.py::PosConfig",
+                    "extra-addons/la_recaida_pos_standard/models/pos_order_line.py::PosOrderLine"
+                ],
+                "children": {}
+            }
+        }
+    },
+    "pos_service_operations_and_workforce_controls": {
+        "path": "extra-addons",
+        "components": [
+            "extra-addons/la_recaida_pos_ops/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_ops/__manifest__.py::__file__",
+            "extra-addons/la_recaida_pos_ops/migrations/20.0.1.5.0/backfill_opened_at.py::migrate",
+            "extra-addons/la_recaida_pos_ops/migrations/20.0.2.0.2/backfill_approvers.py::migrate",
+            "extra-addons/la_recaida_pos_ops/models/__init__.py::__file__",
+            "extra-addons/la_recaida_pos_ops/models/notice.py::LrPosNotice",
+            "extra-addons/la_recaida_pos_ops/models/operation.py::LrPosOperation",
+            "extra-addons/la_recaida_pos_ops/models/pos_order.py::PosOrder",
+            "extra-addons/la_recaida_pos_ops/models/pos_order_line.py::PosOrderLine",
+            "extra-addons/la_recaida_pos_ops/models/reservation.py::LrTableReservation",
+            "extra-addons/la_recaida_pos_ops/models/reservation.py::PosConfig",
+            "extra-addons/la_recaida_pos_ops/models/reservation.py::RestaurantTable",
+            "extra-addons/la_recaida_pos_ops/models/split_check.py::PosConfig",
+            "extra-addons/la_recaida_pos_ops/models/table_state.py::PosConfig",
+            "extra-addons/la_recaida_pos_ops/models/table_state.py::RestaurantTable",
+            "extra-addons/la_recaida_pos_ops/static/src/js/delete_sent_line.js::lrSentLines",
+            "extra-addons/la_recaida_pos_ops/static/src/js/floor_reservation.js::lrRawNow",
+            "extra-addons/la_recaida_pos_ops/static/src/js/guest_count.js::__file__",
+            "extra-addons/la_recaida_pos_ops/static/src/js/notice_log.js::buildPayload",
+            "extra-addons/la_recaida_pos_ops/static/src/js/order_type.js::__file__",
+            "extra-addons/la_recaida_pos_ops/static/src/js/split_lineage.js::__file__",
+            "extra-addons/la_recaida_pos_ops/static/src/js/split_screen.js::LrSplitScreen",
+            "extra-addons/la_recaida_employees/__init__.py::__file__",
+            "extra-addons/la_recaida_employees/__manifest__.py::__file__",
+            "extra-addons/la_recaida_employees/hooks.py::post_init_hook",
+            "extra-addons/la_recaida_employees/models/__init__.py::__file__",
+            "extra-addons/la_recaida_employees/models/_security.py::__file__",
+            "extra-addons/la_recaida_employees/models/cash_drawer.py::LrPosCashDrawer",
+            "extra-addons/la_recaida_employees/models/hr_employee.py::HrEmployee",
+            "extra-addons/la_recaida_employees/models/hr_employee_public.py::HrEmployeePublic",
+            "extra-addons/la_recaida_employees/models/lr_overtime.py::LrOvertimeThreshold",
+            "extra-addons/la_recaida_employees/models/lr_turno_asignado.py::LrTurnoAsignado",
+            "extra-addons/la_recaida_employees/models/pos_config.py::PosConfig",
+            "extra-addons/la_recaida_employees/models/pos_order.py::PosOrder",
+            "extra-addons/la_recaida_employees/models/pos_order_line.py::PosOrderLine",
+            "extra-addons/la_recaida_employees/models/pos_session.py::PosSession",
+            "extra-addons/la_recaida_employees/models/res_company.py::ResCompany",
+            "extra-addons/la_recaida_employees/models/res_users.py::ResUsers",
+            "extra-addons/la_recaida_employees/static/src/js/employee_screen.js::LrEmployeeScreen",
+            "extra-addons/la_recaida_employees/static/src/js/pos_actor_patches.js::lrCashierId",
+            "extra-addons/la_recaida_employees/static/src/js/pos_approval.js::lrAskApproval",
+            "extra-addons/la_recaida_employees/static/src/js/pos_blind_close.js::__file__"
+        ],
+        "children": {
+            "la_recaida_pos_ops_addon": {
+                "path": "extra-addons/la_recaida_pos_ops",
+                "components": [
+                    "extra-addons/la_recaida_pos_ops/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_ops/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_pos_ops/migrations/20.0.1.5.0/backfill_opened_at.py::migrate",
+                    "extra-addons/la_recaida_pos_ops/migrations/20.0.2.0.2/backfill_approvers.py::migrate",
+                    "extra-addons/la_recaida_pos_ops/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_pos_ops/models/notice.py::LrPosNotice",
+                    "extra-addons/la_recaida_pos_ops/models/operation.py::LrPosOperation",
+                    "extra-addons/la_recaida_pos_ops/models/pos_order.py::PosOrder",
+                    "extra-addons/la_recaida_pos_ops/models/pos_order_line.py::PosOrderLine",
+                    "extra-addons/la_recaida_pos_ops/models/reservation.py::LrTableReservation",
+                    "extra-addons/la_recaida_pos_ops/models/reservation.py::PosConfig",
+                    "extra-addons/la_recaida_pos_ops/models/reservation.py::RestaurantTable",
+                    "extra-addons/la_recaida_pos_ops/models/split_check.py::PosConfig",
+                    "extra-addons/la_recaida_pos_ops/models/table_state.py::PosConfig",
+                    "extra-addons/la_recaida_pos_ops/models/table_state.py::RestaurantTable",
+                    "extra-addons/la_recaida_pos_ops/static/src/js/delete_sent_line.js::lrSentLines",
+                    "extra-addons/la_recaida_pos_ops/static/src/js/floor_reservation.js::lrRawNow",
+                    "extra-addons/la_recaida_pos_ops/static/src/js/guest_count.js::__file__",
+                    "extra-addons/la_recaida_pos_ops/static/src/js/notice_log.js::buildPayload",
+                    "extra-addons/la_recaida_pos_ops/static/src/js/order_type.js::__file__",
+                    "extra-addons/la_recaida_pos_ops/static/src/js/split_lineage.js::__file__",
+                    "extra-addons/la_recaida_pos_ops/static/src/js/split_screen.js::LrSplitScreen"
+                ],
+                "children": {}
+            },
+            "la_recaida_employees_addon": {
+                "path": "extra-addons/la_recaida_employees",
+                "components": [
+                    "extra-addons/la_recaida_employees/__init__.py::__file__",
+                    "extra-addons/la_recaida_employees/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_employees/hooks.py::post_init_hook",
+                    "extra-addons/la_recaida_employees/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_employees/models/_security.py::__file__",
+                    "extra-addons/la_recaida_employees/models/cash_drawer.py::LrPosCashDrawer",
+                    "extra-addons/la_recaida_employees/models/hr_employee.py::HrEmployee",
+                    "extra-addons/la_recaida_employees/models/hr_employee_public.py::HrEmployeePublic",
+                    "extra-addons/la_recaida_employees/models/lr_overtime.py::LrOvertimeThreshold",
+                    "extra-addons/la_recaida_employees/models/lr_turno_asignado.py::LrTurnoAsignado",
+                    "extra-addons/la_recaida_employees/models/pos_config.py::PosConfig",
+                    "extra-addons/la_recaida_employees/models/pos_order.py::PosOrder",
+                    "extra-addons/la_recaida_employees/models/pos_order_line.py::PosOrderLine",
+                    "extra-addons/la_recaida_employees/models/pos_session.py::PosSession",
+                    "extra-addons/la_recaida_employees/models/res_company.py::ResCompany",
+                    "extra-addons/la_recaida_employees/models/res_users.py::ResUsers",
+                    "extra-addons/la_recaida_employees/static/src/js/employee_screen.js::LrEmployeeScreen",
+                    "extra-addons/la_recaida_employees/static/src/js/pos_actor_patches.js::lrCashierId",
+                    "extra-addons/la_recaida_employees/static/src/js/pos_approval.js::lrAskApproval",
+                    "extra-addons/la_recaida_employees/static/src/js/pos_blind_close.js::__file__"
+                ],
+                "children": {
+                    "employee_master_and_access": {
+                        "components": [
+                            "extra-addons/la_recaida_employees/models/_security.py::__file__",
+                            "extra-addons/la_recaida_employees/models/hr_employee.py::HrEmployee",
+                            "extra-addons/la_recaida_employees/models/hr_employee_public.py::HrEmployeePublic",
+                            "extra-addons/la_recaida_employees/models/lr_overtime.py::LrOvertimeThreshold",
+                            "extra-addons/la_recaida_employees/models/lr_turno_asignado.py::LrTurnoAsignado",
+                            "extra-addons/la_recaida_employees/models/res_company.py::ResCompany",
+                            "extra-addons/la_recaida_employees/models/res_users.py::ResUsers"
+                        ],
+                        "children": {}
+                    },
+                    "pos_employee_operations": {
+                        "components": [
+                            "extra-addons/la_recaida_employees/__init__.py::__file__",
+                            "extra-addons/la_recaida_employees/__manifest__.py::__file__",
+                            "extra-addons/la_recaida_employees/hooks.py::post_init_hook",
+                            "extra-addons/la_recaida_employees/models/__init__.py::__file__",
+                            "extra-addons/la_recaida_employees/models/cash_drawer.py::LrPosCashDrawer",
+                            "extra-addons/la_recaida_employees/models/pos_config.py::PosConfig",
+                            "extra-addons/la_recaida_employees/models/pos_order.py::PosOrder",
+                            "extra-addons/la_recaida_employees/models/pos_order_line.py::PosOrderLine",
+                            "extra-addons/la_recaida_employees/models/pos_session.py::PosSession"
+                        ],
+                        "children": {}
+                    },
+                    "employee_pos_frontend": {
+                        "components": [
+                            "extra-addons/la_recaida_employees/static/src/js/employee_screen.js::LrEmployeeScreen",
+                            "extra-addons/la_recaida_employees/static/src/js/pos_actor_patches.js::lrCashierId",
+                            "extra-addons/la_recaida_employees/static/src/js/pos_approval.js::lrAskApproval",
+                            "extra-addons/la_recaida_employees/static/src/js/pos_blind_close.js::__file__"
+                        ],
+                        "children": {}
+                    }
+                }
+            }
+        }
+    },
+    "inventory_management_and_kitchen_fulfillment": {
+        "path": "extra-addons",
+        "components": [
+            "extra-addons/la_recaida_inventory/__init__.py::__file__",
+            "extra-addons/la_recaida_inventory/__manifest__.py::__file__",
+            "extra-addons/la_recaida_inventory/hooks.py::_globalize_sequences",
+            "extra-addons/la_recaida_inventory/migrations/20.0.1.1.0/post-global-sequences.py::migrate",
+            "extra-addons/la_recaida_inventory/models/__init__.py::__file__",
+            "extra-addons/la_recaida_inventory/models/auditlog_rule.py::AuditlogRule",
+            "extra-addons/la_recaida_inventory/models/lr_consume_event.py::LrConsumeEvent",
+            "extra-addons/la_recaida_inventory/models/lr_inventory_86.py::LrInventory86",
+            "extra-addons/la_recaida_inventory/models/lr_inventory_count.py::LrInventoryCount",
+            "extra-addons/la_recaida_inventory/models/lr_inventory_count.py::LrInventoryCountLine",
+            "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipe",
+            "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipeLine",
+            "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipeVersion",
+            "extra-addons/la_recaida_inventory/models/lr_waste.py::LrWaste",
+            "extra-addons/la_recaida_inventory/models/pos_config.py::LrPosOperation",
+            "extra-addons/la_recaida_inventory/models/pos_config.py::PosConfig",
+            "extra-addons/la_recaida_inventory/models/pos_order.py::PosOrder",
+            "extra-addons/la_recaida_inventory/models/pos_order_line.py::PosOrderLine",
+            "extra-addons/la_recaida_inventory/models/product_product.py::ProductProduct",
+            "extra-addons/la_recaida_inventory/models/stock_move.py::StockMove",
+            "extra-addons/la_recaida_inventory/models/uom_uom.py::UomUom",
+            "extra-addons/la_recaida_kds/__init__.py::__file__",
+            "extra-addons/la_recaida_kds/__manifest__.py::__file__",
+            "extra-addons/la_recaida_kds/controllers/__init__.py::__file__",
+            "extra-addons/la_recaida_kds/controllers/kds.py::KdsController",
+            "extra-addons/la_recaida_kds/models/__init__.py::__file__",
+            "extra-addons/la_recaida_kds/models/kds_print_job.py::KdsPrintJob",
+            "extra-addons/la_recaida_kds/models/kds_printer.py::KdsPrinter",
+            "extra-addons/la_recaida_kds/models/pos_category.py::PosCategory",
+            "extra-addons/la_recaida_kds/models/pos_order.py::PosOrder",
+            "extra-addons/la_recaida_kds/models/pos_order_line.py::PosOrderLine",
+            "extra-addons/la_recaida_kds/models/restaurant_order_course.py::RestaurantOrderCourse"
+        ],
+        "children": {
+            "la_recaida_inventory_addon": {
+                "path": "extra-addons/la_recaida_inventory",
+                "components": [
+                    "extra-addons/la_recaida_inventory/__init__.py::__file__",
+                    "extra-addons/la_recaida_inventory/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_inventory/hooks.py::_globalize_sequences",
+                    "extra-addons/la_recaida_inventory/migrations/20.0.1.1.0/post-global-sequences.py::migrate",
+                    "extra-addons/la_recaida_inventory/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_inventory/models/auditlog_rule.py::AuditlogRule",
+                    "extra-addons/la_recaida_inventory/models/lr_consume_event.py::LrConsumeEvent",
+                    "extra-addons/la_recaida_inventory/models/lr_inventory_86.py::LrInventory86",
+                    "extra-addons/la_recaida_inventory/models/lr_inventory_count.py::LrInventoryCount",
+                    "extra-addons/la_recaida_inventory/models/lr_inventory_count.py::LrInventoryCountLine",
+                    "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipe",
+                    "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipeLine",
+                    "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipeVersion",
+                    "extra-addons/la_recaida_inventory/models/lr_waste.py::LrWaste",
+                    "extra-addons/la_recaida_inventory/models/pos_config.py::LrPosOperation",
+                    "extra-addons/la_recaida_inventory/models/pos_config.py::PosConfig",
+                    "extra-addons/la_recaida_inventory/models/pos_order.py::PosOrder",
+                    "extra-addons/la_recaida_inventory/models/pos_order_line.py::PosOrderLine",
+                    "extra-addons/la_recaida_inventory/models/product_product.py::ProductProduct",
+                    "extra-addons/la_recaida_inventory/models/stock_move.py::StockMove",
+                    "extra-addons/la_recaida_inventory/models/uom_uom.py::UomUom"
+                ],
+                "children": {
+                    "inventory_audit_rule_configuration": {
+                        "components": [
+                            "extra-addons/la_recaida_inventory/__init__.py::__file__",
+                            "extra-addons/la_recaida_inventory/__manifest__.py::__file__",
+                            "extra-addons/la_recaida_inventory/hooks.py::_globalize_sequences",
+                            "extra-addons/la_recaida_inventory/migrations/20.0.1.1.0/post-global-sequences.py::migrate",
+                            "extra-addons/la_recaida_inventory/models/__init__.py::__file__",
+                            "extra-addons/la_recaida_inventory/models/auditlog_rule.py::AuditlogRule"
+                        ],
+                        "children": {}
+                    },
+                    "recipe_consumption_and_stock_integration": {
+                        "components": [
+                            "extra-addons/la_recaida_inventory/models/lr_consume_event.py::LrConsumeEvent",
+                            "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipe",
+                            "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipeLine",
+                            "extra-addons/la_recaida_inventory/models/lr_recipe.py::LrRecipeVersion",
+                            "extra-addons/la_recaida_inventory/models/product_product.py::ProductProduct",
+                            "extra-addons/la_recaida_inventory/models/stock_move.py::StockMove",
+                            "extra-addons/la_recaida_inventory/models/uom_uom.py::UomUom"
+                        ],
+                        "children": {}
+                    },
+                    "inventory_control_and_availability": {
+                        "components": [
+                            "extra-addons/la_recaida_inventory/models/lr_inventory_86.py::LrInventory86",
+                            "extra-addons/la_recaida_inventory/models/lr_inventory_count.py::LrInventoryCount",
+                            "extra-addons/la_recaida_inventory/models/lr_inventory_count.py::LrInventoryCountLine",
+                            "extra-addons/la_recaida_inventory/models/lr_waste.py::LrWaste"
+                        ],
+                        "children": {}
+                    },
+                    "pos_inventory_integration": {
+                        "components": [
+                            "extra-addons/la_recaida_inventory/models/pos_config.py::LrPosOperation",
+                            "extra-addons/la_recaida_inventory/models/pos_config.py::PosConfig",
+                            "extra-addons/la_recaida_inventory/models/pos_order.py::PosOrder",
+                            "extra-addons/la_recaida_inventory/models/pos_order_line.py::PosOrderLine"
+                        ],
+                        "children": {}
+                    }
+                }
+            },
+            "la_recaida_kds_addon": {
+                "path": "extra-addons/la_recaida_kds",
+                "components": [
+                    "extra-addons/la_recaida_kds/__init__.py::__file__",
+                    "extra-addons/la_recaida_kds/__manifest__.py::__file__",
+                    "extra-addons/la_recaida_kds/controllers/__init__.py::__file__",
+                    "extra-addons/la_recaida_kds/controllers/kds.py::KdsController",
+                    "extra-addons/la_recaida_kds/models/__init__.py::__file__",
+                    "extra-addons/la_recaida_kds/models/kds_print_job.py::KdsPrintJob",
+                    "extra-addons/la_recaida_kds/models/kds_printer.py::KdsPrinter",
+                    "extra-addons/la_recaida_kds/models/pos_category.py::PosCategory",
+                    "extra-addons/la_recaida_kds/models/pos_order.py::PosOrder",
+                    "extra-addons/la_recaida_kds/models/pos_order_line.py::PosOrderLine",
+                    "extra-addons/la_recaida_kds/models/restaurant_order_course.py::RestaurantOrderCourse"
+                ],
+                "children": {}
+            }
+        }
+    }
+}

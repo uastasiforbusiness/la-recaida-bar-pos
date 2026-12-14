@@ -1,0 +1,1 @@
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print"><text align="center" em="1">LA RECAIDA BAR</text><text>Recibo de prueba ñ</text><feed line="3"/><cut type="partial"/></epos-print></s:Body></s:Envelope>

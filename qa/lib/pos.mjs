@@ -178,6 +178,55 @@ export async function addTipPercent(page, percent) {
   await page.waitForTimeout(3_000);
 }
 
+/**
+ * Llama al ORM por JSON-RPC con la sesión web de la página. Es la vía que usa
+ * el backend para escribir: no toca la base por fuera de Odoo.
+ */
+async function callKw(page, model, method, args, kwargs = {}) {
+  const res = await page.request.post(`${BASE}/web/dataset/call_kw`, {
+    data: {
+      jsonrpc: "2.0",
+      method: "call",
+      params: { model, method, args, kwargs },
+    },
+  });
+  const body = await res.json();
+  if (body.error) {
+    const detail = body.error.data?.message ?? body.error.message;
+    throw new Error(`${model}.${method}: ${detail}`);
+  }
+  return body.result;
+}
+
+/** Id del pedido más reciente: marca de agua para saber qué crea una corrida. */
+export async function lastOrderId(page) {
+  const ids = await callKw(page, "pos.order", "search", [[["id", ">", 0]]], {
+    limit: 1,
+    order: "id desc",
+  });
+  return ids[0] ?? 0;
+}
+
+/**
+ * Borra los pedidos en borrador creados después de `afterId` (los de la propia
+ * corrida) y devuelve sus referencias. La división deja la mesa con dos cuentas
+ * en borrador y, sin esto, cada corrida consume una mesa libre.
+ */
+export async function deleteDraftOrdersSince(page, afterId) {
+  const orders = await callKw(
+    page,
+    "pos.order",
+    "search_read",
+    [[["id", ">", afterId], ["state", "=", "draft"]]],
+    { fields: ["pos_reference"], order: "id" }
+  );
+  if (!orders.length) {
+    return [];
+  }
+  await callKw(page, "pos.order", "unlink", [orders.map((o) => o.id)]);
+  return orders.map((o) => o.pos_reference);
+}
+
 /** Abre una cuenta abierta desde la lista de Cuentas. */
 export async function loadOpenOrder(page, tableNo = 1) {
   await gotoPosRoute(page, "/ticket");

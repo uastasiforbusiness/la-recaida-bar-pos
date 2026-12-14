@@ -119,6 +119,10 @@
                         t-on-click="() => this.goTables()">
                     Mesas
                 </button>
+                <button type="button" class="lr-orderhead-print" t-if="this.showBill()"
+                        t-on-click="() => this.printBill()">
+                    Imprimir cuenta
+                </button>
                 <button type="button" class="lr-orderhead-pay" t-if="this.showPay()"
                         t-att-class="{'lr-pay-pin': !this.canPay()}"
                         t-att-disabled="this.state.paying"
@@ -273,6 +277,10 @@
             </div>
             <div class="lr-salon-cart-foot">
                 <span class="lr-salon-cart-total" t-out="'Total · ' + this.pos.formatCurrency(this.total())"/>
+                <button type="button" class="lr-salon-cart-bill" t-if="this.showBill()"
+                        t-on-click="() => this.printBill()">
+                    Imprimir cuenta
+                </button>
                 <button type="button" class="lr-salon-cart-send"
                         t-att-class="{'lr-unsent': this.unsent()}"
                         t-att-disabled="this.state.sending or !this.sendable()"
@@ -288,6 +296,17 @@
                 </button>
             </div>
         </div>
+    </t>
+
+    <!-- Cobro: la cuenta se imprime antes de cerrarla. -->
+    <t t-inherit="point_of_sale.PaymentScreen" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('center-content')]" position="inside">
+            <button type="button" class="lr-payment-bill"
+                    t-if="this.currentOrder?.lines?.length and this.currentOrder.state === 'draft'"
+                    t-on-click="() => this.printBill()">
+                Imprimir cuenta
+            </button>
+        </xpath>
     </t>
 
     <!-- ============================================================ -->

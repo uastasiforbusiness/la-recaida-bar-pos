@@ -15,11 +15,7 @@ import {
 test.describe("reembolso", () => {
   test.skip(!ALLOW_WRITES, "Escrituras desactivadas: exporta QA_ALLOW_WRITES=1 (solo staging)");
 
-  // FIXME: con la cuenta pagada seleccionada y su línea marcada (toRefund = 1),
-  // pulsar «Reembolso» deja al usuario en Cuentas y no crea la orden negativa:
-  // onDoRefund sale antes de pos.setOrder/navigate. Reproducido el 2026-12-12 en
-  // odoo_pos_staging con el cajero Administrator (lr_can_refund = true).
-  test.fixme("devuelve una venta pagada en efectivo", async ({ page }, testInfo) => {
+  test("devuelve una venta pagada en efectivo", async ({ page }, testInfo) => {
     const errors = trackErrors(page);
     await enterPos(page);
 
@@ -59,16 +55,17 @@ test.describe("reembolso", () => {
     await page.waitForTimeout(3_000);
 
     // 4. Seleccionar la línea y pedir el reembolso (un solo ítem: completo).
+    // El botón se busca por clase: su texto es «Reembolso», igual que el de
+    // las filas de Cuentas de reembolsos ya cobrados («POS/88 (Reembolso)»),
+    // y un selector por nombre acaba pulsando la fila en vez del botón.
     await page.locator(".orderline").first().click();
     await page.waitForTimeout(1_500);
-    await page.getByRole("button", { name: /Reembolso/ }).first().click();
+    await page.locator(".pay-order-button").first().click();
     await page.waitForTimeout(7_000);
     await shot(page, testInfo, "02-orden-negativa");
 
-    // 5. La orden de reembolso llega al cobro con total negativo.
-    await expect(page.getByText(/-70\.00/).first()).toBeVisible();
-    await page.getByRole("button", { name: /Cobrar/ }).first().click();
-    await page.waitForTimeout(8_000);
+    // 5. El reembolso abre el cobro en la pantalla de pago con total negativo.
+    await expect(page.locator(".payment-screen")).toBeVisible();
     await expect(page.getByText(/-70\.00/).first()).toBeVisible();
     await page.getByText("Efectivo", { exact: true }).first().click();
     await page.waitForTimeout(2_000);
@@ -80,6 +77,49 @@ test.describe("reembolso", () => {
     await expect(page.getByText(/-70\.00/).first()).toBeVisible();
     await shot(page, testInfo, "04-reembolso-validado");
 
+    errors.assertNone();
+  });
+
+  // El cajero puede pulsar «Reembolso» sin marcar antes la línea: al abrir la
+  // cuenta el core selecciona la primera línea reembolsable. Se vigila que ese
+  // camino no dependa de un clic previo (si faltara la selección,
+  // _prepareAutoRefundOnOrder devuelve false y onDoRefund sale en silencio).
+  test("reembolsa una cuenta de una línea sin seleccionarla antes", async ({ page }, testInfo) => {
+    const errors = trackErrors(page);
+    await enterPos(page);
+
+    await openFreeTable(page);
+    const cartText = await page.locator(".lr-salon-cart").innerText();
+    const tableNo = Number(/Mesa (\d+)/.exec(cartText)?.[1] ?? 1);
+    await addToCart(page, "Caguama", 1);
+    await loadOpenOrder(page, tableNo);
+    await page.getByRole("button", { name: /Cobrar/ }).first().click();
+    await page.waitForTimeout(8_000);
+    await page.getByText("Efectivo", { exact: true }).first().click();
+    await page.waitForTimeout(2_000);
+    await page.getByRole("button", { name: /^Validar$/ }).first().click();
+    await page.waitForTimeout(7_000);
+    await expect(page.getByText("Importe pagado")).toBeVisible();
+
+    await gotoPosRoute(page, "/ticket");
+    await page.locator(".pos-search-bar .filter").click();
+    await page.locator(".pos-search-bar .options .dropdown-item").filter({ hasText: "Pagado" }).click();
+    await page.waitForTimeout(4_000);
+    const row = page
+      .locator(".order-row")
+      .filter({ hasText: `T ${tableNo} - POS/` })
+      .first();
+    await expect(row).toBeVisible();
+    await row.click();
+    await page.waitForTimeout(3_000);
+
+    // Sin tocar la línea: la cuenta tiene una sola y debe reembolsarse igual.
+    await page.locator(".pay-order-button").first().click();
+    await page.waitForTimeout(7_000);
+    await shot(page, testInfo, "01-sin-seleccion");
+
+    await expect(page.locator(".payment-screen")).toBeVisible();
+    await expect(page.getByText(/-70\.00/).first()).toBeVisible();
     errors.assertNone();
   });
 });

@@ -1,0 +1,80 @@
+# /etc/systemd/system/lr-epos-bridge.service
+#
+# Traductor ePOS (Odoo POS) -> ESC/POS para la impresora USB de caja.
+# Fase 3 del PLAN_IMPRESORA_CAJA_USB.md.
+#
+# Requisitos previos (una sola vez):
+#   1. Regla udev: /etc/udev/rules.d/99-lr-pos80.rules -> /dev/lr-pos80
+#   2. Grupo lp:   sudo usermod -aG lp recaida
+#      El usuario ya debe tener el grupo antes de arrancar el servicio; systemd
+#      lo hereda de SupplementaryGroups aunque no haya reiniciado la sesion.
+#   3. Ruta del repo: la de ExecStart debe ser la real (hoy
+#      /home/recaida/Desktop/UASTASI).
+#
+# Instalar:
+#   sudo install -m 0644 scripts/systemd/lr-epos-bridge.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now lr-epos-bridge
+#   systemctl status lr-epos-bridge --no-pager
+#   journalctl -u lr-epos-bridge -n 50 --no-pager
+#
+# Comprobar:
+#   curl -s http://127.0.0.1:9200/health
+#
+# En Odoo, la impresora de caja: printer_ip=127.0.0.1:9200, use_lna=Si,
+# paper_size=80, use_cashdrawer=Si, timeout=5000.
+
+[Unit]
+Description=Traductor ePOS a ESC/POS de la impresora USB de caja (POS80)
+Documentation=file:///home/recaida/Desktop/UASTASI/PLAN_IMPRESORA_CAJA_USB.md
+After=network.target
+# Sin dependencia del nodo USB: si la impresora no esta, el servicio sigue
+# arriba y contesta error SOAP por trabajo. Asi el POS nunca se bloquea y el
+# symlink puede aparecer despues.
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=recaida
+Group=recaida
+# El nodo es root:lp 0660; sin este grupo la escritura falla con EACCES.
+SupplementaryGroups=lp
+
+WorkingDirectory=/home/recaida/Desktop/UASTASI
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /home/recaida/Desktop/UASTASI/scripts/epos_usb_bridge.py \
+  --host 127.0.0.1 \
+  --port 9200 \
+  --device /dev/lr-pos80 \
+  --dump-dir /var/lib/lr-epos-bridge
+
+# Crea /var/lib/lr-epos-bridge con dueño recaida (ahi van los ultimos trabajos).
+StateDirectory=lr-epos-bridge
+StateDirectoryMode=0750
+
+Restart=on-failure
+RestartSec=5
+# Salida 98 = puerto ocupado. No se reintenta: el journal muestra el motivo y
+# el servicio queda en failed en vez de entrar en un bucle de reinicios.
+RestartPreventExitStatus=98
+# Ningun trabajo debe colgar el servicio para siempre.
+TimeoutStopSec=15
+
+# Endurecimiento. Los dispositivos se dejan como estan: hace falta /dev/lr-pos80.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

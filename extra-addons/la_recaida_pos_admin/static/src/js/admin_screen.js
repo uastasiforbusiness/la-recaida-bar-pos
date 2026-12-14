@@ -349,6 +349,42 @@ export class LrAdminScreen extends Component {
         }
     }
 
+    ticketLogoUrl() {
+        const logo = this.state.config?.values?.custom_logo;
+        if (!logo) {
+            return "";
+        }
+        const value = String(logo);
+        return value.startsWith("data:") ? value : `data:image/png;base64,${value}`;
+    }
+
+    setTicketLogo(ev) {
+        const file = ev.target.files?.[0];
+        if (!file || !this.state.config) {
+            return;
+        }
+        if (!file.type.startsWith("image/")) {
+            this.pos.notification.add("El archivo debe ser una imagen.", { type: "danger" });
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            this.pos.notification.add("El logo no puede pesar más de 2 MB.", { type: "danger" });
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            this.setConfigField("custom_logo", String(reader.result || ""));
+            this.setConfigField("custom_logo_name", file.name || "logo-ticket.png");
+        };
+        reader.readAsDataURL(file);
+        ev.target.value = "";
+    }
+
+    clearTicketLogo() {
+        this.setConfigField("custom_logo", "");
+        this.setConfigField("custom_logo_name", "");
+    }
+
     setConfigMulti(field, ev) {
         if (!this.state.config) {
             return;

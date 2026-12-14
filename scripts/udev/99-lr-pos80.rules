@@ -1,0 +1,28 @@
+# /etc/udev/rules.d/99-lr-pos80.rules
+#
+# Symlink estable de la impresora USB de caja (POS80 Series, USB 0416:5011,
+# serial 83700000000). Evita depender de /dev/usb/lpN, que cambia de numero
+# al reconectar.
+#
+# Verificado en esta laptop con `udevadm info -a -n /dev/usb/lp0`:
+#   KERNEL=="lp0"  SUBSYSTEM=="usbmisc"
+#   ATTRS{idVendor}=="0416"  ATTRS{idProduct}=="5011"  ATTRS{serial}=="83700000000"
+# El nodo del kernel es de `usbmisc` (lo crea el driver usblp), no de `usb`.
+# Los ATTRS se leen del dispositivo USB padre.
+#
+# El serial se deja fijo a proposito: si se cambia de impresora hay que editar
+# esta regla. Sin serial, dos impresoras iguales se pisan el symlink.
+#
+# Instalar:
+#   sudo install -m 0644 scripts/udev/99-lr-pos80.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger --subsystem-match=usbmisc --action=add
+#   ls -l /dev/lr-pos80    # -> /dev/usb/lp0, root:lp, 0660
+
+ACTION=="remove", GOTO="lr_pos80_end"
+
+KERNEL=="lp[0-9]*", SUBSYSTEM=="usbmisc", \
+  ATTRS{idVendor}=="0416", ATTRS{idProduct}=="5011", ATTRS{serial}=="83700000000", \
+  SYMLINK+="lr-pos80", GROUP="lp", MODE="0660"
+
+LABEL="lr_pos80_end"

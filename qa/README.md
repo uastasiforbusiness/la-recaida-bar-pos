@@ -88,6 +88,10 @@ qa/
   por ese código, y si no lo encuentra la apaga (`iface_tipproduct = false`).
 - La impresión de la comanda depende de las impresoras configuradas en la base;
   el harness verifica el envío lógico, no el papel.
-- El **reembolso** queda como `test.fixme`: en staging, con la cuenta pagada y su
-  línea marcada, el botón «Reembolso» no crea la orden negativa ni abre el cobro.
-  La spec deja escrito el flujo esperado para cuando se corrija.
+- El **reembolso** crea una cuenta negativa a partir de la línea marcada en
+  Cuentas y abre la pantalla de pago: un solo clic en la actionpad. Se apunta por
+  clase (`.pay-order-button`) y no por texto, porque las filas de Cuentas de
+  reembolsos ya cobrados también contienen «Reembolso» en su nombre.
+- Cada corrida de **división** deja las dos cuentas de la mesa en borrador: la
+  mesa queda ocupada. Si se agotan las mesas libres, borra esos borradores en
+  staging antes de repetir la suite.

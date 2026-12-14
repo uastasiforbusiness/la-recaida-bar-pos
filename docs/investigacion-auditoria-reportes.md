@@ -189,7 +189,7 @@ Consecuencia de diseño: **cero SQL propio** en el módulo nuevo (I20), agregaci
 | Propinas | Producto `TIPS`, `iface_tipproduct` activo | Reporte propina vs venta por empleado (hoy solo el total del POS) |
 | Permisos de reportes | `lr_reports_data` exige viewer; auditoría solo encargado | Grupo de **auditor de solo lectura**, separado de caja |
 
-**Bug abierto que afecta al módulo:** M-2 de `docs/auditoria-permisos-2026-12-12.md` — la
+**Bug abierto que afecta al módulo:** M-2 de `docs/historico/auditoria-permisos-2026-12-12.md` — la
 consola devuelve auditoría global con `sudo()` sin alcance de compañía
 (`la_recaida_pos_admin/models/pos_config.py:410-414`). El módulo nuevo debe nacer con alcance
 explícito; conviene cerrar M-2 en la misma fase.

@@ -8,7 +8,7 @@
 | **Base destino** | `odoo_pos` (producción local), POS config **2** |
 | **Base de ensayo** | `odoo_pos_test` |
 | **Estado** | Listo para ejecutar; **no se ha tocado producción** |
-| **Referencias** | `docs/plan-personal-pos.md` Fase 6, `docs/blueprint-empleados-capacidades.md` §8/§13, `docs/pos-invariantes.md` |
+| **Referencias** | `docs/historico/plan-personal-pos.md` Fase 6, `docs/blueprint-empleados-capacidades.md` §8/§13, `docs/pos-invariantes.md` |
 | **Ventana estimada** | 60–90 min, sin sesión POS abierta y con el dueño presente |
 
 ---
@@ -282,7 +282,7 @@ no lo carga, la caja “funciona” pero sin atribución y B2/B6 no aplican.
       de operación normal (un `AccessError` aislado por una prueba negativa es esperado).
 - [ ] Confirmar en auditoría (`auditlog`) los movimientos de caja y la cancelación de prueba.
 - [ ] Avisar a caja que el despliegue terminó y qué cambió (tabla 2.4).
-- [ ] Registrar en `docs/plan-personal-pos.md` Fase 6: fecha, commit, resultado.
+- [ ] Registrar en `docs/historico/plan-personal-pos.md` Fase 6: fecha, commit, resultado.
 - [ ] Borrar la base de verificación (`odoo_pos_restoretest`) cuando ya no se necesite.
 
 ---

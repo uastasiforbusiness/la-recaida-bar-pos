@@ -9,4 +9,7 @@ from . import stock_move
 from . import uom_uom
 from . import pos_order_line
 from . import pos_order
-from . import pos_config
+from . import lr_pos_operation
+from . import pos_config_inventory
+from . import pos_config_86
+from . import pos_config_events

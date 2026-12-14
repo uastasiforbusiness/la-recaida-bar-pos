@@ -268,4 +268,4 @@ Convertir en test fijo (Odoo `--test-tags` o tour JS): I1, I3, I4, I8, I10, I11,
 (I22 ya cuenta con `TestLr86Cascade` y `TestLr86Release`; falta el tour de UI. I23 ya está
 cubierto por los tests de `la_recaida_audit`).
 Las demás quedan como consulta programada de solo lectura o checklist de QA en
-`docs/qa-final.md` antes de cada entrega.
+`docs/historico/qa-final.md` antes de cada entrega.

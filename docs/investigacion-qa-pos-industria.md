@@ -4,7 +4,7 @@
 **Método:** investigación de fuentes primarias de industria (Square, Toast, Stripe, NCR Voyix),
 estándares (PCI SSC, EMVCo, OWASP, ISTQB/ISO), fuente de Odoo 20 (`reference/odoo-20.0/` y
 GitHub 20.0), repositorios y comunidades. Revisión del QA actual del proyecto
-(`QA-REPORT.md`, `docs/qa-final.md`, `docs/pos-invariantes.md`, `tests/`).
+(`QA-REPORT.md`, `docs/historico/qa-final.md`, `docs/pos-invariantes.md`, `tests/`).
 **Límite:** no se ejecutaron pruebas ni se consultó la base de producción para este informe.
 Las afirmaciones de terceros se citan como documentación del proveedor, no como benchmark
 independiente. Los umbrales numéricos propuestos son puntos de partida, no garantías.
@@ -487,7 +487,7 @@ que un POS de restaurante debe cubrir antes de considerar una release “probada
 - Invariantes I1–I23 con verificación SQL/test/QA.
 - Verificación estática: ruff, ty, oxlint, Semgrep (según AGENTS.md).
 
-### 6.2 Brechas P0 (según `QA-REPORT.md` y `docs/qa-final.md`)
+### 6.2 Brechas P0 (según `QA-REPORT.md` y `docs/historico/qa-final.md`)
 
 1. **Cobro validado, propina y cambio no verificados** en el QA de 2026-12-12; se dejaron
    “para staging o fuera de horario”.
@@ -511,7 +511,7 @@ que un POS de restaurante debe cubrir antes de considerar una release “probada
 - Escribir tours P0: cobro efectivo con cambio, cobro tarjeta (simulado/terminal),
   propina antes/después, pago mixto, split y reembolso.
 - Añadir oráculo SQL a cada tour (I1, I3, I4, I5).
-- Convertir el checklist de `docs/qa-final.md` en una suite ejecutable, no en una tabla manual.
+- Convertir el checklist de `docs/historico/qa-final.md` en una suite ejecutable, no en una tabla manual.
 - Corregir credenciales de producción (decisión del dueño) y eliminar NIP duplicados.
 
 **Días 31–60 — estado, hardware y offline**
@@ -549,7 +549,7 @@ Los primeros tres flujos P0 ya tienen test y corren en `odoo_pos_staging`:
 - **Split con centavos:** `TestSplitCheck.test_split_preserves_cents_across_three_checks` (I1, I4).
 
 Evidencia, comandos y el hallazgo sobre I3 + `tip_amount` están en
-`docs/qa-p0-cobro-propina-split.md`.
+`docs/historico/qa-p0-cobro-propina-split.md`.
 
 Los otros tres flujos P0 ya tenían tests propios; el 2026-12-12 se corrieron en
 `odoo_pos_staging` para confirmar que siguen verdes (11 tests, 0 fallos):
@@ -565,13 +565,13 @@ No se duplicaron tests. Además se agregaron tres tours opt-in
 (`LrQaComandaDeltaTour`, `LrQaRefundTour`, `LrQaCashCloseTour`) para la pantalla
 real del POS. Se instaló Chrome en el contenedor `odoo-dev` y se ejecutaron con
 éxito en `odoo_pos_staging` (0 fallos, 0 errores de 3 tours), con el comando de
-`docs/qa-p0-cobro-propina-split.md`:
+`docs/historico/qa-p0-cobro-propina-split.md`:
 
 - **Comanda/delta (`LrQaComandaDeltaTour`):** envía comanda, sube la cantidad a 3 y confirma en el backend `qty=3`, `kds_sent_at` y evento `modified`.
 - **Reembolso (`LrQaRefundTour`):** cobra $10, reembolsa 1 unidad con aprobación de gerente (motivo + PIN 9876) y verifica `10.00 Refunded` en la orden original.
 - **Cierre/arqueo (`LrQaCashCloseTour`):** abre con $0, vende $10 en efectivo, declara $8, verifica el faltante `-2.00` y confirma el cierre.
 
-Ver `docs/qa-p0-cobro-propina-split.md` para comandos, evidencia completa y estado de verificación estática.
+Ver `docs/historico/qa-p0-cobro-propina-split.md` para comandos, evidencia completa y estado de verificación estática.
 
 ## 7. Fuentes
 
@@ -639,7 +639,7 @@ Ver `docs/qa-p0-cobro-propina-split.md` para comandos, evidencia completa y esta
 
 **Proyecto:**
 
-- `QA-REPORT.md`, `docs/qa-final.md`, `docs/pos-invariantes.md`.
+- `QA-REPORT.md`, `docs/historico/qa-final.md`, `docs/pos-invariantes.md`.
 - `extra-addons/la_recaida_*/tests/` (51 archivos, 360 métodos).
 - `docs/investigacion-gestion-mesas.md` (estilo y método de investigación del proyecto).
 

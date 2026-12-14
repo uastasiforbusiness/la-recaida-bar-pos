@@ -4,7 +4,7 @@ Centro de control del POS La Recaida. Reune los ajustes del punto de venta en un
 
 ## Acceso
 
-Abre **Punto de Venta > Configuracion La Recaida**. El panel muestra ocho secciones: general, salon, carta, impresion, cobros, usuarios, apariencia y operacion. El selector superior elige el `pos.config` sobre el que se aplican los cambios.
+Abre **Punto de Venta > Configuracion La Recaida**. El panel muestra nueve secciones: general, salon, carta, impresion, formato de ticket, cobros, usuarios, apariencia y operacion. El selector superior elige el `pos.config` sobre el que se aplican los cambios.
 
 ## Campos propios
 
@@ -15,6 +15,24 @@ El modulo anade tres campos en `pos.config`:
 - `lr_menu_filter`: si esta activo, la carta solo muestra las categorias de los menus vigentes (`lr.pos.menu`); sin menu vigente se mantiene la carta completa.
 
 Odoo 20 carga todos los campos de `pos.config` al abrir una sesion (`pos.load.mixin`, `load_pos_data_force_loading = True`). No hacen falta mapas ni sincronizacion adicional.
+
+## Impresion
+
+El bloque 4 reutiliza el modelo `pos.printer` del core, sin campos propios:
+
+- Botones **Impresoras de recibos (caja)** e **Impresoras de preparacion** abren el formulario del core filtrado por `use_type` (`action_lr_pos_printer_receipt` y `action_lr_pos_printer_preparation`, solo encargados).
+- Las casillas **pre-cuenta** (`iface_printbill`) y **ticket de regalo** (`basic_receipt`) son los campos del core mostrados aqui: hay un solo valor guardado.
+- **Impresora de caja (solo lectura)** muestra nombre, IP/puerto, LNA, gaveta, papel y timeout de la primera impresora de recibos de la terminal. Son campos calculados (`lr_cash_printer_*`): no guardan nada y no se editan aqui.
+- La conexion de la impresora de caja (`printer_ip`, `use_lna`, `use_cashdrawer`, `paper_size`, `timeout`) se edita solo en el formulario del core o en la consola del POS (`la_recaida_pos_admin`), no en este panel.
+
+## Formato de ticket
+
+El bloque 5 agrupa los campos de ticket del core, sin campos propios:
+
+- **Encabezado y pie**: `pos_use_header_or_footer`, `pos_receipt_header`, `pos_receipt_footer`.
+- **Datos del negocio en el ticket**: `pos_use_custom_receipt_info`, `pos_custom_phone`, `pos_custom_email`, `pos_custom_website`, `pos_custom_receipt_address` y `pos_custom_logo`. Sin marcar la casilla, el ticket usa los datos y el logo de la compania.
+- **Opciones del ticket**: `pos_iface_printbill` (pre-cuenta) y `pos_basic_receipt` (ticket de regalo).
+- El ancho de papel, la gaveta y el timeout son de la impresora de caja y se editan en el bloque 4. El logo aparece solo en el bloque 5, no en Apariencia.
 
 ## Respaldo
 

@@ -18,6 +18,7 @@
         "views/hr_employee_views.xml",
         "views/lr_employee_menus.xml",
         "views/lr_overtime_views.xml",
+        "views/lr_turno_asignado_views.xml",
         "views/cash_drawer_views.xml",
     ],
     "assets": {

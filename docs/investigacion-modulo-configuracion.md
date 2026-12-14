@@ -113,7 +113,7 @@ Pedido: profundizar en webs, redes/comunidades de expertos y GitHub para decidir
 
 Lo correcto ya implementado: panel único en `res.config.settings`, campos propios solo en `pos.config` (`lr_theme`, `lr_floor_view`), checklist por POS en `ir.config_parameter` con `get_bool`/`set_bool`, export/import v1 con whitelist, grupos lectura/edición, warning de sesión abierta y test de carga al POS.
 
-Brechas que la investigación señala (ver `docs/auditoria-pos-2026-12-09.md` A7, M1, M11, M13, M17):
+Brechas que la investigación señala (ver `docs/historico/auditoria-pos-2026-12-09.md` A7, M1, M11, M13, M17):
 
 1. Los campos del panel se llaman `lr_theme`/`lr_floor_view`, sin el prefijo `pos_`: no aprovechan la escritura atómica ni el contexto `from_settings_view` del core.
 2. Las mismas opciones se escriben desde **tres superficies** (panel backend, importador JSON y consola in-POS); las invariantes viven en la UI, no en `pos.config`, así que `iface_tax_included=subtotal` y un producto de propina con impuestos siguen siendo posibles (I2/I5).

@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Formulario del core ya filtrado por tipo: no se agregan campos ni
+         acciones nuevas de impresora, se reutiliza pos.printer. -->
+    <record id="action_lr_pos_printer_receipt" model="ir.actions.act_window">
+        <field name="name">Impresoras de recibos</field>
+        <field name="res_model">pos.printer</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('use_type', '=', 'receipt')]</field>
+        <field name="context">{'default_use_type': 'receipt'}</field>
+    </record>
+
+    <record id="action_lr_pos_printer_preparation" model="ir.actions.act_window">
+        <field name="name">Impresoras de preparacion</field>
+        <field name="res_model">pos.printer</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('use_type', '=', 'preparation')]</field>
+        <field name="context">{'default_use_type': 'preparation'}</field>
+    </record>
+
     <record id="res_config_settings_view_form" model="ir.ui.view">
         <field name="name">res.config.settings.view.form.inherit.la.recaida.pos.config</field>
         <field name="model">res.config.settings</field>
@@ -76,15 +94,40 @@
                                 <field name="pos_preparation_printer_ids" widget="many2many_tags"/>
                                 <field name="pos_iface_print_auto"/>
                                 <button name="%(la_recaida_kds.action_kds_printer)d" type="action" string="Configurar impresoras KDS (IP y puerto)" icon="east" class="btn-link" groups="point_of_sale.group_pos_manager"/>
+                                <button name="%(action_lr_pos_printer_receipt)d" type="action" string="Impresoras de recibos (caja)" icon="east" class="btn-link" groups="point_of_sale.group_pos_manager"/>
+                                <button name="%(action_lr_pos_printer_preparation)d" type="action" string="Impresoras de preparacion" icon="east" class="btn-link" groups="point_of_sale.group_pos_manager"/>
                             </setting>
-                            <setting string="Ticket">
-                                <field name="pos_use_header_or_footer"/>
-                                <field name="pos_receipt_header" invisible="not pos_use_header_or_footer"/>
-                                <field name="pos_receipt_footer" invisible="not pos_use_header_or_footer"/>
+                            <setting string="Impresora de caja (solo lectura)" help="Resumen de la primera impresora de recibos de esta terminal. Los valores se editan en Impresoras de recibos (caja); aqui no se pueden cambiar.">
+                                <field name="lr_cash_printer_name" readonly="1"/>
+                                <field name="lr_cash_printer_ip" readonly="1"/>
+                                <field name="lr_cash_printer_lna" readonly="1"/>
+                                <field name="lr_cash_printer_cashdrawer" readonly="1"/>
+                                <field name="lr_cash_printer_paper" readonly="1"/>
+                                <field name="lr_cash_printer_timeout" readonly="1"/>
                             </setting>
                         </block>
 
-                        <block title="5. Cobros y facturacion" id="lr_payment_block">
+                        <block title="5. Formato de ticket" id="lr_ticket_block">
+                            <setting string="Encabezado y pie" help="Texto fijo arriba y abajo del ticket. Son los campos del core: se guardan en la terminal, sin abrir otro lugar para editarlos.">
+                                <field name="pos_use_header_or_footer"/>
+                                <field name="pos_receipt_header" invisible="not pos_use_header_or_footer" placeholder="Ej. La Recaida Bar, RFC y telefono"/>
+                                <field name="pos_receipt_footer" invisible="not pos_use_header_or_footer" placeholder="Ej. Gracias por su visita"/>
+                            </setting>
+                            <setting string="Datos del negocio en el ticket" help="Con Personalizar datos se usa el telefono, correo, sitio, direccion y logo de la terminal; sin marcar, el ticket usa los de la compania. Son campos del core.">
+                                <field name="pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_phone" invisible="not pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_email" invisible="not pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_website" invisible="not pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_receipt_address" invisible="not pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_logo" filename="pos_custom_logo_name" invisible="not pos_use_custom_receipt_info" options="{'accepted_file_extensions': '.jpg,.jpeg,.png,.webp,.svg,.ico,.bmp,.tif,.tiff'}"/>
+                            </setting>
+                            <setting string="Opciones del ticket" help="Pre-cuenta y ticket de regalo tambien son del core (iface_printbill, basic_receipt). El ancho de papel y el corte se configuran en la impresora de caja, en el bloque 4.">
+                                <field name="pos_iface_printbill"/>
+                                <field name="pos_basic_receipt"/>
+                            </setting>
+                        </block>
+
+                        <block title="6. Cobros y facturacion" id="lr_payment_block">
                             <setting string="Metodos de pago" groups="base.group_system">
                                 <field name="pos_payment_method_ids" widget="many2many_tags"/>
                             </setting>
@@ -110,7 +153,7 @@
                             </setting>
                         </block>
 
-                        <block title="6. Usuarios y turnos" id="lr_users_block">
+                        <block title="7. Usuarios y turnos" id="lr_users_block">
                             <setting string="Empleados del POS">
                                 <field name="pos_module_pos_hr"/>
                                 <field name="pos_manager_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
@@ -121,15 +164,14 @@
                             </setting>
                         </block>
 
-                        <block title="7. Apariencia" id="lr_appearance_block">
-                            <setting string="Tema e identidad">
+                        <block title="8. Apariencia" id="lr_appearance_block">
+                            <setting string="Tema e identidad" help="El logo del ticket se cambia en el bloque 5, Formato de ticket.">
                                 <field name="lr_theme"/>
-                                <field name="pos_custom_logo"/>
                                 <field name="pos_customer_display_bg_img"/>
                             </setting>
                         </block>
 
-                        <block title="8. Operacion y seguridad" id="lr_ops_block">
+                        <block title="9. Operacion y seguridad" id="lr_ops_block">
                             <setting string="Checklist de apertura">
                                 <field name="lr_check_printers" readonly="not lr_can_manage"/>
                                 <field name="lr_check_test_sale" readonly="not lr_can_manage"/>

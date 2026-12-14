@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Documento** | Contraste del plan `docs/plan-catalogo-precios.md` con prácticas de la industria |
+| **Documento** | contraste del plan `docs/historico/plan-catalogo-precios.md` con prácticas de la industria |
 | **Fecha** | 2026-12-11 |
 | **Método** | Búsqueda web dirigida: prensa especializada (NRN, Restaurant Business, Food On Demand, QSR Media), asociaciones (National Restaurant Association, AHLEI), documentación de POS líderes (Toast, Square, TouchBistro, Lightspeed, NCR Aloha) y foros de operadores (r/restaurant, r/restaurantowners) |
 | **Naturaleza** | Fuentes secundarias. No se verificó ninguna función de Odoo contra `reference/odoo-20.0/` en esta investigación; lo que depende de Odoo se remite al plan, que sí está verificado |

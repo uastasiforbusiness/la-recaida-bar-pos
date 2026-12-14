@@ -9,6 +9,7 @@ import { Component, onMounted, onWillUnmount, proxy } from "@odoo/owl";
 import { patch } from "@web/core/utils/patch";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { PaymentScreen } from "@point_of_sale/app/screens/payment_screen/payment_screen";
 import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
 import { TextInputPopup } from "@point_of_sale/app/components/popups/text_input_popup/text_input_popup";
@@ -153,7 +154,19 @@ export class LrSidebar extends Component {
         this._setModule(module);
         switch (module) {
             case "comandas": {
-                const order = this.pos.getOrder() || this.pos.openOrder;
+                // «Punto de venta» es el mostrador (Barra / Para llevar). Una
+                // mesa de Salón vive en el plano y no se arrastra aquí: si lo
+                // seleccionado es una mesa, se retoma una cuenta flotante
+                // abierta o se abre una nueva, y el gate de tipo vuelve a
+                // pedir Salón / Barra / Para llevar.
+                const current = this.pos.getOrder();
+                const floating =
+                    current && !current.table_id
+                        ? current
+                        : this.pos.models["pos.order"].find(
+                              (o) => o.state === "draft" && !o.table_id
+                          );
+                const order = floating || this.pos.addNewOrder();
                 this.pos.navigate("ProductScreen", { orderUuid: order.uuid });
                 break;
             }
@@ -453,6 +466,41 @@ function lrOrderWasSent(order) {
     return lrLocalSentUuids().has(order.uuid);
 }
 
+// La cuenta se muestra y se imprime en una ventana aparte del navegador:
+// verla o guardarla como PDF no depende de la impresora y la orden no cambia.
+function lrOpenBillWindow(pos, label, html) {
+    const win = window.open("", "_blank", "width=480,height=760");
+    if (!win) {
+        pos.dialog.add(ConfirmationDialog, {
+            title: _t("Permite las ventanas emergentes"),
+            body: _t("El navegador bloqueó la cuenta. Habilita las ventanas emergentes para este POS."),
+            confirmLabel: _t("Entendido"),
+            cancel: false,
+        });
+        return;
+    }
+    win.document.open();
+    win.document.write(lrBillDocument(label, html));
+    win.document.close();
+    win.focus();
+}
+
+function lrBillDocument(label, html) {
+    return [
+        "<!doctype html><html lang='es'><head><meta charset='utf-8'>",
+        "<title>", String(label).replace(/[<>&]/g, ""), "</title>",
+        "<style>body{font:12px Arial,sans-serif;margin:12px;color:#000}",
+        "table{width:100%;border-collapse:collapse}",
+        "th,td{padding:3px 0;text-align:left}",
+        "th:last-child,td:last-child{text-align:right}",
+        "h4{margin:0 0 6px;text-align:center}@media print{body{margin:0}}</style>",
+        "</head><body>",
+        html,
+        "<" + "script>window.addEventListener('load',()=>setTimeout(()=>window.print(),80))</" + "script>",
+        "</body></html>",
+    ].join("");
+}
+
 export class LrOrderHeader extends Component {
     static template = "la_recaida_branding.LrOrderHeader";
 
@@ -519,6 +567,47 @@ export class LrOrderHeader extends Component {
     showPay() {
         const order = this.order();
         return Boolean(order?.lines?.length) && !order.finalized;
+    }
+
+    showBill() {
+        const order = this.order();
+        const screen = this.pos.router.currentScreen();
+        // En Salón la cuenta se imprime desde el carrito; en Cuentas, el
+        // panel derecho no es la cuenta seleccionada sino una nueva.
+        if (screen === "FloorScreen" || screen === "TicketScreen") {
+            return false;
+        }
+        return Boolean(order?.lines?.length) && order.state !== "cancel";
+    }
+
+    async printBill() {
+        const order = this.order();
+        if (!this.showBill()) {
+            return;
+        }
+        try {
+            if (order.state !== "draft") {
+                const config = this.pos.data.models["pos.config"].get(odoo.pos_config_id);
+                window.open(
+                    `/pos/receipt/${order.id}?company_id=${config.company_id.id}`,
+                    "_blank",
+                    "noopener"
+                );
+                return;
+            }
+            await this.pos.syncAllOrders({ orders: [order], force: true, throw: true });
+            const receipt = await this.pos.data.call(
+                "pos.order",
+                "lr_receipt",
+                [order.id]
+            );
+            lrOpenBillWindow(this.pos, receipt.label, receipt.html);
+        } catch (error) {
+            lrNotifyError(this.pos, error, {
+                title: _t("No se pudo abrir la cuenta"),
+                hint: _t("Vuelve a intentarlo. La cuenta sigue como estaba."),
+            });
+        }
     }
 
     total() {
@@ -951,6 +1040,31 @@ export class LrSalonCart extends Component {
         return this.order()?.totalDue ?? 0;
     }
 
+    showBill() {
+        return Boolean(this.table()) && this.lines().length > 0;
+    }
+
+    async printBill() {
+        const order = this.order();
+        if (!this.showBill()) {
+            return;
+        }
+        try {
+            await this.pos.syncAllOrders({ orders: [order], force: true, throw: true });
+            const receipt = await this.pos.data.call(
+                "pos.order",
+                "lr_receipt",
+                [order.id]
+            );
+            lrOpenBillWindow(this.pos, receipt.label, receipt.html);
+        } catch (error) {
+            lrNotifyError(this.pos, error, {
+                title: _t("No se pudo abrir la cuenta"),
+                hint: _t("Vuelve a intentarlo. La cuenta sigue como estaba."),
+            });
+        }
+    }
+
     canSend() {
         const order = this.order();
         return (
@@ -1332,5 +1446,13 @@ patch(PaymentScreen.prototype, {
             return;
         }
         super.setup();
+    },
+});
+
+// Cobro (cajero): la cuenta se imprime antes de validar el pago.
+patch(PaymentScreen.prototype, {
+    async printBill() {
+        const header = new LrOrderHeader(this.env, {});
+        await header.printBill();
     },
 });

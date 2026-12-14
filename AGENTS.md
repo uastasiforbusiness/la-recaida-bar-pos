@@ -45,6 +45,43 @@ Stack Docker: `odoo:20.0` en `127.0.0.1:8069`, PostgreSQL 16 (`uastasi-odoo20-db
 - Invariantes de negocio: `docs/pos-invariantes.md` (23, con verificación SQL/test/QA).
   Todo cambio que toque órdenes, pagos, sesiones, KDS o impresión se revisa contra esa
   lista; una violación es un bug aunque compile y pase lint.
+
+## Arquitectura objetivo (regla de ubicación)
+
+La UI consume dominios; los dominios nunca dependen de la UI. Cada cambio nuevo va en el
+módulo dueño de su concern, no en el módulo donde hoy viva por accidente.
+
+| Módulo | Dueño de | No debe contener |
+|---|---|---|
+| `la_recaida_base` (Etapa 3) | Fechas, permisos base, tokens CSS compartidos | Lógica de POS o de negocio |
+| `la_recaida_branding` | Identidad visual, tema, fuentes, logo | CRUD de carta, caja, inventario, shell de consola |
+| `la_recaida_pos_ops` | Mesas, cuentas, comandas de servicio, división, reservas | Shell global de consola |
+| `la_recaida_employees` | RRHH, turnos, roles, capacidades y PIN | Caja, gaveta, depósitos, arqueo |
+| `la_recaida_kds` | Comandas de preparación, estaciones, impresoras KDS y envío | Lógica de inventario, caja o consola |
+| `la_recaida_inventory` | Recetas, stock, mermas, conteos, 86 y su procedencia | Pantallas globales de otros dominios |
+| `la_recaida_audit` | Eventos inmutables, cadena de hash, reportes de excepción y evidencia | UI de la consola de administración |
+| `la_recaida_pos_admin` | Shell/rail de consola, coordinación y RPC de consola | Reglas de dominio propias de inventario, caja o catálogo |
+| `la_recaida_pos_config` | Centro de configuración backend y respaldo | Operación de mesas o cobro |
+| `la_recaida_pos_standard` | Activación y toggles del estándar del bar | Implementación de dominios |
+| `la_recaida_cash` (Etapa 3) | Gaveta, cierre ciego, depósitos y RPC de caja | RRHH o PIN |
+| `la_recaida_catalog` (Etapa 3) | Carta, precios, archivo y disponibilidad de catálogo | Branding visual |
+
+Reglas obligatorias:
+
+1. Un RPC pertenece al dominio que ejecuta la operación. `pos_admin` solo lo consume; si
+   necesita orquestar dos dominios, el método queda en el dueño o en un bridge declarado.
+2. Un dominio no importa Python, XML ni JS de un módulo que dependa de él. Lo compartido
+   vive en `base`; si no existe todavía, se documenta la deuda y no se crea otra arista.
+3. Las vistas, seguridad, crons y campos que se muevan entre módulos se migran con un
+   script idempotente probado primero en `odoo_pos_refactor`; nunca con `psql` ni editando
+   `ir_model_data` a mano en producción.
+4. No se añade lógica de negocio nueva a `branding` ni a `employees` (salvo personal/RRHH).
+   Tampoco se añaden métodos de inventario, impresoras o caja en `pos_admin`.
+5. Toda pantalla o componente nuevo va en el módulo dueño de la pantalla y se registra en
+   sus assets; `branding` conserva solo tokens, tema y logo.
+6. Los estados actuales de acoplamiento están inventariados en
+   `docs/arquitectura-actual.md`; son deuda transitoria, no precedentes.
+
 - Reglas duras del dominio (siempre activas, también para subagentes; detalle y
   verificación en `docs/pos-invariantes.md`):
   1. IVA incluido: precio de carta = precio final; impuestos con `account.tax.compute_all`, nunca a mano.

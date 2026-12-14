@@ -16,6 +16,11 @@ _logger = logging.getLogger(__name__)
 COLS = 48
 COLS_BOLD = 24
 
+# Rutas permitidas para una impresora USB: solo nodos de dispositivo, nunca
+# una ruta arbitraria (la ruta se escribe desde la UI y no puede servir para
+# escribir archivos del contenedor).
+USB_DEVICE_RE = re.compile(r"^/dev/(?:usb/lp|ttyUSB|ttyACM|lp)\d+$")
+
 
 def _enc(text):
     """Codifica para ESC/POS en la codepage PC437 (cubre acentos en español).
