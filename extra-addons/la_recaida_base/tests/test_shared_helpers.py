@@ -1,9 +1,8 @@
 from datetime import date, datetime, timedelta
 
-from odoo import Command
 from odoo.addons.base.tests.common import BaseCommon
 from odoo.exceptions import AccessError, UserError
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 
@@ -20,21 +19,11 @@ class TestLrSharedHelpers(BaseCommon):
         self.assertEqual(end - start, timedelta(hours=23))
 
     def test_manager_authority_checks_the_requested_user(self):
-        manager = self.env["res.users"].sudo().create(
-            {
-                "name": "LR Shared POS Manager",
-                "login": "lr_shared_pos_manager",
-                "group_ids": [
-                    Command.set(
-                        [
-                            self.env.ref("base.group_user").id,
-                            self.env.ref("point_of_sale.group_pos_manager").id,
-                        ]
-                    )
-                ],
-            }
+        manager = new_test_user(
+            self.env,
+            login="lr_shared_pos_manager",
+            groups="base.group_user,point_of_sale.group_pos_manager",
         )
-
         self.assertTrue(manager.lr_is_pos_manager())
         self.assertFalse(self.env.ref("base.public_user").lr_is_pos_manager())
         self.assertTrue(self.env.user.lr_is_pos_manager(manager))

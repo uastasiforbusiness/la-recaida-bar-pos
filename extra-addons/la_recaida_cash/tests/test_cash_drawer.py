@@ -206,10 +206,19 @@ class TestCashDrawer(TransactionCase):
                 (0, 0, {"payment_method_id": self.cash_pm.id, "amount": 50.0})
             ],
         }
+        before = self.env["pos.order"].search_count([])
         with self.assertRaises(AccessError):
             self.env["pos.order"].with_context(
                 current_cashier_id=self.cashier.id
             ).create(dict(vals))
+        # La guarda corre antes de super(): el rechazo no deja orden persistida.
+        self.assertEqual(self.env["pos.order"].search_count([]), before)
+        self.assertEqual(
+            self.env["pos.payment"].search_count(
+                [("payment_method_id", "=", self.cash_pm.id)]
+            ),
+            0,
+        )
         self._open()
         order = self.env["pos.order"].with_context(
             current_cashier_id=self.cashier.id
@@ -230,3 +239,25 @@ class TestCashDrawer(TransactionCase):
         self.order.with_context(
             current_cashier_id=self.cashier.id
         )._lr_check_cash_pay_capability(payload)
+
+    def test_write_payment_blocked_does_not_persist(self):
+        # El guard de write corre antes de super(): sin capability, el pago
+        # nunca llega a la orden ni queda en la transaccion.
+        self._open()
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                current_cashier_id=self.other.id
+            ).write(
+                {
+                    "payment_ids": [
+                        (0, 0, {"payment_method_id": self.cash_pm.id, "amount": 50.0})
+                    ]
+                }
+            )
+        self.assertFalse(self.order.payment_ids)
+        self.assertEqual(
+            self.env["pos.payment"].search_count(
+                [("pos_order_id", "=", self.order.id)]
+            ),
+            0,
+        )

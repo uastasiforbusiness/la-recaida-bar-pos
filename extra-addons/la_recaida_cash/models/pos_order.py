@@ -58,17 +58,29 @@ class PosOrder(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        orders = super().create(vals_list)
+        # Guarda ANTES de super(): si un cobro en efectivo no tiene gaveta
+        # abierta, la orden nunca se crea (mismo patrón que los guards de
+        # `la_recaida_employees`). Antes corría post-create y dejaba la orden
+        # persistida hasta el rollback explícito del llamante.
         if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
-            for order, vals in zip(orders, vals_list, strict=True):
+            for vals in vals_list:
+                config = self.env["pos.config"].browse(vals.get("config_id"))
+                session = self.env["pos.session"].browse(vals.get("session_id"))
+                if not config and session:
+                    config = session.config_id
                 self._lr_check_open_drawer(
-                    order.config_id,
-                    order.session_id,
+                    config,
+                    session,
                     vals.get("payment_ids"),
                 )
-        return orders
+        return super().create(vals_list)
 
     def write(self, vals):
-        result = super().write(vals)
+        # Pre-guards: sin gaveta abierta ni capability, el pago no se aplica.
+        if vals.get("payment_ids"):
+            for order in self:
+                self._lr_check_open_drawer(
+                    order.config_id, order.session_id, vals["payment_ids"]
+                )
         self._lr_check_cash_pay_capability(vals)
-        return result
+        return super().write(vals)
