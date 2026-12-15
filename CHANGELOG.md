@@ -4,6 +4,14 @@ Este archivo sigue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- 2026-12-15: upgrade aplicado en producción `odoo_pos` (backup
+  `odoo_pos_20261215_131815.dump` + filestore). Nuevos `la_recaida_base`
+  20.0.3.0.0, `la_recaida_cash` 20.0.3.0.0 y `la_recaida_catalog` 20.0.1.0.0
+  instalados; xmlids de gaveta y del cron `cron_lr_auto_86` migrados de
+  namespace; `lr_reports_*`/`lr_session_z` sirven desde `la_recaida_audit`;
+  sesión abierta 00148 intacta. Evidencia: `docs/historico/etapas-3-6-2026-12-15.md`.
+
 ### Added
 - Gate 0, documentación de invariantes y diagnóstico de refactor modular (Etapas 1–2).
 - Higiene del repositorio: exclusión de `__pycache__` y archivos `.pyc`.
