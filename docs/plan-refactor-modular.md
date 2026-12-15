@@ -1,9 +1,10 @@
 # Plan vigente de refactor modular — POS La Recaída
 
 ## 1. Visión general
-- **Estado del gate:** Etapa 0 **no cerrada**; el contrato sigue rojo (tests, QA y datos I1/I17). Etapas 1 y 2 aplicadas en el árbol de trabajo, pero no cerradas. Etapas 3 a 6 pendientes.
-- **Objetivo**: Cada dominio es dueño de su lógica; la UI solo consume dominios; cambios de módulo no arrastran dependencias en la dirección contraria.
-- **Reglas no negociables**:
+- **Estado:** Etapas 1–2 aplicadas y comprometidas; Etapas 3–6 ejecutadas el 2026-12-15 (ver `docs/historico/etapas-3-6-2026-12-15.md`). Batería global verde en `odoo_pos_refactor`: `0 failed, 0 error(s) de 379`. QA lectura `6 passed, 4 skipped`. Pendiente solo el upgrade de producción `odoo_pos`, que exige pedido explícito del dueño.
+
+- **Objetivo:** cada dominio es dueño de su lógica; la UI consume dominios; las dependencias apuntan de UI → dominio → base, sin ciclos ni dependencias de dominio hacia UI.
+- **Reglas no negociables:**
   1. `odoo_pos` es producción: solo lectura; escrituras mediante ORM, datos de módulo o scripts idempotentes aprobados.
   2. Core y addons de terceros permanecen intactos.
   3. No se renombran modelos, campos, métodos RPC ni XMLIDs para simplificar el movimiento.
@@ -16,16 +17,16 @@
 
 | Elemento | Estado comprobado |
 |---|---|
-| Backup y restore drill | Ejecutados; artefactos y resultado en `baseline-2026-12-14.md`. |
-| Etapa 1 (descomposición interna) | Aplicada, sin commit y sin cierre. |
-| Etapa 2 (reasignación de RPC) | Aplicada, sin commit y sin cierre. |
-| Tests Odoo baseline | `10 failed`, `26 errors` de 391; corrida reejecutada tras Etapas 1–2: 7 failed, 22 errors de 391; I1 e I17 con 2 filas inconsistentes cada una. |
-| QA de solo lectura | `6 passed`, `4 skipped`. |
-| QA de escritura (staging) | 4 fallos por timeout (mesas ocupadas); tras reset y backfill: 9 passed, 1 failed por guard de cancelación. |
-| `la_recaida_base`, `la_recaida_cash`, `la_recaida_catalog` | No existen. |
-| Dependencia transitoria `kds → branding` (ADR 0002) | Existe, debe retirarse en Etapa 3a. |
-| Rollback real ensayado | Patch/revert/reapply de 1 archivo en `la_recaida_branding`; no cubre archivos eliminados ni nuevos de Etapas 1–2. |
-| Alcance del diff actual | Cambios dentro y fuera de `extra-addons/la_recaida_*`: docs, QA y `AGENTS.md` incluidos. |
+| Etapa 1 (descomposición interna) | Aplicada y comprometida en `06e5ae5`; cierre de etapa pendiente de gates y clasificación de fallos. |
+| Etapa 2 (reasignación de RPC) | Aplicada y comprometida en `06e5ae5`; cierre de etapa pendiente de gates y clasificación de fallos. |
+| Baseline Odoo original | `10 failed`, `26 errors` de 391; corrida post-Etapas 1–2: `7 failed`, `22 errors` de 391. |
+| Última batería completa registrada | `0 failed`, `0 errors` de 379 en `odoo_pos_refactor` (2026-12-15, Etapa 6). Previa: `7 failed`, `6 errors` de 389; ver `docs/historico/etapas-0-gate.md` y `docs/historico/etapas-3-6-2026-12-15.md`. |
+| Diagnóstico focalizado posterior | Smoke de branding pasó con puerto/filtro aislados. Navegación falla al intentar archivar un producto global; tour de opciones llega a la pantalla de PIN. KDS test parchea `_send_many`, ausente también en el baseline, que usa `_send_payload`. B2 falla; el cierre ciego sigue sin causa confirmada. No se ha repetido la batería completa después de este diagnóstico. |
+| QA | Solo lectura: `6 passed`, `4 skipped`. QA de escritura en staging: `9 passed`, `1 failed` por guard de cancelación tras reset/backfill. |
+| I1/I17 y decisión de datos | Orden 15 clasificada como legacy; órdenes 14–15 sin empleado, previas a atribución por PIN. No recalcular ni atribuir retroactivamente sin nueva decisión. No se modificó producción. |
+| `la_recaida_base`, `la_recaida_cash`, `la_recaida_catalog` | Creados en Etapa 3 (READMEs propios; cash 20.0.3.0.0 con pre-migration de xmlids; catálogo con pantalla propia). |
+| Dependencia transitoria `kds → branding` (ADR 0002) | Existe; retirar en Etapa 3a al trasladar helpers genéricos a `base`. |
+| Árbol local | Hay artefactos/documentación ajenos modificados o sin seguimiento; preservarlos y excluirlos de commits de refactor. Revisar el alcance antes de cada commit. |
 
 ## 3. Verificación del estado y definición del primer gate
 
