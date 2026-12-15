@@ -30,28 +30,6 @@ class PosConfig(models.Model):
 
     @api.model
     def _lr_catalog_config(self, config_id):
-        try:
-            config_id = int(config_id)
-        except (TypeError, ValueError):
-            raise UserError(self.env._("El punto de venta no es válido."))
-        config = self.browse(config_id).exists()
-        if not config:
-            raise UserError(self.env._("El punto de venta no existe."))
-        if config.company_id not in self.env.companies:
-            raise AccessError(
-                self.env._("No tienes acceso a la compañía de este punto de venta.")
-            )
-        return config
-
-    def _lr_pos_require_manager(self):
-        if not self.env.user.lr_is_pos_manager():
-            raise AccessError(
-                self.env._("Necesitas permisos de encargado para esta acción.")
-            )
-
-    @api.model
-    def _lr_pos_config(self, config_id):
-        return self._lr_catalog_config(config_id)
 
     @api.model
     def _lr_catalog_image(self, image):

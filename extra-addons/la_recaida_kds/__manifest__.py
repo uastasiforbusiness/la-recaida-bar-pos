@@ -5,7 +5,7 @@
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Pantalla de comandas para Barra y Cocina (KDS) sin costo",
-    "depends": ["point_of_sale", "pos_restaurant", "la_recaida_branding"],
+    "depends": ["point_of_sale", "pos_restaurant", "la_recaida_base"],
     "data": [
         "security/la_recaida_kds_security.xml",
         "security/ir.access.csv",

@@ -4,7 +4,7 @@ Consola de encargado dentro del POS para supervisión y acceso a operaciones adm
 
 ## Dependencias
 
-Requiere `point_of_sale`, `stock`, `pos_hr`, y los módulos branding, KDS, configuración, personal, operaciones y `auditlog` indicados en el manifest.
+Requiere `point_of_sale`, `stock`, `pos_hr`, los módulos branding, base, KDS, configuración, personal, caja, operaciones, catálogo y `la_recaida_audit` indicados en el manifest. La consola consume sus RPC; no define reglas de dominio.
 
 ## Configuración
 
@@ -12,6 +12,6 @@ Asigna grupos de encargado POS a los usuarios autorizados. Configura los dominio
 
 ## Datos y assets
 
-`data/` instala cron y reglas de auditlog. Las pantallas y estilos de consola/inventario se registran en los assets POS; los tours se incluyen en assets de pruebas.
+`data/` instala reglas de auditlog. El shell (`admin_screen.*`) y la extensión de auditoría (`pos_audit_panel.*`) se registran en los assets POS; la pantalla de inventario pertenece a `la_recaida_inventory` y se enlaza por nombre de pantalla. Los tours se incluyen en assets de pruebas.
 
 Parte del ecosistema La Recaída POS.

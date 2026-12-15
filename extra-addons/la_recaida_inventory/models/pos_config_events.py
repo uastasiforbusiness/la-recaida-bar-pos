@@ -16,8 +16,8 @@ class PosConfig(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def lr_event_retry(self, config_id, event_id):
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         try:
             event_id = int(event_id)
         except (TypeError, ValueError):

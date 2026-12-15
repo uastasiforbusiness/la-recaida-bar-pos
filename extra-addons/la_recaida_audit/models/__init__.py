@@ -13,6 +13,7 @@ from . import (  # noqa: F401
     lr_pos_operation,
     pos_config_audit,
     pos_config_audit_reports,
+    pos_config_reports,
     pos_order,
     pos_order_line,
     pos_session,

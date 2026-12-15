@@ -1,5 +1,15 @@
 # Arquitectura actual — snapshot
 
+> **Actualizado 2026-12-15 (Etapas 3–6):** el grafo y la tabla de abajo son el snapshot
+> de `c856e96`. Estado vigente: `base` (20.0.3.0.0), `cash` y `catalog` creados;
+> `inventory` ya no depende de `pos_admin` (pantalla, campo `lr_auto_86`, cron y hook
+> `pos.order` son suyos); `audit` ya no depende de `pos_admin` — es `pos_admin → audit`
+> (los RPC `lr_reports_*`/`lr_session_z` viven en `audit/models/pos_config_reports.py`;
+> la UI del panel de auditoría quedó en `pos_admin` como extensión del shell).
+> Deuda conservada: rail del POS (`pos_sidebar.js`/`pos_shell.*`) en `branding` porque
+> `pos_config` y `pos_ops` lo parchean (moverlo crearía ciclos de manifiesto).
+> Detalle: `docs/historico/etapas-3-6-2026-12-15.md`.
+
 - **Fecha:** 2026-12-14
 - **Commit base:** `c856e96` (`main`)
 - **Árbol de trabajo:** contiene cambios y artefactos locales sin commit; este documento

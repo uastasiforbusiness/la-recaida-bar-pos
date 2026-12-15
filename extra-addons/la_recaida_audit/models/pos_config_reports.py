@@ -6,7 +6,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from odoo.addons.la_recaida_branding.models.lr_dates import lr_day_bounds
+from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 
 
 class PosConfig(models.Model):
@@ -32,8 +32,8 @@ class PosConfig(models.Model):
 
     @api.model
     def lr_reports_data(self, config_id, period="today"):
-        self._lr_admin_require_viewer()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_viewer()
+        config = self._lr_pos_config(config_id)
         start, end, period = self._lr_reports_bounds(period)
         orders = self.env["pos.order"].search(
             [
@@ -164,8 +164,8 @@ class PosConfig(models.Model):
 
     @api.model
     def lr_session_z(self, config_id, session_id):
-        self._lr_admin_require_viewer()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_viewer()
+        config = self._lr_pos_config(config_id)
         try:
             session_id = int(session_id)
         except (TypeError, ValueError):
@@ -219,7 +219,7 @@ class PosConfig(models.Model):
 
     @api.model
     def lr_reports_csv(self, config_id, period="today"):
-        self._lr_admin_require_viewer()
+        self._lr_pos_require_viewer()
         data = self.lr_reports_data(config_id, period)
         output = io.StringIO()
         writer = csv.writer(output, delimiter=";", lineterminator="\n")
@@ -261,7 +261,7 @@ class PosConfig(models.Model):
 
     @api.model
     def lr_reports_pdf(self, config_id, period="today"):
-        self._lr_admin_require_viewer()
+        self._lr_pos_require_viewer()
         from reportlab.lib import colors
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import getSampleStyleSheet

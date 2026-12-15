@@ -54,7 +54,7 @@ class PosConfigAudit(models.Model):
             if config.lr_audit_void_max_pct < 0 or config.lr_audit_comp_max_pct < 0:
                 raise ValidationError(_("Los umbrales de auditoría no pueden ser negativos."))
 
-    def _lr_admin_is_auditor(self):
+    def _lr_audit_is_user(self):
         """El grupo de auditoría abre la consola directo en su pestaña."""
         return self.env.user.has_group("la_recaida_audit.group_lr_audit_viewer")
 
@@ -75,7 +75,7 @@ class PosConfigAudit(models.Model):
     def _lr_audit_scope(self, config_id, period="today"):
         """Permiso, punto de venta y periodo. Base del panel y de las descargas."""
         if not (
-            self.env.user.has_group("la_recaida_audit.group_lr_audit_viewer")
+            self._lr_audit_is_user()
             or self.env.user.has_group("base.group_system")
         ):
             raise AccessError(

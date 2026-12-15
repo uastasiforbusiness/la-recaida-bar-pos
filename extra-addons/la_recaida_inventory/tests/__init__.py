@@ -4,6 +4,7 @@ from . import test_86_release
 from . import test_consume_event
 from . import test_cost_report
 from . import test_count
+from . import test_inventory_conflict
 from . import test_kds_integration
 from . import test_pos_stock_coexistence
 from . import test_recipe

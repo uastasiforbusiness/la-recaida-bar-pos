@@ -52,8 +52,8 @@ class PosConfig(models.Model):
     @api.model
     def lr_inventory_86_impact(self, config_id, template_id):
         """Qué platillos se caen si se agota este producto. Solo lectura."""
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         template = self._lr_inventory_template(config, template_id)
         rows = [
             {
@@ -76,8 +76,8 @@ class PosConfig(models.Model):
         No reactiva nada: solo agrega marcas. Es idempotente porque filtra los
         que ya están fuera de la carta.
         """
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         template = self._lr_inventory_template(config, template_id)
         dependents = self._lr_86_dependents(template, config).filtered(
             "available_in_pos"
@@ -175,8 +175,8 @@ class PosConfig(models.Model):
     @api.model
     def lr_inventory_86_release_impact(self, config_id, template_id):
         """Qué platillos puede reactivar este insumo. Solo lectura."""
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         template = self._lr_inventory_template(config, template_id)
         cause_model = self.env["lr.inventory.86"]
         rows = []
@@ -203,8 +203,8 @@ class PosConfig(models.Model):
         Nunca es automático: la pantalla lo ofrece y el manager confirma.
         Idempotente, porque la segunda corrida ya no encuentra platillos en 86.
         """
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         template = self._lr_inventory_template(config, template_id)
         releasable = self._lr_86_releasable(config, template)
         if not releasable:
@@ -244,10 +244,10 @@ class PosConfig(models.Model):
         Quitar el 86 a mano cierra *todas* las causas abiertas: es la decisión
         explícita del manager.
         """
-        self._lr_admin_require_manager()
+        self._lr_pos_require_manager()
         if not isinstance(vals, dict):
             raise UserError(self.env._("Los datos de inventario no son válidos."))
-        config = self._lr_admin_config(config_id)
+        config = self._lr_pos_config(config_id)
         try:
             template_id = int(template_id)
         except (TypeError, ValueError):
@@ -389,8 +389,8 @@ class PosConfig(models.Model):
 
     @api.model
     def lr_inventory_set_auto(self, config_id, enabled):
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         config.lr_auto_86 = bool(enabled)
         if config.lr_auto_86:
             templates = self.env["product.template"].search(

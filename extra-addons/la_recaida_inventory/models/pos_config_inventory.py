@@ -70,7 +70,7 @@ class PosConfig(models.Model):
     @api.model
     def lr_inventory_data(self, config_id):
         self._lr_inventory_require_user()
-        config = self._lr_admin_config(config_id)
+        config = self._lr_pos_config(config_id)
         templates = (
             self.env["product.template"]
             .with_context(active_test=False)
@@ -142,7 +142,7 @@ class PosConfig(models.Model):
             "quants": quants,
             "locations": locations,
             "auto_86": config.lr_auto_86,
-            "can_edit": self._lr_admin_is_manager(),
+            "can_edit": self.env.user.lr_is_pos_manager(),
             "counts": {
                 "products": len(rows),
                 "low_stock": low_stock,
@@ -279,8 +279,8 @@ class PosConfig(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def lr_waste_log(self, config_id, vals):
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         if not isinstance(vals, dict):
             raise UserError(self.env._("Los datos de la merma no son válidos."))
         try:
@@ -357,8 +357,8 @@ class PosConfig(models.Model):
 
     @api.model
     def lr_count_open(self, config_id, location_id):
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         location = self._lr_inventory_location(config, location_id)
         quant_model = self.env["stock.quant"].sudo()
         quants = quant_model.search(
@@ -395,8 +395,8 @@ class PosConfig(models.Model):
 
     @api.model
     def lr_count_save(self, config_id, count_id, lines):
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         count = self._lr_inventory_count(config, count_id)
         if not isinstance(lines, (list, tuple)):
             raise UserError(self.env._("Las líneas del conteo no son válidas."))
@@ -424,8 +424,8 @@ class PosConfig(models.Model):
 
     @api.model
     def lr_count_apply(self, config_id, count_id):
-        self._lr_admin_require_manager()
-        config = self._lr_admin_config(config_id)
+        self._lr_pos_require_manager()
+        config = self._lr_pos_config(config_id)
         count = self._lr_inventory_count(config, count_id)
         if count.state == "applied":
             return True

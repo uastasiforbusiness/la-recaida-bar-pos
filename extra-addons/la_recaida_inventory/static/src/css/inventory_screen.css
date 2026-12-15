@@ -1,0 +1,161 @@
+/* ======================================================================
+   La Recaída Bar — Inventario dentro del POS
+   Solo layout propio. Cabecera, botones, tarjetas, tablas, píldoras,
+   campos, paneles y avisos ya están en branding: components.css.
+   ====================================================================== */
+
+.pos .lr-inv-screen {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    overflow-y: auto;
+    padding: 18px 24px 40px;
+    background: var(--lr-bg);
+    color: var(--lr-text);
+}
+
+/* Cabecera: components.css (alias .lr-inv-head). */
+.pos .lr-inv-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 0;
+    flex-wrap: wrap;
+}
+
+.pos .lr-inv-search {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--lr-line-2);
+    background: var(--lr-tile);
+    border-radius: 10px;
+    padding: 0 12px;
+    min-height: var(--lr-control-h);
+}
+
+.pos .lr-inv-search span {
+    color: var(--lr-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.pos .lr-inv-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--lr-text);
+    font: inherit;
+    font-size: 13px;
+}
+
+/* Segmento: components.css (alias .lr-inv-segment). */
+/* La casilla es también un recuadro con borde propio. */
+.pos .lr-inv-auto {
+    border: 1px solid var(--lr-line-2);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--lr-tile);
+}
+
+.pos .lr-inv-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+/* Tarjeta que envuelve una tabla: sin relleno arriba ni abajo. */
+.pos .lr-inv-card {
+    padding: 4px 16px;
+}
+
+.pos .lr-inv-table th {
+    padding: 12px 8px;
+}
+
+.pos .lr-inv-number {
+    font-family: var(--lr-font-mono);
+    color: var(--lr-sand);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Píldoras y acciones de fila: components.css (alias .lr-inv-pill,
+   .lr-inv-actions, .lr-inv-btn). */
+.pos .lr-inv-tools {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.pos .lr-inv-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--lr-line);
+}
+
+.pos .lr-inv-card-head strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pos .lr-inv-card-head small {
+    color: var(--lr-muted);
+    font-size: 11px;
+}
+
+.pos .lr-inv-events {
+    margin-bottom: 14px;
+}
+
+.pos .lr-inv-event-error {
+    color: var(--lr-danger);
+    font-size: 11px;
+    max-width: 260px;
+    white-space: normal;
+}
+
+.pos .lr-inv-panel-wide {
+    width: min(760px, 96vw);
+}
+
+/* Campos y avisos: components.css (alias .lr-inv-field, .lr-inv-message). */
+.pos .lr-inv-count-input {
+    width: 100%;
+    min-width: 88px;
+}
+
+@media (max-width: 1100px) {
+    .pos .lr-inv-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .pos .lr-inv-screen {
+        padding: 12px 12px 30px;
+    }
+
+    .pos .lr-inv-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .pos .lr-inv-table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .pos .lr-inv-panel {
+        width: 100vw;
+    }
+}

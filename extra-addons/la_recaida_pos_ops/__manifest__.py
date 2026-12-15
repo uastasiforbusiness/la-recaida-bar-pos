@@ -9,6 +9,7 @@
         "point_of_sale",
         "pos_restaurant",
         "la_recaida_branding",
+        "la_recaida_base",
         "la_recaida_kds",
         "la_recaida_pos_config",
         "la_recaida_employees",

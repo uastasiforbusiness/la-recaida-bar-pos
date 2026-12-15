@@ -1,6 +1,6 @@
 {
     "name": "La Recaida POS Config",
-    "version": "20.0.2.0.0",
+    "version": "20.0.3.0.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
@@ -12,6 +12,8 @@
         "l10n_mx",
         "la_recaida_kds",
         "la_recaida_branding",
+        "la_recaida_base",
+        "la_recaida_cash",
     ],
     "data": [
         "security/la_recaida_pos_config_security.xml",

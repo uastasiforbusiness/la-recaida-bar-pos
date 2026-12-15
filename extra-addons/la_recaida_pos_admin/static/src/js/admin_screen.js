@@ -12,7 +12,7 @@ import { Component, onMounted, onWillUpdateProps, proxy, t, useProps } from "@od
 import { registry } from "@web/core/registry";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
-import { errorMessage, toInt as toIntValue } from "@la_recaida_branding/js/utils";
+import { errorMessage, toInt as toIntValue } from "@la_recaida_base/js/utils";
 
 const TABS = [
     { key: "resumen", label: "Resumen" },

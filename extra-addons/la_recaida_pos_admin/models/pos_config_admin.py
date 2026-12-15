@@ -3,7 +3,7 @@ from datetime import timedelta
 from odoo import api, fields, models, release
 from odoo.exceptions import AccessError, UserError
 
-from odoo.addons.la_recaida_branding.models.lr_dates import lr_day_bounds
+from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 from odoo.addons.la_recaida_pos_config.models.res_config_settings import (
     CHECK_PARAMS as _LR_CHECK_PARAMS_BY_FIELD,
 )
@@ -44,7 +44,7 @@ class PosConfig(models.Model):
     # Permissions
     # ------------------------------------------------------------------
     def _lr_admin_is_manager(self):
-        # Autoridad unica en branding; ADMIN_MANAGER_GROUP deja de decidir.
+        # Autoridad compartida en la_recaida_base; ADMIN_MANAGER_GROUP no decide.
         return self.env.user.lr_is_pos_manager()
 
     def _lr_admin_is_viewer(self):
@@ -55,8 +55,8 @@ class PosConfig(models.Model):
         )
 
     def _lr_admin_is_auditor(self):
-        """Punto de extensión: la auditoría decide quién entra a su pestaña."""
-        return False
+        # `la_recaida_audit` es el dueño del grupo; la consola solo lo consulta.
+        return self.env.user.has_group("la_recaida_audit.group_lr_audit_viewer")
 
     @api.model
     def lr_admin_access(self, config_id=None):

@@ -1,15 +1,15 @@
 {
     "name": "La Recaída Inventario",
-    "version": "20.0.2.0.0",
+    "version": "20.0.3.0.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Recetas, consumo al preparar, mermas y conteos para el POS",
     "depends": [
         "stock",
+        "la_recaida_base",
         "la_recaida_kds",
         "la_recaida_pos_ops",
-        "la_recaida_pos_admin",
     ],
     "data": [
         "security/la_recaida_inventory_security.xml",
@@ -25,6 +25,13 @@
         "views/pos_config_views.xml",
         "views/menu.xml",
     ],
+    "assets": {
+        "point_of_sale._assets_pos": [
+            "la_recaida_inventory/static/src/css/inventory_screen.css",
+            "la_recaida_inventory/static/src/xml/inventory_screen.xml",
+            "la_recaida_inventory/static/src/js/inventory_screen.js",
+        ],
+    },
     "post_init_hook": "post_init_hook",
     "installable": True,
     "application": False,

@@ -9,7 +9,7 @@ import { registry } from "@web/core/registry";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
-import { errorMessage } from "@la_recaida_branding/js/utils";
+import { errorMessage } from "@la_recaida_base/js/utils";
 import { lrNotifyError } from "@la_recaida_branding/js/notify";
 
 export class LrSplitScreen extends Component {

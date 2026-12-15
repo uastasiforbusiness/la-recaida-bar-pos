@@ -4,7 +4,9 @@ Recetas, consumo de ingredientes, mermas, conteos y disponibilidad 86 para el in
 
 ## Dependencias
 
-Requiere `stock`, `la_recaida_kds`, `la_recaida_pos_ops` y `la_recaida_pos_admin`.
+Requiere `stock`, `la_recaida_base`, `la_recaida_kds` y `la_recaida_pos_ops`. Es dueño
+del campo `pos.config.lr_auto_86`, su cron y la pantalla de inventario del POS
+(`LrInventoryScreen`). La consola de `la_recaida_pos_admin` solo la enlaza.
 
 ## Configuración
 

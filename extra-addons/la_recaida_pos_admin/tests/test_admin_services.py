@@ -256,20 +256,15 @@ class TestAdminServices(TransactionCase):
         items = {item["key"]: item for item in snapshot["close_checklist"]}
         self.assertTrue(items["deposit"]["ok"])
 
-    def test_pos_manager_can_edit_catalog_and_inventory(self):
+    def test_pos_manager_can_edit_catalog(self):
         manager_config = self.config.with_user(self.manager)
-        self.config.lr_auto_86 = False
         product_id = manager_config.lr_catalog_save(
             self.config.id,
             False,
             {"name": "QA manager product", "list_price": 10.0},
         )
         self.assertTrue(product_id)
-        manager_config.lr_inventory_save(
-            self.config.id, product_id, {"min_stock": 3.0, "is_86": False}
-        )
         product = self.env["product.template"].browse(product_id)
-        self.assertEqual(product.lr_min_stock, 3.0)
         self.assertTrue(product.available_in_pos)
 
     def test_pos_user_reads_employee_public_profile(self):

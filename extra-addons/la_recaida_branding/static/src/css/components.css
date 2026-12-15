@@ -531,7 +531,7 @@
     color: var(--lr-ok);
 }
 
-.pos :is(.lr-toast, .lr-inv-toast, .lr-emp-toast, .lr-catalog-toast, .lr-admin-toast) {
+.pos :is(.lr-toast, .lr-inv-toast, .lr-emp-toast, .lr-admin-toast) {
     position: fixed;
     right: var(--lr-space-5);
     bottom: var(--lr-space-5);
@@ -546,14 +546,6 @@
     box-shadow: var(--lr-shadow-2);
 }
 
-.pos .lr-catalog-toast {
-    right: auto;
-    left: 50%;
-    transform: translateX(-50%);
-    border-radius: var(--lr-radius-full);
-    padding: 10px 18px;
-    pointer-events: none;
-}
 
 /* ------------------------------------------------------------------ */
 /* Cajón y diálogo                                                     */
