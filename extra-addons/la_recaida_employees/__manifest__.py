@@ -1,6 +1,7 @@
 {
     "name": "La Recaida Empleados",
-    "version": "20.0.3.11.0",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
     "summary": "Alta, edicion y control de empleados desde el POS",
@@ -36,6 +37,7 @@
         ],
     },
     "installable": True,
+    "application": False,
     "license": "LGPL-3",
     "post_init_hook": "post_init_hook",
 }

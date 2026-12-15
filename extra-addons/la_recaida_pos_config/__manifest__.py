@@ -1,6 +1,7 @@
 {
     "name": "La Recaida POS Config",
-    "version": "20.0.1.4.0",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
     "summary": "Centro de control de la configuracion del POS La Recaida",
@@ -31,5 +32,6 @@
         ],
     },
     "installable": True,
+    "application": True,
     "license": "LGPL-3",
 }

@@ -1,6 +1,7 @@
 {
     "name": "La Recaída KDS",
-    "version": "20.0.1.7.0",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Pantalla de comandas para Barra y Cocina (KDS) sin costo",
@@ -15,5 +16,6 @@
         "data/ir_cron_data.xml",
     ],
     "installable": True,
+    "application": False,
     "license": "LGPL-3",
 }

@@ -1,6 +1,7 @@
 {
     "name": "La Recaída Inventario",
-    "version": "20.0.1.6.0",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Recetas, consumo al preparar, mermas y conteos para el POS",
@@ -26,5 +27,6 @@
     ],
     "post_init_hook": "post_init_hook",
     "installable": True,
+    "application": False,
     "license": "LGPL-3",
 }

@@ -1,6 +1,7 @@
 {
     "name": "La Recaída POS Admin",
-    "version": "20.0.1.7.0",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Consola de encargado dentro del POS",
@@ -33,6 +34,7 @@
         ],
     },
     "installable": True,
+    "application": False,
     "license": "LGPL-3",
     "post_init_hook": "post_init_hook",
 }

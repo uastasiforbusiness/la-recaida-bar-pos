@@ -1,6 +1,7 @@
 {
     "name": "La Recaída POS Ops",
-    "version": "20.0.2.0.2",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Reservas simples, estado de mesa y operaciones de cuentas",
@@ -38,5 +39,6 @@
         ],
     },
     "installable": True,
+    "application": False,
     "license": "LGPL-3",
 }

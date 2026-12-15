@@ -1,6 +1,7 @@
 {
     "name": "La Recaída Branding",
-    "version": "20.0.2.23.0",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Identidad visual, shell de módulos y tema oscuro del POS",
@@ -51,5 +52,6 @@
         ],
     },
     "installable": True,
+    "application": False,
     "license": "LGPL-3",
 }

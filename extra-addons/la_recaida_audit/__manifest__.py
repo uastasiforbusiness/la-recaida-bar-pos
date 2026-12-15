@@ -1,6 +1,7 @@
 {
     "name": "La Recaida Auditoria",
-    "version": "20.0.1.0.0",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
     "summary": "Eventos de auditoria inmutables, reportes de excepcion y paquete de evidencia",
@@ -48,6 +49,6 @@
         ],
     },
     "installable": True,
-    "application": True,
+    "application": False,
     "license": "LGPL-3",
 }

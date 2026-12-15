@@ -1,6 +1,7 @@
 {
     "name": "La Recaída POS Standard",
-    "version": "20.0.1.0.0",
+    "version": "20.0.2.0.0",
+    "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Núcleo de activación del POS estándar: toggles y valores del bar",
@@ -22,5 +23,7 @@
     ],
     "post_init_hook": "post_init_hook",
     "installable": True,
+    "application": True,
+    "auto_install": True,
     "license": "LGPL-3",
 }
