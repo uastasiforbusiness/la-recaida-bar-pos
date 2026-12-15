@@ -1,0 +1,27 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.11.13
+    hooks:
+      - id: ruff
+        files: ^(extra-addons/la_recaida_[^/]+/.*\.py|scripts/.*\.py)$
+  # OCA's module hook flags existing project-wide XML conventions and requires README.rst;
+  # this repository uses README.md and has legacy XML findings, so it is not enabled yet.
+  - repo: local
+    hooks:
+      - id: ty
+        name: ty
+        entry: ty
+        args:
+          - check
+          - extra-addons/la_recaida_audit
+          - extra-addons/la_recaida_branding
+          - extra-addons/la_recaida_employees
+          - extra-addons/la_recaida_inventory
+          - extra-addons/la_recaida_kds
+          - extra-addons/la_recaida_pos_admin
+          - extra-addons/la_recaida_pos_config
+          - extra-addons/la_recaida_pos_ops
+          - extra-addons/la_recaida_pos_standard
+          - scripts
+        language: system
+        pass_filenames: false

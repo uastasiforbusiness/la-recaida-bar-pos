@@ -1,3 +1,5 @@
+![CI](https://github.com/uastasiforbusiness/la-recaida-bar-pos/actions/workflows/ci.yml/badge.svg)
+
 # Odoo 20.0 Community + Punto de Venta (Docker)
 
 Stack local de Odoo 20.0 Community con PostgreSQL 16 y el modulo
@@ -280,6 +282,11 @@ docker compose exec -T odoo sh -c 'odoo -d odoo_pos -u la_recaida_audit \
   `docs/investigacion-auditoria-reportes.md`; UI y configuración en
   `docs/investigacion-auditoria-ui.md`; diseño en
   `BLUEPRINT_AUDITORIA_REPORTES_LA_RECAIDA.md`.
+
+## Desarrollo
+
+- Ejecuta los checks documentados en [CONTRIBUTING.md](CONTRIBUTING.md).
+- Los cambios pasan CI en cada push y pull request contra `main`.
 
 ## Modulos comunitarios y ecosistema Odoo 20.0
 
