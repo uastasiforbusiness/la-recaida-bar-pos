@@ -19,30 +19,16 @@ class HrEmployee(models.Model):
         cashier_id = self.env.context.get("current_cashier_id")
         if cashier_id is False:
             return self.env["hr.employee"]
-        employee = self.env["hr.employee"].browse(cashier_id).exists()
-        if self.env.user.lr_is_pos_manager() and employee:
-            return employee
-        employee = self.env.user.employee_id
-        if employee:
-            return employee
-        if not cashier_id:
-            return self.env["hr.employee"]
-        if not employee:
-            return self.env["hr.employee"]
-        if employee.user_id:
-            return (
-                employee
-                if employee.user_id.id == self.env.uid
-                else self.env["hr.employee"]
-            )
-        domain = [
-            ("state", "=", "opened"),
-            ("logged_employee_ids", "in", employee.id),
-        ]
-        if config:
-            domain.append(("config_id", "=", config.id))
-        logged = self.env["pos.session"].sudo().search(domain, limit=1)
-        return employee if logged else self.env["hr.employee"]
+        if cashier_id:
+            employee = self.env["hr.employee"].sudo().browse(cashier_id).exists()
+            if self.env.user.lr_is_pos_manager() and employee:
+                return employee
+            if employee and (
+                not employee.user_id or employee.user_id.id == self.env.uid
+            ):
+                if self._lr_actor_open_session(employee, config):
+                    return employee
+        return self.env.user.employee_id
 
     @api.model
     def _lr_actor_open_session(self, actor, config=None):

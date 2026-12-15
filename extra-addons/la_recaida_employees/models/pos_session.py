@@ -65,8 +65,8 @@ class PosSession(models.Model):
         except (TypeError, ValueError):
             cashier_id = False
         if cashier_id:
-            cashier = self.env["hr.employee"].browse(cashier_id).exists()
-            if cashier and cashier in self.logged_employee_ids:
+            cashier = self.env["hr.employee"].sudo().browse(cashier_id).exists()
+            if cashier and cashier in self.sudo().logged_employee_ids:
                 return cashier
         return self.env["hr.employee"]._lr_actor_employee(self.config_id)
 
