@@ -44,20 +44,14 @@ class TestAuditPack(TransactionCase):
 
     def test_pack_verify_detects_a_gap(self):
         pack = self._pack()
-        pack.write({"date_from": self.today, "date_to": self.today})
         pack.action_generate()
-        # Simula evidencia faltante: se excluye un evento de en medio, que es
-        # lo que rompe el encadenado. Un rango que empieza más adelante no es
-        # una falta: el primer evento aporta su propio enlace previo.
-        self.Event._lr_log("no_sale", reason_note="tres")
-        events = self.Event.search(
-            [("company_id", "=", self.env.company.id)], order="id"
-        )
-        gap = events[1]
+        first = self.Event._lr_log("no_sale", reason_note="test-first")
+        gap = self.Event._lr_log("no_sale", reason_note="test-gap")
+        self.Event._lr_log("no_sale", reason_note="test-last")
         domain = [
             ("company_id", "=", self.env.company.id),
+            ("id", ">=", first.id),
             ("id", "!=", gap.id),
-            ("occurred_at", ">=", fields.Datetime.to_datetime(self.today)),
         ]
         self.assertFalse(self.Event._lr_verify(domain)["ok"])
 
