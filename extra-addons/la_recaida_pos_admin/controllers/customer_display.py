@@ -155,9 +155,9 @@ class LrCustomerDisplay(http.Controller):
                 table_int = int(table_id)
             except (TypeError, ValueError):
                 table_int = None
-        session = request.env["pos.session"].sudo().search(
-            [("config_id", "=", config.id), ("state", "=", "opened")], limit=1
-        )
+        session = config.current_session_id
+        if session.state != "opened":
+            session = request.env["pos.session"]
         order = request.env["pos.order"].sudo().search(
             [
                 ("config_id", "=", config.id),
