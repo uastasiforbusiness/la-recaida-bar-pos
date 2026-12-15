@@ -243,8 +243,8 @@ class LrAuditReport(models.TransientModel):
         registros. Un turno abierto se recorta a ahora, no se toma como cero.
         """
         Attendance = self.env["hr.attendance"].sudo()
-        start = datetime.combine(self.date_from, time.min)
-        end = datetime.combine(self.date_to, time.max)
+        start = datetime.combine(self.date_from, time.min, tzinfo=None)
+        end = datetime.combine(self.date_to, time.max, tzinfo=None)
         now = fields.Datetime.now()
         domain = [
             ("check_in", "<=", end),
@@ -254,10 +254,10 @@ class LrAuditReport(models.TransientModel):
         ]
         hours = {}
         for att in Attendance.search(domain):
-            check_in = cast("datetime", att.check_in)
-            check_out = cast("datetime", att.check_out or now)
-            begin = cast("datetime", max(check_in, start))
-            finish = cast("datetime", min(check_out, end))
+            check_in = cast("datetime[None]", att.check_in)
+            check_out = cast("datetime[None]", att.check_out or now)
+            begin = max(check_in, start)
+            finish = min(check_out, end)
             if finish > begin:
                 hours[att.employee_id.id] = hours.get(
                     att.employee_id.id, 0.0

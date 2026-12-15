@@ -44,6 +44,7 @@ jobs:
       - name: Install and test standard module
         run: >-
           docker run --rm --network host
+          -e PGHOST=127.0.0.1
           -v "$GITHUB_WORKSPACE/extra-addons:/mnt/extra-addons:ro"
           odoo:20.0 odoo
           -d ci_odoo_pos -i la_recaida_pos_standard
