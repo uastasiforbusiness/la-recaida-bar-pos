@@ -325,7 +325,12 @@ class TestPosCapabilityGuards(TransactionCase):
             )._lr_actor_employee(self.config),
             intruder,
         )
-        other_config = self.env["pos.config"].create({"name": "Otro POS Guard"})
+        other_config = self.env["pos.config"].create(
+            {
+                "name": "Otro POS Guard",
+                "closing_journal_id": self.config.closing_journal_id.id,
+            }
+        )
         self.assertFalse(
             Employee.with_context(
                 current_cashier_id=intruder.id
