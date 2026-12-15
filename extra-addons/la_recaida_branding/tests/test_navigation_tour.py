@@ -17,6 +17,7 @@ class TestBrandingNavigationTour(TestPointOfSaleHttpCommon):
                     "type": "consu",
                     "is_storable": True,
                     "sale_ok": True,
+                    "company_id": cls.env.company.id,
                     "available_in_pos": True,
                     "list_price": 40.0,
                     "pos_categ_ids": [(6, 0, [category.id])],
