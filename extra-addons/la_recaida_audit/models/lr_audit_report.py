@@ -254,10 +254,10 @@ class LrAuditReport(models.TransientModel):
         ]
         hours = {}
         for att in Attendance.search(domain):
-            check_in = cast("datetime[None]", att.check_in)
-            check_out = cast("datetime[None]", att.check_out or now)
-            begin = max(check_in, start)
-            finish = min(check_out, end)
+            check_in = cast("datetime", att.check_in)
+            check_out = cast("datetime", att.check_out or now)
+            begin: datetime = max(check_in, start)
+            finish: datetime = min(check_out, end)
             if finish > begin:
                 hours[att.employee_id.id] = hours.get(
                     att.employee_id.id, 0.0
