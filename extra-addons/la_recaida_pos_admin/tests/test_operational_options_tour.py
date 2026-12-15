@@ -16,8 +16,7 @@ class TestOperationalOptionsTour(TestPointOfSaleHttpCommon):
                 "show_product_images": True,
                 "iface_big_scrollbars": True,
                 "module_pos_restaurant": True,
-                "module_pos_hr": True,
-                "use_course_allocation": False,
+                "module_pos_hr": False,
                 "default_screen": "tables",
             }
         )
@@ -38,10 +37,6 @@ class TestOperationalOptionsTour(TestPointOfSaleHttpCommon):
                 "sale_ok": True,
                 "available_in_pos": True,
                 "list_price": 40.0,
-                "image_1920": (
-                    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGOs"
-                    "kJNjYGBgYmBgYGBgAAAI9AC4pPYhZwAAAABJRU5ErkJggg=="
-                ),
             }
         )
 
