@@ -1,5 +1,3 @@
-from unittest.mock import patch as mock_patch
-
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
@@ -337,50 +335,4 @@ class TestPosCapabilityGuards(TransactionCase):
             )._lr_actor_employee(other_config)
         )
 
-    def test_b2_try_cash_in_out_rejects_unlogged_actor(self):
-        with self.assertRaises(AccessError):
-            self.session.with_context(
-                current_cashier_id=self.supervisor.id
-            ).try_cash_in_out("in", 100.0, "Cambio", False)
 
-    def test_b2_try_cash_in_out_rejects_revoked_capability(self):
-        self.session.write(
-            {"logged_employee_ids": [(4, self.supervisor.id)]}
-        )
-        with self.assertRaises(AccessError):
-            self.session.with_context(
-                current_cashier_id=self.supervisor.id
-            ).try_cash_in_out("in", 100.0, "Cambio", False)
-
-    def test_b2_try_cash_in_out_passes_gate_with_capability(self):
-        cash_journal = self.env["account.journal"].create(
-            {
-                "name": "Caja Guard",
-                "code": "CGUA",
-                "type": "cash",
-                "company_id": self.company.id,
-            }
-        )
-        cash_pm = self.config.payment_method_ids.filtered(
-            lambda method: method.type == "cash"
-        )[:1]
-        if not cash_pm:
-            cash_pm = self.env["pos.payment.method"].create(
-                {
-                    "name": "Efectivo Guard",
-                    "type": "cash",
-                    "journal_id": cash_journal.id,
-                    "company_id": self.company.id,
-                }
-            )
-            self.config.write({"payment_method_ids": [(4, cash_pm.id)]})
-        PaymentMethod = type(self.env["pos.payment.method"])
-        with mock_patch.object(
-            PaymentMethod,
-            "_create_cash_payment_line",
-            return_value=self.env["account.move.line"],
-        ):
-            # Sin AccessError: el actor con capacidad pasa el permiso.
-            self.session.with_context(
-                current_cashier_id=self.cashier.id
-            ).try_cash_in_out("in", 100.0, "Cambio", False)

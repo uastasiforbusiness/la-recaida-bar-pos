@@ -10,7 +10,7 @@ class HrEmployee(models.Model):
     @api.model
     def lr_pos_employee_directory(self, config_id, archived=False):
         self._lr_check_viewer()
-        config = self._lr_pos_config(config_id)
+        config = self.env["pos.config"]._lr_pos_config(config_id)
         archived = bool(archived)
         if archived and not self._lr_is_manager():
             raise AccessError(
@@ -140,7 +140,7 @@ class HrEmployee(models.Model):
     @api.model
     def lr_pos_employee_save(self, config_id, employee_id, vals, archived=False):
         self._lr_check_manager()
-        config = self._lr_pos_config(config_id)
+        config = self.env["pos.config"]._lr_pos_config(config_id)
         if not isinstance(vals, dict):
             raise UserError(self.env._("Los datos del empleado no son validos."))
         role = vals.get("role")
@@ -205,7 +205,7 @@ class HrEmployee(models.Model):
     @api.model
     def lr_pos_employee_attendance(self, config_id, employee_id, action, archived=False):
         self._lr_check_viewer()
-        config = self._lr_pos_config(config_id)
+        config = self.env["pos.config"]._lr_pos_config(config_id)
         if action not in ("check_in", "check_out"):
             raise UserError(self.env._("La accion de asistencia no es valida."))
         try:
@@ -250,7 +250,7 @@ class HrEmployee(models.Model):
     @api.model
     def lr_pos_employee_archive(self, config_id, employee_id, archive=True, archived=False):
         self._lr_check_manager()
-        config = self._lr_pos_config(config_id)
+        config = self.env["pos.config"]._lr_pos_config(config_id)
         try:
             employee_id = int(employee_id)
         except (TypeError, ValueError):

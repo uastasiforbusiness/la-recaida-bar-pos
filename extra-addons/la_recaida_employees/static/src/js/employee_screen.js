@@ -19,7 +19,7 @@ import {
     errorMessage,
     initial as initialOf,
     toInt as toIntValue,
-} from "@la_recaida_branding/js/utils";
+} from "@la_recaida_base/js/utils";
 
 const ROLE_LABELS = {
     manager: "Encargado",

@@ -186,11 +186,11 @@ class TestCashDrawer(TransactionCase):
         with self.assertRaises(AccessError):
             self.order.with_context(
                 current_cashier_id=self.cashier.id
-            )._lr_check_pay_capability(payload)
+            )._lr_check_cash_pay_capability(payload)
         self._open()
         self.order.with_context(
             current_cashier_id=self.cashier.id
-        )._lr_check_pay_capability(payload)
+        )._lr_check_cash_pay_capability(payload)
 
     def test_cash_payment_create_requires_open_drawer_when_enabled(self):
         self.config.lr_require_open_drawer = True
@@ -226,7 +226,7 @@ class TestCashDrawer(TransactionCase):
         with self.assertRaises(AccessError):
             self.order.with_context(
                 current_cashier_id=self.other.id
-            )._lr_check_pay_capability(payload)
+            )._lr_check_cash_pay_capability(payload)
         self.order.with_context(
             current_cashier_id=self.cashier.id
-        )._lr_check_pay_capability(payload)
+        )._lr_check_cash_pay_capability(payload)

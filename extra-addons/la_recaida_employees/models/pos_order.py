@@ -91,50 +91,6 @@ class PosOrder(models.Model):
             raise AccessError(
                 self.env._("El cobro se hace en Punto de venta con un cajero.")
             )
-        method_ids = [
-            command[2].get("payment_method_id")
-            for command in payments
-            if command[0] in (0, 1) and isinstance(command[2], dict)
-        ]
-        cash_methods = self.env["pos.payment.method"].browse(
-            [method_id for method_id in method_ids if method_id]
-        )
-        if cash_methods.filtered(lambda method: method.type == "cash"):
-            session = self.mapped("session_id")[:1]
-            drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)
-            if config and config.lr_require_open_drawer and not (
-                drawer and drawer.state == "open"
-            ):
-                raise AccessError(
-                    self.env._(
-                        "Abre la gaveta antes de cobrar en efectivo."
-                    )
-                )
-            if drawer and drawer.state == "open" and actor != drawer.employee_id:
-                drawer._lr_check_owner_or_manager("lr_can_pay")
-
-    def _lr_check_open_drawer(self, config, session, payments):
-        """Exige gaveta abierta para efectivo si el POS lo pide.
-
-        Apagado por defecto: activarlo es una decision operativa del bar.
-        """
-        if not config or not config.lr_require_open_drawer or not payments:
-            return
-        method_ids = [
-            command[2].get("payment_method_id")
-            for command in payments
-            if command[0] in (0, 1) and isinstance(command[2], dict)
-        ]
-        methods = self.env["pos.payment.method"].browse(
-            [method_id for method_id in method_ids if method_id]
-        )
-        if not methods.filtered(lambda method: method.type == "cash"):
-            return
-        drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)
-        if not drawer or drawer.state != "open":
-            raise AccessError(
-                self.env._("Abre la gaveta antes de cobrar en efectivo.")
-            )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -161,14 +117,7 @@ class PosOrder(models.Model):
                                 "Este empleado no puede tomar ordenes en este POS."
                             )
                         )
-                if config and config.lr_require_open_drawer:
-                    self._lr_check_open_drawer(
-                        config,
-                        self.env["pos.session"]
-                        .browse(vals.get("session_id") or 0)
-                        .exists(),
-                        vals.get("payment_ids"),
-                    )
+
         return super().create(vals_list)
 
     def write(self, vals):

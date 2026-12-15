@@ -1,6 +1,6 @@
 {
     "name": "La Recaida Empleados",
-    "version": "20.0.2.0.0",
+    "version": "20.0.3.0.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
@@ -11,6 +11,7 @@
         "pos_hr",
         "point_of_sale",
         "la_recaida_branding",
+        "la_recaida_base",
     ],
     "data": [
         "security/la_recaida_employees_security.xml",
@@ -20,7 +21,6 @@
         "views/lr_employee_menus.xml",
         "views/lr_overtime_views.xml",
         "views/lr_turno_asignado_views.xml",
-        "views/cash_drawer_views.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [
@@ -29,8 +29,6 @@
             "la_recaida_employees/static/src/js/employee_screen.js",
             "la_recaida_employees/static/src/js/pos_approval.js",
             "la_recaida_employees/static/src/js/pos_actor_patches.js",
-            "la_recaida_employees/static/src/xml/pos_blind_close.xml",
-            "la_recaida_employees/static/src/js/pos_blind_close.js",
         ],
         "web.assets_tests": [
             "la_recaida_employees/static/tests/tours/*",

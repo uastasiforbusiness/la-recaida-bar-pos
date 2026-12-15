@@ -54,6 +54,13 @@ backups/
 !extra-addons/la_recaida_audit/
 !extra-addons/la_recaida_audit/**
 
+!extra-addons/la_recaida_base/
+!extra-addons/la_recaida_base/**
+!extra-addons/la_recaida_cash/
+!extra-addons/la_recaida_cash/**
+!extra-addons/la_recaida_catalog/
+!extra-addons/la_recaida_catalog/**
+
 # Re-afirmar tras las negaciones !la_recaida_* (van al final y pisarían *.pyc)
 __pycache__/
 *.pyc

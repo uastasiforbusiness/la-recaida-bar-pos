@@ -6,7 +6,7 @@ from datetime import timedelta
 from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
-from odoo.addons.la_recaida_branding.models.lr_dates import lr_day_bounds
+from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 
 EMPLOYEE_MANAGER_GROUP = "la_recaida_employees.group_employee_manager"
 EMPLOYEE_VIEWER_GROUP = "la_recaida_employees.group_employee_viewer"
@@ -102,7 +102,7 @@ class HrEmployee(models.Model):
     )
 
     def _lr_is_manager(self):
-        # Autoridad unica en la_recaida_branding (res.users.lr_is_pos_manager).
+        # La autoridad compartida vive en la_recaida_base.
         return self.env.user.lr_is_pos_manager()
 
     def _lr_check_manager(self):
@@ -122,20 +122,6 @@ class HrEmployee(models.Model):
                 self.env._("No tienes permisos para consultar empleados.")
             )
 
-    @api.model
-    def _lr_pos_config(self, config_id):
-        try:
-            config_id = int(config_id)
-        except (TypeError, ValueError):
-            raise UserError(self.env._("El punto de venta no es valido."))
-        config = self.env["pos.config"].browse(config_id).exists()
-        if not config:
-            raise UserError(self.env._("El punto de venta no existe."))
-        if not config.company_id or config.company_id not in self.env.companies:
-            raise AccessError(
-                self.env._("No tienes acceso a la compania de este punto de venta.")
-            )
-        return config
 
     @api.model
     def _lr_today_bounds(self):
