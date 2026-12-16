@@ -13,6 +13,14 @@
 > `catalog` ni contiene lógica de cobro/recibo, y `pos_standard` depende de `inventory`.
 > `pos_config → cash` es una dependencia real por los campos related de caja en ajustes.
 > Detalle histórico: `docs/historico/etapas-3-6-2026-12-15.md`.
+>
+> **Cierre de pendientes (2026-12-16) y acción del usuario:** las fases 0–6 sin CFDI
+> quedaron implementadas y probadas en `odoo_pos_refactor` (auditoría, bloqueos, scripts,
+> reportes sin propina, inventario desacoplado, pantallas movidas, respaldo externo y
+> restore drill). Queda pendiente que el usuario defina el destino remoto de respaldo en
+> `.env` (`BACKUP_RSYNC_TARGET` o `BACKUP_RCLONE_REMOTE`) y programe el cron diario; además,
+> actualizar `odoo_pos` (producción) requiere respaldo previo y confirmación explícita. No
+> se ejecutó ningún cambio en producción.
 
 - **Fecha:** 2026-12-14
 - **Commit base:** `c856e96` (`main`)
