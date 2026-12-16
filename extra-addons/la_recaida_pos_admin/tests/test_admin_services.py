@@ -408,6 +408,9 @@ class TestAdminServices(TransactionCase):
     def test_report_exports(self):
         csv_data = self.config.lr_reports_csv(self.config.id, "today")
         self.assertIn("Reporte La Recaída", csv_data)
+        self.assertIn("Venta sin propina", csv_data)
+        self.assertIn("Propina", csv_data)
+        self.assertIn("Total cobrado", csv_data)
         pdf_data = self.config.lr_reports_pdf(self.config.id, "today")
         self.assertTrue(pdf_data.startswith("JVBERi0"))
 

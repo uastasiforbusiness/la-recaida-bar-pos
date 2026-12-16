@@ -701,12 +701,9 @@ export class LrAdminScreen extends Component {
     }
 
     escapeHtml(value) {
-        return String(value ?? "")
-            .replaceAll("&", "&amp;")
-            .replaceAll("<", "&lt;")
-            .replaceAll(">", "&gt;")
-            .replaceAll('"', "&quot;")
-            .replaceAll("'", "&#039;");
+        const node = document.createElement("div");
+        node.textContent = String(value ?? "");
+        return node.innerHTML;
     }
 
     async printZ(session) {

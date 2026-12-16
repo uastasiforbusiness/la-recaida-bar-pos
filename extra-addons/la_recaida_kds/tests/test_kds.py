@@ -77,6 +77,20 @@ class TestKdsComandas(CommonPosTest):
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
         self.assertNotIn("<script>alert(1)</script>", html)
 
+    def test_cuenta_html_escapes_notes(self):
+        order = self._create_order()
+        line = order.lines
+        line.with_context(**lr_kds_internal_context()).write(
+            {"customer_note": "<b>sin cebolla</b>"}
+        )
+        order.write({"general_customer_note": "<script>alert(1)</script>"})
+        html = KdsController()._kds_cuenta_html(order)
+        self.assertIn("La Recaída Bar", html)
+        self.assertIn("&lt;b&gt;sin cebolla&lt;/b&gt;", html)
+        self.assertNotIn("<b>sin cebolla</b>", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+        self.assertNotIn("<script>alert(1)</script>", html)
+
     def test_client_cannot_clear_kds_sent_at(self):
         line = self._create_order().lines
         with self.assertRaises(AccessError):

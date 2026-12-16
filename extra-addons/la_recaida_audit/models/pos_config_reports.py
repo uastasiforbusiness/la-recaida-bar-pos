@@ -244,6 +244,8 @@ class PosConfig(models.Model):
         writer = csv.writer(output, delimiter=";", lineterminator="\n")
         writer.writerow(["Reporte La Recaída", data["period"]])
         writer.writerow(["Venta sin propina", data["totals"]["sales"]])
+        writer.writerow(["Propina", data["totals"]["tips"]])
+        writer.writerow(["Total cobrado", data["totals"]["total_collected"]])
         writer.writerow(["Órdenes", data["totals"]["orders"]])
         writer.writerow(["Ticket promedio", round(data["totals"]["average_ticket"], 2)])
         writer.writerow(["Impuestos", data["totals"]["taxes"]])
@@ -322,9 +324,18 @@ class PosConfig(models.Model):
             return tbl
 
         totals = [
-            ["Total vendido", "Órdenes", "Ticket promedio", "Impuestos"],
+            [
+                "Venta sin propina",
+                "Propina",
+                "Total cobrado",
+                "Órdenes",
+                "Ticket promedio",
+                "Impuestos",
+            ],
             [
                 f"{data['currency']}{data['totals']['sales']:.2f}",
+                f"{data['currency']}{data['totals']['tips']:.2f}",
+                f"{data['currency']}{data['totals']['total_collected']:.2f}",
                 data["totals"]["orders"],
                 f"{data['currency']}{data['totals']['average_ticket']:.2f}",
                 f"{data['currency']}{data['totals']['taxes']:.2f}",

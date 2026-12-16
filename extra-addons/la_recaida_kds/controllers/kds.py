@@ -1,11 +1,17 @@
 import json
+import re
 
-from markupsafe import escape
+from markupsafe import Markup, escape
 from odoo import fields, http
 from odoo.http import request
 from odoo.tools import consteq
 
 STATIONS = {"bar": "Barra", "kitchen": "Cocina"}
+_TEMPLATE_MARKER = re.compile(r"__LR_[A-Z_]+__")
+
+
+def _render_template(template, values):
+    return _TEMPLATE_MARKER.sub(lambda match: str(values[match.group(0)]), template)
 
 # Gravedad de la variante de comanda cuando una tarjeta mezcla lineas.
 EVENT_RANK = {"new": 0, "modified": 1, "partial_cancel": 2, "cancel": 3}
@@ -52,7 +58,7 @@ PAGE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%(title)s — La Recaída Bar</title>
+<title>__LR_TITLE__ — La Recaída Bar</title>
 <link rel="stylesheet" href="/la_recaida_base/static/src/css/tokens.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -77,7 +83,7 @@ h1 small{display:block;font-family:var(--lr-font-ui);font-size:11px;color:var(--
 .tbl{font-family:var(--lr-font-display);font-size:15px;font-weight:600}
 .mins{font-family:var(--lr-font-mono);font-size:12px;color:var(--lr-muted)}
 .mins.late{color:var(--lr-danger)}
-.item{display:flex;gap:8px;margin-top:6px;font-size:14px;width:100%%;text-align:left;padding:6px 4px;border-radius:8px;background:transparent;border:0;color:inherit;align-items:flex-start}
+.item{display:flex;gap:8px;margin-top:6px;font-size:14px;width:100%;text-align:left;padding:6px 4px;border-radius:8px;background:transparent;border:0;color:inherit;align-items:flex-start}
 .item:hover{background:var(--lr-interactive)}
 .item-main{flex:1}
 .item-state{font-family:var(--lr-font-ui);font-size:10px;color:var(--lr-muted);border:1px solid rgba(255,255,255,.09);border-radius:999px;padding:1px 6px;white-space:nowrap}
@@ -101,7 +107,7 @@ button.primary:hover{background:var(--lr-sand);border-color:var(--lr-sand)}
 <body class="lr-app">
 <header>
   <div class="brand">
-    <h1>%(title)s<small>Comandas en vivo</small></h1>
+    <h1>__LR_TITLE__<small>Comandas en vivo</small></h1>
   </div>
   <div id="clock">--:--</div>
 </header>
@@ -111,7 +117,7 @@ button.primary:hover{background:var(--lr-sand);border-color:var(--lr-sand)}
   <div class="col" id="col-ready"><h2>Listo <span id="n-ready">0</span></h2><div id="list-ready"></div></div>
 </div>
 <script>
-const STATION = "%(station)s";
+const STATION = "__LR_STATION__";
 const H = { "new": "Por preparar", "preparing": "En preparación", "ready": "Listo" };
 const NEXT = { "new": "preparing", "preparing": "ready", "ready": "done" };
 const LABEL = { "new": "Empezar", "preparing": "Listo", "ready": "Entregar" };
@@ -281,8 +287,8 @@ h1{font-family:var(--lr-font-display);font-size:28px;font-weight:600}
   <div class="col"><h2>Listo, pasa por tu pedido</h2><div id="ready"></div></div>
 </div>
 <script>
-const CONFIG_ID = %(config_id)d;
-const TOKEN = %(token)s;
+const CONFIG_ID = __LR_CONFIG_ID__;
+const TOKEN = __LR_TOKEN__;
 
 function esc(value) {
   const node = document.createElement("div");
@@ -379,13 +385,13 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 </style></head><body class="lr-app">
 <h1>La Recaída Bar</h1>
 <div class="sub">CANTARITOS · CERVEZAS</div>
-<div class="meta"><span>%(table)s</span><span>%(time)s</span></div>
- <div class="meta"><span>%(order_name)s</span><span>%(waiter)s</span></div>
+<div class="meta"><span>__LR_TABLE__</span><span>__LR_TIME__</span></div>
+ <div class="meta"><span>__LR_ORDER_NAME__</span><span>__LR_WAITER__</span></div>
  <hr/>
- %(note)s
- %(items)s
+ __LR_NOTE__
+ __LR_ITEMS__
 <hr/>
-<div class="total"><span>TOTAL</span><span>$%(total)s</span></div>
+<div class="total"><span>TOTAL</span><span>$__LR_TOTAL__</span></div>
 <div class="foot">Precios con IVA incluido · ¡Gracias por su visita!</div>
 <script>window.addEventListener("load", () => setTimeout(() => window.print(), 300));</script>
 </body></html>"""
@@ -402,10 +408,13 @@ class KdsController(http.Controller):
         self._check()
         if station not in STATIONS:
             station = "bar"
-        html = PAGE % {
-            "title": "KDS " + STATIONS[station],
-            "station": station,
-        }
+        html = _render_template(
+            PAGE,
+            {
+                "__LR_TITLE__": escape("KDS " + STATIONS[station]),
+                "__LR_STATION__": escape(station),
+            },
+        )
         return request.make_response(
             html, headers=[("Content-Type", "text/html; charset=utf-8")]
         )
@@ -505,9 +514,17 @@ class KdsController(http.Controller):
             raise request.not_found()
         # El token se incrusta en JavaScript: json.dumps lo entrecomilla y
         # escapa comillas o barras invertidas si el token se personalizó; "<"
-        # se neutraliza para que no pueda cerrar el bloque <script>.
-        token_js = json.dumps(token).replace("<", "\\u003c")
-        html = PICKUP % {"config_id": config.id, "token": token_js}
+        # y separadores de línea se neutralizan para no cerrar el bloque <script>.
+        token_js = (
+            json.dumps(token)
+            .replace("<", "\\u003c")
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029")
+        )
+        html = _render_template(
+            PICKUP,
+            {"__LR_CONFIG_ID__": int(config.id), "__LR_TOKEN__": token_js},
+        )
         return request.make_response(
             html, headers=[("Content-Type", "text/html; charset=utf-8")]
         )
@@ -643,6 +660,12 @@ class KdsController(http.Controller):
         order = request.env["pos.order"].browse(oid or 0).exists()
         if not order or not order.has_access("read"):
             return request.not_found()
+        return request.make_response(
+            self._kds_cuenta_html(order),
+            headers=[("Content-Type", "text/html; charset=utf-8")],
+        )
+
+    def _kds_cuenta_html(self, order):
         rows = []
         total = 0.0
         for line in order.lines:
@@ -650,34 +673,51 @@ class KdsController(http.Controller):
             price = line.price_subtotal_incl or line.price_subtotal
             total += price
             rows.append(
-                f'<div class="item"><span class="l">{escape(qty)}x '
-                f'{escape(line.product_id.display_name)}</span>'
-                f'<span class="r">${price:.2f}</span></div>'
+                Markup(
+                    '<div class="item"><span class="l">{}x {}</span>'
+                    '<span class="r">${}</span></div>'
+                ).format(
+                    escape(qty),
+                    escape(line.product_id.display_name),
+                    f"{price:.2f}",
+                )
             )
             modifiers = _line_modifiers(line)
             if modifiers:
-                rows.append(f'<div class="note">{escape(", ".join(modifiers))}</div>')
+                rows.append(
+                    Markup('<div class="note">{}</div>').format(
+                        escape(", ".join(modifiers))
+                    )
+                )
             if line.customer_note:
-                rows.append(f'<div class="note">{escape(line.customer_note)}</div>')
+                rows.append(
+                    Markup('<div class="note">{}</div>').format(
+                        escape(line.customer_note)
+                    )
+                )
         table = _order_label(order)
         general_note = (order.general_customer_note or "").strip()
         if not general_note and "lr_split_root_id" in order._fields:
             root = order.lr_split_root_id
             general_note = (root.general_customer_note or "").strip() if root else ""
         note_html = (
-            f'<div class="note order-note">NOTA CLIENTE: {escape(general_note)}</div>'
+            Markup('<div class="note order-note">NOTA CLIENTE: {}</div>').format(
+                escape(general_note)
+            )
             if general_note
             else ""
         )
-        html = CUENTA % {
-            "table": escape(table),
-            "time": fields.Datetime.context_timestamp(order, fields.Datetime.now()).strftime("%d/%m %H:%M"),
-            "order_name": escape(order.name or ""),
-            "waiter": escape((order.user_id.name or "")[:20]),
-            "note": note_html,
-            "items": "".join(rows),
-            "total": f"{total:.2f}",
-        }
-        return request.make_response(
-            html, headers=[("Content-Type", "text/html; charset=utf-8")]
+        return _render_template(
+            CUENTA,
+            {
+                "__LR_TABLE__": escape(table),
+                "__LR_TIME__": fields.Datetime.context_timestamp(
+                    order, fields.Datetime.now()
+                ).strftime("%d/%m %H:%M"),
+                "__LR_ORDER_NAME__": escape(order.name or ""),
+                "__LR_WAITER__": escape((order.user_id.name or "")[:20]),
+                "__LR_NOTE__": note_html,
+                "__LR_ITEMS__": Markup("").join(rows),
+                "__LR_TOTAL__": f"{total:.2f}",
+            },
         )
