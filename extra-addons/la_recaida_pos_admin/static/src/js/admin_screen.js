@@ -476,6 +476,48 @@ export class LrAdminScreen extends Component {
         reader.readAsText(file, "utf-8");
     }
 
+    async exportStaff() {
+        try {
+            const content = await this.orm.call("hr.employee", "lr_employee_export", [
+                this.pos.config.id,
+            ]);
+            const blob = new Blob([content], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `la_recaida_employees_${this.pos.config.id}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
+    }
+
+    importStaff(ev) {
+        const file = ev.target.files?.[0];
+        if (!file) {
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+            try {
+                const summary = await this.orm.call("hr.employee", "lr_employee_import", [
+                    this.pos.config.id,
+                    String(reader.result || ""),
+                ]);
+                this.pos.notification.add(
+                    `Personal importado: ${summary.empleados_creados} creados, ${summary.empleados_actualizados} actualizados, ${summary.turnos_importados} turnos; ${summary.turnos_omitidos} omitidos.`,
+                    { type: "success" }
+                );
+            } catch (error) {
+                this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+            }
+        };
+        reader.readAsText(file, "utf-8");
+    }
+
     async loadChecks() {
         if (!this.orm) {
             return;

@@ -68,6 +68,8 @@ export class LrEmployeeScreen extends Component {
             draft: this.blankDraft(),
             saving: false,
             toast: "",
+            myTurno: false,
+            turnoBusy: false,
         });
         this._toastTimer = null;
         onMounted(() => this.load());
@@ -111,11 +113,39 @@ export class LrEmployeeScreen extends Component {
                 "lr_pos_employee_directory",
                 [this.pos.config.id, this.state.archived]
             );
+            this.state.myTurno = await this.orm.call(
+                "lr.turno.asignado",
+                "lr_pos_turno_pending",
+                [this.pos.config.id]
+            ).catch(() => false);
         } catch (error) {
             this.state.data = null;
             this.state.error = errorMessage(error, "No se pudo cargar el personal.");
         } finally {
             this.state.loading = false;
+        }
+    }
+
+    async confirmTurno() {
+        if (!this.state.myTurno || this.state.turnoBusy) {
+            return;
+        }
+        this.state.turnoBusy = true;
+        try {
+            await this.orm.call("lr.turno.asignado", "lr_pos_turno_confirm", [
+                this.pos.config.id,
+                this.state.myTurno.turno_id,
+            ]);
+            this.state.myTurno = await this.orm.call(
+                "lr.turno.asignado",
+                "lr_pos_turno_pending",
+                [this.pos.config.id]
+            );
+            this.showToast("Turno confirmado.");
+        } catch (error) {
+            this.showToast(errorMessage(error, "No se pudo confirmar el turno."));
+        } finally {
+            this.state.turnoBusy = false;
         }
     }
 

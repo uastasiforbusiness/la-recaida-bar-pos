@@ -3,6 +3,7 @@ from . import hr_employee_actor
 from . import hr_employee_overtime
 from . import hr_employee_approval
 from . import hr_employee_pos
+from . import lr_employee_backup
 from . import hr_employee_public
 from . import lr_overtime
 from . import lr_turno_asignado

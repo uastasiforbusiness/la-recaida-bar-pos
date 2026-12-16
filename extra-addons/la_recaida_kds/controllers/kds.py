@@ -384,7 +384,6 @@ CUENTA = """<!DOCTYPE html>
 @page { size: 80mm auto; margin: 2mm; }
 body { width: 72mm; margin: 0; font-family: "DejaVu Sans Mono", monospace; font-size: 12px; color: #000; }
 h1 { font-size: 16px; text-align: center; margin: 0 0 1mm; letter-spacing: 1px; }
-.sub { text-align: center; font-size: 10px; margin-bottom: 2mm; }
 .meta { display: flex; justify-content: space-between; font-size: 12px; }
 hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 .item { display: flex; justify-content: space-between; gap: 2mm; margin: 1.5mm 0; font-size: 13px; }
@@ -397,7 +396,6 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
 </style></head><body class="lr-app">
 <h1>__LR_BUSINESS__</h1>
-<div class="sub">CANTARITOS · CERVEZAS</div>
 <div class="meta"><span>__LR_TABLE__</span><span>__LR_TIME__</span></div>
  <div class="meta"><span>__LR_ORDER_NAME__</span><span>__LR_WAITER__</span></div>
  <hr/>

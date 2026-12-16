@@ -765,6 +765,14 @@
                                     <input type="file" accept="application/json,.json"
                                            t-on-change="(ev) => this.importConfig(ev)"/>
                                 </label>
+                                <button type="button" class="lr-admin-btn-small"
+                                        t-on-click="() => this.exportStaff()">Exportar personal</button>
+                                <label class="lr-admin-btn-small lr-admin-file-btn">
+                                    Importar personal
+                                    <input type="file" accept="application/json,.json"
+                                           t-on-change="(ev) => this.importStaff(ev)"/>
+                                </label>
+
                                 <button type="button" class="lr-admin-btn-primary"
                                         t-att-disabled="this.state.configSaving"
                                         t-on-click="() => this.saveConfig()"

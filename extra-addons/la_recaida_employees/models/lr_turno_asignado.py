@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
@@ -118,6 +120,40 @@ class LrTurnoAsignado(models.Model):
                     self.env._("Solo se confirma un turno publicado.")
                 )
             turno.write({"employee_confirmed": True, "confirmed_at": now})
+
+    @api.model
+    def lr_pos_turno_pending(self, config_id):
+        try:
+            config_id = int(config_id)
+        except (TypeError, ValueError):
+            raise UserError(self.env._("El punto de venta no es válido."))
+        config = self.env["pos.config"].browse(config_id).exists()
+        if not config:
+            raise UserError(self.env._("El punto de venta no es válido."))
+        actor = self.env["hr.employee"]._lr_actor_employee(config)
+        if not actor:
+            return False
+        cutoff = fields.Datetime.now() - timedelta(days=1)
+        turno = self.search(
+            [
+                ("employee_id", "=", actor.id),
+                ("config_id", "=", config.id),
+                ("state", "=", "published"),
+                ("employee_confirmed", "=", False),
+                ("check_in_planned", ">=", cutoff),
+                ("active", "=", True),
+            ],
+            order="check_in_planned asc",
+            limit=1,
+        )
+        if not turno:
+            return False
+        return {
+            "turno_id": turno.id,
+            "check_in": fields.Datetime.to_string(turno.check_in_planned)[:16],
+            "check_out": fields.Datetime.to_string(turno.check_out_planned)[:16],
+            "confirmed": False,
+        }
 
     @api.model
     def lr_pos_turno_confirm(self, config_id, turno_id):

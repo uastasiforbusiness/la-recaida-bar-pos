@@ -14,6 +14,12 @@
                     <p t-if="this.state.data" t-out="this.state.data.company"/>
                     <p t-else="">Empleados y turnos del POS</p>
                 </div>
+                <div class="lr-emp-att-btn" t-if="this.state.myTurno">
+                    <span>Tu turno: <t t-out="this.state.myTurno.check_in.slice(11, 16)"/> → <t t-out="this.state.myTurno.check_out.slice(11, 16)"/></span>
+                    <button type="button" class="lr-emp-att-main"
+                            t-att-disabled="this.state.turnoBusy"
+                            t-on-click="() => this.confirmTurno()">Confirmar turno</button>
+                </div>
                 <button type="button" class="lr-emp-refresh"
                         t-att-disabled="this.state.loading"
                         t-on-click="() => this.refresh()">Actualizar</button>

@@ -117,9 +117,50 @@ class TestTurnoAsignado(TransactionCase):
         self.assertTrue(turno.employee_confirmed)
         self.assertTrue(turno.confirmed_at)
 
+    def test_pos_turno_pending_without_actor_returns_false(self):
+        turno = self._turno(
+            self.employee,
+            datetime(2026, 12, 16, 13, 0),
+            datetime(2026, 12, 16, 17, 0),
+            state="published",
+        )
+        pending = self.env["lr.turno.asignado"].with_context(
+            current_cashier_id=False
+        ).lr_pos_turno_pending(self.config.id)
+        self.assertFalse(pending)
+        self.assertFalse(turno.employee_confirmed)
+
+    def test_pos_turno_pending_returns_only_actor_shift(self):
+        turno = self._turno(
+            self.employee,
+            datetime(2026, 12, 16, 13, 0),
+            datetime(2026, 12, 16, 17, 0),
+            state="published",
+        )
+        self.assertFalse(
+            self.env["lr.turno.asignado"]
+            .with_context(current_cashier_id=self.other_employee.id)
+            .lr_pos_turno_pending(self.config.id)
+        )
+        pending = self.env["lr.turno.asignado"].with_context(
+            current_cashier_id=self.employee.id
+        ).lr_pos_turno_pending(self.config.id)
+        self.assertEqual(pending["turno_id"], turno.id)
+        self.assertFalse(pending["confirmed"])
+        self.env["lr.turno.asignado"].with_context(
+            current_cashier_id=self.employee.id
+        ).lr_pos_turno_confirm(self.config.id, turno.id)
+        self.assertFalse(
+            self.env["lr.turno.asignado"]
+            .with_context(current_cashier_id=self.employee.id)
+            .lr_pos_turno_pending(self.config.id)
+        )
+
     def test_pos_confirm_requires_assigned_employee(self):
         turno = self._turno(
-            self.employee, datetime(2026, 12, 14, 13, 0), datetime(2026, 12, 14, 17, 0)
+            self.employee,
+            datetime(2026, 12, 14, 13, 0),
+            datetime(2026, 12, 14, 17, 0),
         )
         turno.action_publish()
         with self.assertRaises(AccessError):

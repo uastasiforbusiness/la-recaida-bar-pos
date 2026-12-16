@@ -101,6 +101,7 @@ class TestKdsComandas(CommonPosTest):
         cuenta = KdsController()._kds_cuenta_html(order)
         self.assertIn("QA Negocio SA", cuenta)
         self.assertIn("Precios con IVA incluido", cuenta)
+        self.assertNotIn("CANTARITOS", cuenta)
 
         subtotal_order = SimpleNamespace(
             config_id=SimpleNamespace(iface_tax_included="subtotal")
