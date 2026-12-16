@@ -3,6 +3,7 @@ import ipaddress
 from odoo import api, models
 from odoo.exceptions import UserError
 
+from odoo.addons.la_recaida_base.models.lr_print_transport import USB_DEVICE_RE
 
 class PosConfig(models.Model):
     _inherit = "pos.config"
