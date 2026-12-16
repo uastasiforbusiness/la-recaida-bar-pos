@@ -71,7 +71,7 @@ class TestKdsComandas(CommonPosTest):
         )
         order.write({"general_customer_note": "<script>alert(1)</script>"})
         html = KdsController()._kds_ticket_html(order, "bar")
-        self.assertIn("La Recaída Bar", html)
+        self.assertIn(order.config_id.company_id.name, html)
         self.assertIn("&lt;b&gt;sin cebolla&lt;/b&gt;", html)
         self.assertNotIn("<b>sin cebolla</b>", html)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
@@ -85,11 +85,33 @@ class TestKdsComandas(CommonPosTest):
         )
         order.write({"general_customer_note": "<script>alert(1)</script>"})
         html = KdsController()._kds_cuenta_html(order)
-        self.assertIn("La Recaída Bar", html)
+        self.assertIn(order.config_id.company_id.name, html)
         self.assertIn("&lt;b&gt;sin cebolla&lt;/b&gt;", html)
         self.assertNotIn("<b>sin cebolla</b>", html)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
         self.assertNotIn("<script>alert(1)</script>", html)
+
+    def test_printed_business_name_and_tax_legend_come_from_config(self):
+        # Nombre y leyenda de IVA salen de la configuracion, no de literales:
+        # otro negocio/impuestos en otra terminal no imprime datos del bar.
+        order = self._create_order()
+        config = order.config_id
+        config.company_id.write({"name": "QA Negocio SA"})
+        cuenta = KdsController()._kds_cuenta_html(order)
+        self.assertIn("QA Negocio SA", cuenta)
+        self.assertIn("Precios con IVA incluido", cuenta)
+
+        config.write({"iface_tax_included": "subtotal"})
+        cuenta = KdsController()._kds_cuenta_html(order)
+        self.assertIn("Precios sin IVA incluido", cuenta)
+        self.assertNotIn("Precios con IVA incluido", cuenta)
+
+        ticket = KdsController()._kds_ticket_html(order, "bar")
+        self.assertIn("QA Negocio SA", ticket)
+        payload = self.env["kds.printer"]._ticket_bytes(
+            order, "bar", order.lines
+        )
+        self.assertIn("QA Negocio SA", payload.decode("cp437"))
 
     def test_client_cannot_clear_kds_sent_at(self):
         line = self._create_order().lines
@@ -248,13 +270,13 @@ class TestKdsComandas(CommonPosTest):
         text = payload.decode("cp437")
         self.assertIn("NOTA CLIENTE", text)
         self.assertIn("SIN CEBOLLA QA", text)
-        self.assertIn("La Recaída Bar", text)
+        self.assertIn(order.config_id.company_id.name, text)
 
         from odoo.addons.la_recaida_kds.controllers.kds import KdsController
 
         html = KdsController()._kds_ticket_html(order, "bar")
         self.assertIn("SIN CEBOLLA QA", html)
-        self.assertIn("La Recaída Bar", html)
+        self.assertIn(order.config_id.company_id.name, html)
 
     def test_thermal_delta_prints_only_added_line(self):
         order = self._create_order()

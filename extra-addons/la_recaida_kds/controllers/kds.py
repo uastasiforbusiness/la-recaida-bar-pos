@@ -44,6 +44,19 @@ def _order_label(order):
     return "Mostrador"
 
 
+def _lr_business_name(order):
+    """Nombre del negocio para documentos impresos: la compañía del POS."""
+    config = order.config_id
+    return (config.company_id.name or config.name or "").strip()
+
+
+def _lr_tax_legend(order):
+    """Leyenda fiscal según cómo muestra impuestos la configuración."""
+    if order.config_id.iface_tax_included == "subtotal":
+        return "Precios sin IVA incluido · ¡Gracias por su visita!"
+    return "Precios con IVA incluido · ¡Gracias por su visita!"
+
+
 def _line_modifiers(line):
     names = line.attribute_value_ids.mapped("display_name")
     for custom in line.custom_attribute_value_ids:
@@ -353,7 +366,7 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
  .foot { text-align: center; font-size: 10px; margin-top: 3mm; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
 </style></head><body class="lr-app">
-<h1>La Recaída Bar</h1>
+<h1>%(business)s</h1>
 <div class="meta"><span>%(table)s</span><span>%(station)s</span></div>
  <div class="meta"><span>%(time)s</span><span>%(order_name)s</span></div>
  <hr/>
@@ -383,7 +396,7 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 .foot { text-align: center; font-size: 10px; margin-top: 3mm; }
 @media screen { body { background: #fff; margin: 10px auto; padding: 8px; border: 1px solid #ddd; } }
 </style></head><body class="lr-app">
-<h1>La Recaída Bar</h1>
+<h1>__LR_BUSINESS__</h1>
 <div class="sub">CANTARITOS · CERVEZAS</div>
 <div class="meta"><span>__LR_TABLE__</span><span>__LR_TIME__</span></div>
  <div class="meta"><span>__LR_ORDER_NAME__</span><span>__LR_WAITER__</span></div>
@@ -392,7 +405,7 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
  __LR_ITEMS__
 <hr/>
 <div class="total"><span>TOTAL</span><span>$__LR_TOTAL__</span></div>
-<div class="foot">Precios con IVA incluido · ¡Gracias por su visita!</div>
+<div class="foot">__LR_TAX_LEGEND__</div>
 <script>window.addEventListener("load", () => setTimeout(() => window.print(), 300));</script>
 </body></html>"""
 
@@ -638,6 +651,7 @@ class KdsController(http.Controller):
             name for name in ticket_orders.mapped("name") if name
         )
         return TICKET % {
+            "business": escape(_lr_business_name(order)),
             "table": escape(table),
             "station": STATIONS[station],
             "time": fields.Datetime.context_timestamp(order, fields.Datetime.now()).strftime("%H:%M"),
@@ -710,6 +724,8 @@ class KdsController(http.Controller):
         return _render_template(
             CUENTA,
             {
+                "__LR_BUSINESS__": escape(_lr_business_name(order)),
+                "__LR_TAX_LEGEND__": escape(_lr_tax_legend(order)),
                 "__LR_TABLE__": escape(table),
                 "__LR_TIME__": fields.Datetime.context_timestamp(
                     order, fields.Datetime.now()

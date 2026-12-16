@@ -27,25 +27,60 @@ class PosOrder(models.Model):
                 self.env._("Abre la gaveta antes de cobrar en efectivo.")
             )
 
+    def _lr_cash_implicated_method_ids(self, payments):
+        """Métodos de pago que un `payment_ids` puede afectar.
+
+        (0, 1) traen el método en el dict; (4) y (6) enlazan pagos
+        existentes; (5) vacía los actuales de la orden.
+        """
+        method_ids = []
+        payment_ids = []
+        for command in payments or []:
+            if not isinstance(command, (list, tuple)) or not command:
+                continue
+            op = command[0]
+            if op in (0, 1):
+                if len(command) > 2 and isinstance(command[2], dict):
+                    method_ids.append(command[2].get("payment_method_id"))
+            elif op == 4:
+                if len(command) > 1:
+                    payment_ids.append(command[1])
+            elif op == 5:
+                method_ids.extend(self.mapped("payment_ids.payment_method_id").ids)
+            elif op == 6:
+                if len(command) > 2 and isinstance(command[2], (list, tuple)):
+                    payment_ids.extend(command[2])
+        if payment_ids:
+            method_ids.extend(
+                self.env["pos.payment"].browse(payment_ids).exists().mapped(
+                    "payment_method_id"
+                ).ids
+            )
+        return [method_id for method_id in method_ids if method_id]
+
     def _lr_check_cash_pay_capability(self, vals):
         if lr_is_skip_capacity(self.env.context):
             return
         payments = vals.get("payment_ids")
-        if not payments or not any(command[0] in (0, 1, 4) for command in payments):
-            return
-        method_ids = [
-            command[2].get("payment_method_id")
+        if not payments or not any(
+            isinstance(command, (list, tuple))
+            and command
+            and command[0] in (0, 1, 4, 5, 6)
             for command in payments
-            if command[0] in (0, 1) and isinstance(command[2], dict)
-        ]
+        ):
+            return
         cash_methods = self.env["pos.payment.method"].browse(
-            [method_id for method_id in method_ids if method_id]
+            self._lr_cash_implicated_method_ids(payments)
         )
         if not cash_methods.filtered(lambda method: method.type == "cash"):
             return
         config = self.mapped("config_id")[:1]
         actor = self.env["hr.employee"]._lr_actor_employee(config)
         if not actor:
+            if config and config.module_pos_hr:
+                raise AccessError(
+                    self.env._("El cobro se hace en Punto de venta con un cajero.")
+                )
             return
         session = self.mapped("session_id")[:1]
         drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)

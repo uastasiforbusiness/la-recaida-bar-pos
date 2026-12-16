@@ -219,6 +219,104 @@ class TestPosCapabilityGuards(TransactionCase):
             current_cashier_id=self.cashier.id
         )._lr_check_pay_capability({"payment_ids": [(4, 1)]})
 
+    def test_b4_pay_capability_blocks_clear_and_set_commands(self):
+        # (5, 0, 0) vacia los pagos y (6, 0, [ids]) los reemplaza: ambos
+        # alteran el cobro igual que (0, 1, 4) y deben pasar el mismo guard.
+        self.cashier.sudo().write({"lr_can_pay": False})
+        for payload in ([(5, 0, 0)], [(6, 0, [1])]):
+            with self.assertRaises(AccessError, msg="Bypass con %r" % (payload,)):
+                self.order.with_context(
+                    current_cashier_id=self.cashier.id
+                )._lr_check_pay_capability({"payment_ids": payload})
+        self.cashier.sudo().write({"lr_can_pay": True})
+        for payload in ([(5, 0, 0)], [(6, 0, [1])]):
+            self.order.with_context(
+                current_cashier_id=self.cashier.id
+            )._lr_check_pay_capability({"payment_ids": payload})
+
+    def test_b4_pay_without_actor_is_denied(self):
+        # Sin empleado actor (usuario sin empleado y sin current_cashier_id)
+        # el cobro se deniega: fail-closed. El centinela interno sigue
+        # permitiendo operaciones de servidor (split, cierres).
+        no_actor = new_test_user(
+            self.env,
+            login="qa_lr_pay_no_actor",
+            groups="base.group_user,point_of_sale.group_pos_user",
+            company_id=self.company.id,
+            company_ids=[(6, 0, [self.company.id])],
+        )
+        with self.assertRaises(AccessError):
+            self.order.with_user(no_actor)._lr_check_pay_role([(4, 1)])
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                current_cashier_id=False
+            )._lr_check_pay_capability({"payment_ids": [(4, 1)]})
+        self.order.with_user(no_actor).with_context(
+            **lr_skip_capacity_context()
+        )._lr_check_pay_capability({"payment_ids": [(4, 1)]})
+        self.order.with_user(no_actor).with_context(
+            **lr_skip_capacity_context()
+        )._lr_check_pay_role([(4, 1)])
+
+    def test_create_with_payment_requires_pay_role_and_capability(self):
+        # Al crear la orden el POS puede traer pagos (sync offline): el
+        # guard debe resolverse contra el config del vals, no contra el
+        # recordset vacio de create().
+        payment_method = self.config.payment_method_ids[:1] or self.env[
+            "pos.payment.method"
+        ].search([], limit=1)
+        self.assertTrue(payment_method)
+        vals = {
+            "session_id": self.session.id,
+            "config_id": self.config.id,
+            "amount_tax": 0,
+            "amount_total": 50.0,
+            "amount_paid": 50.0,
+            "amount_return": 0,
+            "state": "draft",
+            "payment_ids": [
+                (0, 0, {"payment_method_id": payment_method.id, "amount": 50.0})
+            ],
+        }
+        with self.assertRaises(AccessError):
+            self.env["pos.order"].with_context(
+                current_cashier_id=self.supervisor.id
+            ).create(dict(vals))
+        self.cashier.sudo().write({"lr_can_pay": False})
+        with self.assertRaises(AccessError):
+            self.env["pos.order"].with_context(
+                current_cashier_id=self.cashier.id
+            ).create(dict(vals))
+        self.cashier.sudo().write({"lr_can_pay": True})
+        order = self.env["pos.order"].with_context(
+            current_cashier_id=self.cashier.id
+        ).create(dict(vals))
+        self.assertTrue(order.payment_ids)
+
+    def test_sync_pay_role_resolves_terminal_cashier(self):
+        # Rol y capacidad deben resolver al mismo actor: el operador de la
+        # terminal (`current_cashier_id` + sesion abierta), no el empleado
+        # del usuario autenticado. Con `current_cashier_id=False` no hay
+        # actor y el rol es "none" (fail-closed).
+        user = new_test_user(
+            self.env,
+            login="qa_lr_sync_actor_user",
+            groups="base.group_user,point_of_sale.group_pos_user",
+            company_id=self.company.id,
+            company_ids=[(6, 0, [self.company.id])],
+        )
+        self.supervisor.write({"user_id": user.id})
+        order = self.order.with_user(user).with_context(
+            current_cashier_id=self.cashier.id
+        )
+        self.assertEqual(order._lr_sync_pay_role(), "cashier")
+        order_no_actor = self.order.with_user(user).with_context(
+            current_cashier_id=False
+        )
+        self.assertEqual(order_no_actor._lr_sync_pay_role(), "none")
+        with self.assertRaises(AccessError):
+            order_no_actor._lr_check_pay_role([(4, 1)])
+
     def test_write_without_payment_ids_does_not_raise(self):
         # Regresion comanda: el sync del POS escribe la orden sin pagos
         # (p. ej. partner_id al sincronizar una orden en preparacion).

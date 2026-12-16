@@ -1,6 +1,10 @@
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 
+from odoo.addons.la_recaida_employees.models._security import (
+    lr_skip_capacity_context,
+)
+
 
 @tagged("post_install", "-at_install")
 class TestCashDrawer(TransactionCase):
@@ -238,6 +242,53 @@ class TestCashDrawer(TransactionCase):
             )._lr_check_cash_pay_capability(payload)
         self.order.with_context(
             current_cashier_id=self.cashier.id
+        )._lr_check_cash_pay_capability(payload)
+
+    def test_cash_clear_or_set_payment_requires_capability(self):
+        # (5, 0, 0) y (6, 0, [ids]) sobre un pago en efectivo existente
+        # tambien quedan bajo el guard de gaveta/capacidad.
+        self._open()
+        order = self.env["pos.order"].with_context(
+            current_cashier_id=self.cashier.id
+        ).create(
+            {
+                "session_id": self.session.id,
+                "config_id": self.config.id,
+                "amount_tax": 0,
+                "amount_total": 50.0,
+                "amount_paid": 50.0,
+                "amount_return": 0,
+                "state": "draft",
+                "payment_ids": [
+                    (0, 0, {"payment_method_id": self.cash_pm.id, "amount": 50.0})
+                ],
+            }
+        )
+        payment = order.payment_ids[0]
+        for payload in ([(5, 0, 0)], [(6, 0, [payment.id])]):
+            with self.assertRaises(AccessError, msg="Bypass con %r" % (payload,)):
+                order.with_context(
+                    current_cashier_id=self.other.id
+                )._lr_check_cash_pay_capability({"payment_ids": payload})
+            order.with_context(
+                current_cashier_id=self.cashier.id
+            )._lr_check_cash_pay_capability({"payment_ids": payload})
+
+    def test_cash_payment_without_actor_is_denied(self):
+        # Sin empleado actor, un pago en efectivo se deniega igual que en
+        # employees; el centinela interno sigue pasando.
+        self._open()
+        payload = {
+            "payment_ids": [
+                (0, 0, {"payment_method_id": self.cash_pm.id, "amount": 50.0})
+            ]
+        }
+        with self.assertRaises(AccessError):
+            self.order.with_context(
+                current_cashier_id=False
+            )._lr_check_cash_pay_capability(payload)
+        self.order.with_context(
+            **lr_skip_capacity_context()
         )._lr_check_cash_pay_capability(payload)
 
     def test_write_payment_blocked_does_not_persist(self):

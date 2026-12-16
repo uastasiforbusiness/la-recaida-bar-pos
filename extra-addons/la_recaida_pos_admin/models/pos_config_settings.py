@@ -145,6 +145,9 @@ class PosConfig(models.Model):
             },
             "checklist": self._lr_admin_checklist(config),
             "can_edit": self._lr_admin_is_manager(),
+            # El core (`_check_header_footer`) solo deja header/footer a
+            # administradores, no a encargados POS: la UI lo refleja.
+            "can_edit_header_footer": self.env.is_admin(),
         }
 
     @api.model
@@ -343,8 +346,21 @@ class PosConfig(models.Model):
                 # en base64 para no reescribir el logo en cada guardado.
                 elif hasattr(current, "to_base64"):
                     current = current.to_base64() if current else False
-                if current != value:
+                # False y "" son el mismo vacio en textos/banderas: sin
+                # esto, un roundtrip sin cambios escribiria el header.
+                if current != value and (current or value):
                     write_vals[field_name] = value
+        # Un encargado POS que no es administrador del sistema no puede
+        # tocar header/footer (guard del core): rechazar claro y sin
+        # aplicar el resto del guardado, en vez del AccessError tardio.
+        if {"use_header_or_footer", "receipt_header", "receipt_footer"} & (
+            write_vals.keys()
+        ) and not self.env.is_admin():
+            raise UserError(
+                self.env._(
+                    "Solo un administrador puede editar el encabezado y el pie del ticket."
+                )
+            )
         if write_vals:
             config.write(write_vals)
 

@@ -399,22 +399,23 @@
                                 <h2>Formato de ticket</h2>
                             </div>
                             <label class="lr-admin-check">
-                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit"
+                                <input type="checkbox" t-att-disabled="!this.state.config.can_edit or !this.state.config.can_edit_header_footer"
                                        t-att-checked="this.state.config.values.use_header_or_footer"
                                        t-on-change="(ev) => this.setConfigField('use_header_or_footer', ev.target.checked)"/>
                                 <span>Encabezado y pie propios</span>
                             </label>
+                            <p class="lr-admin-hint" t-if="!this.state.config.can_edit_header_footer">Solo un administrador puede editar el encabezado y el pie del ticket.</p>
                             <p class="lr-admin-hint" t-if="!this.state.config.values.use_header_or_footer">Activa la casilla para escribir el encabezado y el pie.</p>
                             <label class="lr-admin-field" t-if="this.state.config.values.use_header_or_footer">
                                 <span>Encabezado del ticket</span>
-                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
+                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit or !this.state.config.can_edit_header_footer"
                                           placeholder="Ej. La Recaída Bar, RFC y teléfono"
                                           t-att-value="this.state.config.values.receipt_header"
                                           t-on-input="(ev) => this.setConfigField('receipt_header', ev.target.value)"></textarea>
                             </label>
                             <label class="lr-admin-field" t-if="this.state.config.values.use_header_or_footer">
                                 <span>Pie del ticket</span>
-                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit"
+                                <textarea rows="2" t-att-disabled="!this.state.config.can_edit or !this.state.config.can_edit_header_footer"
                                           placeholder="Ej. Gracias por su visita"
                                           t-att-value="this.state.config.values.receipt_footer"
                                           t-on-input="(ev) => this.setConfigField('receipt_footer', ev.target.value)"></textarea>

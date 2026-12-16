@@ -386,6 +386,43 @@ class TestAdminServices(TransactionCase):
         with self.assertRaises(UserError):
             config.lr_config_save(config.id, {"custom_logo": "no-es-base64"})
 
+    def test_manager_non_admin_cannot_change_receipt_header_footer(self):
+        # El core solo deja header/footer a administradores
+        # (`_check_header_footer`). La consola debe rechazarlo claro y sin
+        # escribir nada mas del mismo guardado.
+        data = self.config.with_user(self.manager).lr_config_data(self.config.id)
+        self.assertTrue(data["can_edit"])
+        self.assertFalse(data["can_edit_header_footer"])
+        self.env["pos.config"].browse(self.config.id).write({"lr_theme": "dark"})
+        with self.assertRaises(UserError):
+            self.config.with_user(self.manager).lr_config_save(
+                self.config.id,
+                {
+                    "use_header_or_footer": True,
+                    "receipt_header": "Encabezado de manager",
+                    "lr_theme": "light",
+                },
+            )
+        self.assertEqual(
+            self.env["pos.config"].browse(self.config.id).lr_theme, "dark"
+        )
+        # Sin tocar header/footer, el manager si puede guardar.
+        self.config.with_user(self.manager).lr_config_save(
+            self.config.id, {"lr_theme": "light"}
+        )
+        self.assertEqual(
+            self.env["pos.config"].browse(self.config.id).lr_theme, "light"
+        )
+
+    def test_admin_can_change_receipt_header_footer(self):
+        data = self.config.lr_config_data(self.config.id)
+        self.assertTrue(data["can_edit_header_footer"])
+        self.config.lr_config_save(
+            self.config.id,
+            {"use_header_or_footer": True, "receipt_header": "Encabezado admin"},
+        )
+        self.assertEqual(self.config.receipt_header, "Encabezado admin")
+
     def test_spanish_config_labels(self):
         selections = self.config.lr_config_data(self.config.id)["selections"]
         self.assertEqual(

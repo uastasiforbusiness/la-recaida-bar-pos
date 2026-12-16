@@ -65,6 +65,55 @@ _LR_CONFIG_ADMIN_FIELDS = (
     "custom_receipt_address",
     "custom_logo",
     "custom_logo_name",
+    # Caja: tolerancias de cierre y redondeo no las fija un cajero
+    "amount_authorized_diff",
+    "set_maximum_difference",
+    "rounding_method",
+    "cash_rounding",
+    "only_round_cash_method",
+    "default_bill_ids",
+    # Margenes y costos: solo encargados
+    "is_margins_costs_accessible_to_every_user",
+    # Tokens y confianza entre terminales
+    "access_token",
+    "trusted_config_ids",
+    # Quien es "encargado"/usuario ante el core (restrict_price_control)
+    "group_pos_manager_id",
+    "group_pos_user_id",
+    # Fiscalidad del POS
+    "fiscal_position_ids",
+    "default_fiscal_position_id",
+    "tax_regime_selection",
+    "default_partner_id",
+    # Ruteo de impresion y dispositivos
+    "preparation_printer_ids",
+    "receipt_printer_ids",
+    "use_order_printer",
+    "other_devices",
+    "preparation_devices",
+    "customer_display_bg_img",
+    "customer_display_bg_img_name",
+    # Descuentos, presets y validacion de pagos
+    "manual_discount",
+    "use_presets",
+    "default_preset_id",
+    "available_preset_ids",
+    "auto_validate_electronic_payment",
+    # Propina: porcentajes por defecto
+    "tip_percentage_1",
+    "tip_percentage_2",
+    "tip_percentage_3",
+    # Catalogo: categorias y listas disponibles
+    "iface_available_categ_ids",
+    "available_pricelist_ids",
+    # Toggles de modulo del POS
+    "module_pos_restaurant",
+    "module_pos_avatax",
+    "module_pos_discount",
+    "module_pos_appointment",
+    "module_pos_sms",
+    # Desactivar el POS es decision de un encargado
+    "active",
 )
 
 
