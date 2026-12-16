@@ -973,7 +973,9 @@ export class LrAdminScreen extends Component {
         return {
             id: null,
             name: "",
+            printer_type: "epson_epos",
             printer_ip: "",
+            usb_path: "",
             use_lna: true,
             use_cashdrawer: false,
             paper_size: "80",
@@ -985,7 +987,9 @@ export class LrAdminScreen extends Component {
         this.state.receiptDraft = {
             id: printer.id,
             name: printer.name || "",
+            printer_type: printer.printer_type || "epson_epos",
             printer_ip: printer.printer_ip || "",
+            usb_path: printer.usb_path || "",
             use_lna: Boolean(printer.use_lna),
             use_cashdrawer: Boolean(printer.use_cashdrawer),
             paper_size: printer.paper_size || "80",
@@ -1018,6 +1022,7 @@ export class LrAdminScreen extends Component {
                 {
                     name: draft.name,
                     printer_ip: draft.printer_ip,
+                    usb_path: draft.usb_path,
                     use_lna: draft.use_lna,
                     use_cashdrawer: draft.use_cashdrawer,
                     paper_size: draft.paper_size,

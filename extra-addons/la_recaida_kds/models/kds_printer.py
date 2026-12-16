@@ -10,17 +10,16 @@ from odoo.sql_db import db_connect
 from odoo.tools.binary import BinaryBytes
 from odoo.exceptions import AccessError, UserError, ValidationError
 
+from odoo.addons.la_recaida_base.models.lr_print_transport import (
+    USB_DEVICE_RE,
+    lr_send_escpos,
+)
+
 _logger = logging.getLogger(__name__)
 
 # Ancho de papel 80 mm = 48 columnas. En negrita (doble ancho) caben 24.
 COLS = 48
 COLS_BOLD = 24
-
-# Rutas permitidas para una impresora USB: solo nodos de dispositivo, nunca
-# una ruta arbitraria (la ruta se escribe desde la UI y no puede servir para
-# escribir archivos del contenedor).
-USB_DEVICE_RE = re.compile(r"^/dev/(?:usb/lp|ttyUSB|ttyACM|lp)\d+$")
-
 
 def _enc(text):
     """Codifica para ESC/POS en la codepage PC437 (cubre acentos en español).
@@ -148,7 +147,7 @@ class KdsPrinter(models.Model):
         if failed:
             raise UserError(
                 self.env._(
-                    "No se pudo conectar con: %s. Revisa IP, puerto y red.",
+                    "No se pudo conectar con: %s. Revisa la conexión de la impresora.",
                     ", ".join(failed),
                 )
             )
@@ -238,7 +237,11 @@ class KdsPrinter(models.Model):
         El payload se arma aquí (dentro de la transacción); el socket se abre
         en un hilo por impresora una vez confirmado el commit. Así el sync del
         POS no espera a la impresora y una transacción abortada no imprime.
+        Solo atiende estaciones de comanda (Barra/Cocina); el recibo y el
+        cajón pertenecen a `pos.printer` de Caja.
         """
+        if station not in ("bar", "kitchen"):
+            return False
         printers = self.search(
             [
                 ("station", "=", station),

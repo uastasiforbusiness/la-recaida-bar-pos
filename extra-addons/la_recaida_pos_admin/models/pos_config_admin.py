@@ -210,7 +210,16 @@ class PosConfig(models.Model):
             order="station, name",
         )
         receipt_printers = config.receipt_printer_ids.read(
-            ["name", "printer_ip", "use_lna", "use_cashdrawer", "paper_size", "timeout"],
+            [
+                "name",
+                "printer_type",
+                "printer_ip",
+                "usb_path",
+                "use_lna",
+                "use_cashdrawer",
+                "paper_size",
+                "timeout",
+            ],
             load=False,
         )
         product_count = self.env["product.template"].search_count(

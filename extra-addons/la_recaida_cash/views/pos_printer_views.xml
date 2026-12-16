@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_printer_form_lr_usb" model="ir.ui.view">
+        <field name="name">pos.printer.form.lr.usb</field>
+        <field name="model">pos.printer</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_printer_form"/>
+        <field name="arch" type="xml">
+            <field name="printer_ip" position="after">
+                <field name="usb_path"
+                       invisible="printer_type != 'lr_usb_escpos'"
+                       required="printer_type == 'lr_usb_escpos'"
+                       placeholder="/dev/usb/lp0"/>
+            </field>
+            <field name="use_lna" position="attributes">
+                <attribute name="invisible">printer_type == 'lr_usb_escpos'</attribute>
+            </field>
+        </field>
+    </record>
+</odoo>

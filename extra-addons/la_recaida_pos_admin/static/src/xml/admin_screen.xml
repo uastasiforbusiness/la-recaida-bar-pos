@@ -374,12 +374,12 @@
                             <div class="lr-admin-card-head"><h2>Recibos de Caja</h2></div>
                             <table class="lr-admin-table">
                                 <thead>
-                                    <tr><th>Impresora</th><th>Dirección</th><th>Red local</th><th>Cajón</th><th>Papel</th><th>Espera (ms)</th><th></th></tr>
+                                    <tr><th>Impresora</th><th>Dirección / Ruta USB</th><th>Red local</th><th>Cajón</th><th>Papel</th><th>Espera (ms)</th><th></th></tr>
                                 </thead>
                                 <tbody>
                                     <tr t-foreach="this.state.data.receipt_printers" t-as="printer" t-key="printer.id">
                                         <td t-out="printer.name"/>
-                                        <td t-out="printer.printer_ip || '—'"/>
+                                        <td t-out="printer.printer_type === 'lr_usb_escpos' ? (printer.usb_path || '—') : (printer.printer_ip || '—')"/>
                                         <td t-out="printer.use_lna ? 'Sí' : 'No'"/>
                                         <td t-out="printer.use_cashdrawer ? 'Sí' : 'No'"/>
                                         <td t-out="printer.paper_size"/>
@@ -1240,7 +1240,8 @@
                     <header class="lr-admin-dialog-head">
                         <div>
                             <h2>Editar impresora de recibos</h2>
-                            <p>Epson ePOS: dirección o dirección:puerto.</p>
+                            <p t-if="this.state.receiptDraft.printer_type === 'lr_usb_escpos'">USB ESC/POS: nodo de dispositivo del servidor.</p>
+                            <p t-else="">Epson ePOS: dirección o dirección:puerto.</p>
                         </div>
                         <button type="button" class="lr-admin-dialog-close" t-on-click="() => this.closeReceipt()" aria-label="Cerrar">×</button>
                     </header>
@@ -1250,7 +1251,13 @@
                             <input type="text" t-att-value="this.state.receiptDraft.name"
                                    t-on-input="(ev) => this.setReceiptField('name', ev.target.value)"/>
                         </label>
-                        <label class="lr-admin-field">
+                        <label class="lr-admin-field" t-if="this.state.receiptDraft.printer_type === 'lr_usb_escpos'">
+                            <span>Ruta USB</span>
+                            <input type="text" placeholder="/dev/usb/lp0"
+                                   t-att-value="this.state.receiptDraft.usb_path"
+                                   t-on-input="(ev) => this.setReceiptField('usb_path', ev.target.value)"/>
+                        </label>
+                        <label class="lr-admin-field" t-else="">
                             <span>Dirección</span>
                             <input type="text" placeholder="192.168.1.50:9103"
                                    t-att-value="this.state.receiptDraft.printer_ip"
@@ -1270,7 +1277,7 @@
                                    t-att-value="this.state.receiptDraft.timeout"
                                    t-on-input="(ev) => this.setReceiptField('timeout', this.toInt(ev.target.value, 5000))"/>
                         </label>
-                        <label class="lr-admin-check">
+                        <label class="lr-admin-check" t-if="this.state.receiptDraft.printer_type !== 'lr_usb_escpos'">
                             <input type="checkbox"
                                    t-att-checked="this.state.receiptDraft.use_lna"
                                    t-on-change="(ev) => this.setReceiptField('use_lna', ev.target.checked)"/>

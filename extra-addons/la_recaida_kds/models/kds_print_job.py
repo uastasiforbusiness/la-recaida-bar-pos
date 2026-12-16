@@ -84,7 +84,7 @@ class KdsPrintJob(models.Model):
                     }
                 )
             else:
-                vals["last_error"] = self.env._(
+                vals["last_error"] = error or self.env._(
                     "No se pudo conectar con la impresora."
                 )
                 if attempts >= self._MAX_ATTEMPTS:
