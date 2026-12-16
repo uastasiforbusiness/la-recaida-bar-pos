@@ -24,7 +24,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   positivos (`abs`, `pos_order_line.py:180` *"Line prices are always positive"*) y aplica el
   signo en `amount_total` (`refund_factor`, `pos_order.py:526-530`). La verificación debe
   comparar `ABS(o.amount_total)` contra Σ líneas o excluir refunds; si no, marca falso
-  descuadre (ver `docs/historico/I1-I17-issues.md`).
+  descuadre (ver `docs/_legacy/historico/I1-I17-issues.md`).
 
 ## I2 — IVA incluido en la config del bar
 - **Enunciado:** la config POS 2 usa `iface_tax_included = 'total'; ningún flujo suma IVA encima del precio de carta.
@@ -89,7 +89,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
 ## I7 — Mesa ocupada ⇔ órdenes abiertas
 - **Enunciado:** ninguna mesa libre con órdenes sin pagar, ni ocupada sin ellas; la ocupación se deriva de órdenes (la mesa no tiene estado de ocupación almacenado en 20).
 - **Nota (2026-12-09):** `restaurant.table.lr_floor_state` es un estado operativo manual (`cuenta pedida`, `por limpiar`, `bloqueada`) y no sustituye la ocupación. `cuenta pedida` exige al menos una orden `draft` y caduca al cobrar la última; `por limpiar` y `bloqueada` exigen la mesa sin cuentas abiertas.
-- **Permitido (decisión 2026-12-11, reabre la del 2026-12-09):** unir mesas y transferir cuentas entre mesas usan el flujo nativo de Odoo 20 (`startTransferOrder`/`transferOrder`/`mergeTableOrders` y arrastre en el plano). Sigue valiendo el invariante: la mesa origen solo queda libre cuando no le quedan órdenes abiertas, y mover o fusionar conserva líneas, notas e importes. Ver `docs/investigacion-gestion-mesas.md` §5.4.
+- **Permitido (decisión 2026-12-11, reabre la del 2026-12-09):** unir mesas y transferir cuentas entre mesas usan el flujo nativo de Odoo 20 (`startTransferOrder`/`transferOrder`/`mergeTableOrders` y arrastre en el plano). Sigue valiendo el invariante: la mesa origen solo queda libre cuando no le quedan órdenes abiertas, y mover o fusionar conserva líneas, notas e importes. Ver `docs/_legacy/investigacion-gestion-mesas.md` §5.4.
 - **Riesgo:** mesas liberadas con deuda (pérdida directa) o mesas bloqueadas sin venta (menos rotación).
 - **Verificación (SQL + QA):**
   ```sql
@@ -233,7 +233,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   WHERE pt.available_in_pos = false AND pt.lr_86_manual
     AND pt.lr_86_reason LIKE '86 por ingrediente:%';
   ```
-  QA manual: `docs/checklist-cascada-86.md`. El caso que debe fallar si se rompe el invariante: Hamburguesa cae por Carne molida, Queso también está en 86, se reactiva Carne molida → **no** debe ofrecerse reactivar Hamburguesa.
+  QA manual: `docs/_legacy/checklist-cascada-86.md`. El caso que debe fallar si se rompe el invariante: Hamburguesa cae por Carne molida, Queso también está en 86, se reactiva Carne molida → **no** debe ofrecerse reactivar Hamburguesa.
 - **Procedencia:** cada 86 deja una causa en `lr.inventory.86` (platillo, insumo, tipo `manual`/`cascada`/`stock`, motivo, usuario, fecha y `released_at`). Un platillo vuelve a la venta sólo cuando no le queda ninguna causa abierta, así que dos insumos agotados y un 86 manual conviven sin pisarse: `lr_86_reason` puede sobrescribirse, las causas no. Quitar el 86 a mano cierra todas las causas del platillo (decisión explícita del manager).
   ```sql
   -- causas abiertas por platillo (esperado: coherente con available_in_pos)
@@ -266,7 +266,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
     AND (e.approver_id IS NULL OR e.approver_id = e.employee_id);
   ```
   QA: generar un paquete de evidencia en **Auditoría La Recaída > Paquetes de evidencia** y pulsar **Verificar cadena** → `verified`; alterar una copia del CSV no cambia la base, pero un evento faltante o modificado en Odoo deja el paquete en `failed`. La verificación de la cadena se hace en la app porque el payload canónico incluye campos que no están en la tabla por separado.
-- **Procedencia:** decisión del dueño del 2026-12-12 (aprobación del I23 propuesto en `BLUEPRINT_AUDITORIA_REPORTES_LA_RECAIDA.md`), implementada en `extra-addons/la_recaida_audit`.
+- **Procedencia:** decisión del dueño del 2026-12-12 (aprobación del I23 propuesto en `docs/_legacy/raiz/BLUEPRINT_AUDITORIA_REPORTES_LA_RECAIDA.md`), implementada en `extra-addons/la_recaida_audit`.
 
 ## Automatización prioritaria
 
@@ -274,4 +274,4 @@ Convertir en test fijo (Odoo `--test-tags` o tour JS): I1, I3, I4, I8, I10, I11,
 (I22 ya cuenta con `TestLr86Cascade` y `TestLr86Release`; falta el tour de UI. I23 ya está
 cubierto por los tests de `la_recaida_audit`).
 Las demás quedan como consulta programada de solo lectura o checklist de QA en
-`docs/historico/qa-final.md` antes de cada entrega.
+`docs/_legacy/historico/qa-final.md` antes de cada entrega.

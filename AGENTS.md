@@ -80,7 +80,7 @@ Reglas obligatorias:
 5. Toda pantalla o componente nuevo va en el módulo dueño de la pantalla y se registra en
    sus assets; `branding` conserva solo tokens, tema y logo.
 6. Los estados actuales de acoplamiento están inventariados en
-   `docs/arquitectura-actual.md`; son deuda transitoria, no precedentes.
+   `docs/arquitectura.md`; son deuda transitoria, no precedentes.
 
 - Reglas duras del dominio (siempre activas, también para subagentes; detalle y
   verificación en `docs/pos-invariantes.md`):
