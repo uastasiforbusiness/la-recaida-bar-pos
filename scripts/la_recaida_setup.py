@@ -240,6 +240,15 @@ for product in env["product.template"].search(
 sale_tax = company.account_sale_tax_id
 if sale_tax and sale_tax.price_include_override != "tax_included":
     sale_tax.write({"price_include_override": "tax_included"})
+# El grupo fiscal del COA generico puede venir como "Tax 15%"; en Mexico la
+# tasa general es 16% y el recibo POS usa nombre/etiqueta del grupo.
+tax_group = sale_tax.tax_group_id if sale_tax else False
+if tax_group and sale_tax.amount == 16.0:
+    for lang in ("en_US", "es_MX"):
+        if tax_group.with_context(lang=lang).name != "IVA 16%":
+            tax_group.with_context(lang=lang).write({"name": "IVA 16%"})
+    if tax_group.pos_receipt_label != "IVA 16%":
+        tax_group.write({"pos_receipt_label": "IVA 16%"})
 
 sequence = 10
 created_products = []
