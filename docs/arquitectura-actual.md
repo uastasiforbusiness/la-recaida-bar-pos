@@ -6,9 +6,13 @@
 > `pos.order` son suyos); `audit` ya no depende de `pos_admin` — es `pos_admin → audit`
 > (los RPC `lr_reports_*`/`lr_session_z` viven en `audit/models/pos_config_reports.py`;
 > la UI del panel de auditoría quedó en `pos_admin` como extensión del shell).
-> Deuda conservada: rail del POS (`pos_sidebar.js`/`pos_shell.*`) en `branding` porque
-> `pos_config` y `pos_ops` lo parchean (moverlo crearía ciclos de manifiesto).
-> Detalle: `docs/historico/etapas-3-6-2026-12-15.md`.
+> Actualizado 2026-12-16: el rail/shell del POS (`pos_sidebar.js`, `pos_shell.js/xml/css`)
+> y los parches de rail (`menu_filter`, `order_type`, `table_status`) se movieron a
+> `pos_admin`; las RPC de dominio siguen en `pos_config`/`pos_ops`. `pos_admin` ya no
+> define `lr_min_stock`/`lr_86_*` (viven en `inventory`), `branding` ya no depende de
+> `catalog` ni contiene lógica de cobro/recibo, y `pos_standard` depende de `inventory`.
+> `pos_config → cash` es una dependencia real por los campos related de caja en ajustes.
+> Detalle histórico: `docs/historico/etapas-3-6-2026-12-15.md`.
 
 - **Fecha:** 2026-12-14
 - **Commit base:** `c856e96` (`main`)

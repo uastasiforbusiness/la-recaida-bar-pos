@@ -73,6 +73,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   SELECT iface_tipproduct, tip_product_id FROM pos_config WHERE id = 2;
   ```
 - **Test (2026-12-12):** `TestTipAfterPayment` en `la_recaida_pos_standard/tests/test_tip_after_payment.py` cobra $95, agrega $20 de propina después del pago y exige que el IVA no cambie, que la propina no lleve impuesto y que `amount_paid + tip_amount = amount_total`.
+- **Reportes (2026-12-16):** el cálculo canónico de `lr.audit.report` separa `total_cobrado` (con propina), `tips`, `revenue`/`sales` (venta sin propina), IVA y base. Dashboard, panel, resumen de consola y exportaciones CSV/PDF muestran propina aparte; el ticket promedio y el `%` de voids se calculan sobre venta sin propina.
 - **[NECESITA VALIDACIÓN]** No puedo leer la BD local: falta confirmar si la config 2 tiene `iface_tipproduct` activo y a qué cuenta contable se registra la propina en este bar. El flujo nativo existe en 20 (ver skill `odoo-pos-20`); la decisión de activarlo y su contabilización son del dueño.
 
 ## I6 — Trazabilidad de órdenes y sesiones
@@ -96,6 +97,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   FROM pos_order WHERE state = 'draft' AND table_id IS NOT NULL GROUP BY table_id;
   ```
   Cruzar con la pantalla de mesas. QA: dividir una cuenta y pagar una parte → la mesa sigue ocupada; pagar todo → se libera.
+- **Concurrencia (2026-12-16):** `lr_table_set_state` y `lr_table_mark_abandoned` bloquean la fila de la mesa con `lock_for_update()` y reintentos; si el bloqueo no se obtiene, devuelven error de usuario claro. Reintentar el mismo estado es idempotente y registra un solo evento.
 
 ## I8 — Sin líneas huérfanas
 - **Enunciado:** toda `pos.order.line` tiene orden existente.
@@ -151,6 +153,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
 - **Enunciado:** cobrar o cerrar una orden no envía comandas ni cambia su estado KDS. Una cuenta pagada puede conservar una comanda viva hasta que barra o cocina confirme la entrega; `kds_done_at` registra esa confirmación, nunca el cobro ni una copia administrativa al dividir.
 - **Riesgo:** ocultar productos aún pendientes de preparar o entregar; confundir el estado contable de la cuenta con el estado operativo de la comanda.
 - **Verificación (test Odoo + QA):** `test_payment_does_not_mark_served` crea una línea en preparación, cobra la orden y comprueba que sigue visible y sin `kds_done_at`; después confirma la entrega y comprueba que sale del tablero. `test_payment_does_not_send_unsent_line` comprueba que el pago tampoco sustituye el envío a estación. QA: cobrar antes de entregar una bebida → la tarjeta permanece hasta marcarla entregada.
+- **Inventario desacoplado (2026-12-16):** al pasar a `paid`/`done`, las líneas con receta consumen el delta pendiente aunque el KDS esté apagado o la línea no haya pasado por `preparing`; no se cambia `kds_state`. El delta por `lr_consumed_qty` evita doble descuento cuando KDS ya consumió. Con `kds_enabled = False`, `/kds/set` se rechaza antes de tocar la línea y no consume.
 
 ## I14 — Envío a estación idempotente
 - **Enunciado:** reintentos, doble clic o reconexión no duplican comandas; solo se envían líneas sin `kds_sent_at` o modificadas después del último envío.
@@ -207,6 +210,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   grep -n 'readonly' .omp/dbhub.toml   # esperado: readonly = true
   ```
   Cada hit de `cr.execute` se revisa: solo se admite en scripts de operación idempotentes, nunca en módulos ni controladores.
+  Los scripts operativos (`lr_cash_preinstall_align.py`, `fix_tip_product.py`, `close_pos_session.py`) exigen `CONFIRM_DESTRUCTIVE=1` para mutar y permiten `DRY_RUN=1` o solo lectura; `close_pos_session.py` usa `lr_skip_capacity_context()`, no un booleano en contexto.
 
 ## I21 — Cobrar, gaveta y cierre son acciones separadas
 - **Enunciado:** cobrar ocurre solo desde una orden con productos; la gaveta es secuencial por empleado dentro de la única sesión (`lr.pos.cash.drawer`, una abierta o por contar por sesión) y solo su dueño cobra en efectivo en ella (override de encargado con PIN, registrado); el cierre de turno avisa pendientes sin bloquear (salvo borradores del core); el día solo está completo (`lr_day_complete`) con la sesión cerrada **y** el depósito registrado. La diferencia de gaveta ≠ 0 exige nota (`lr_drawer_require_note`).
@@ -236,7 +240,8 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
   SELECT c.product_tmpl_id, count(*), array_agg(DISTINCT c.kind)
   FROM lr_inventory_86 c WHERE c.released_at IS NULL GROUP BY 1;
   ```
-- **[LÍMITE CONOCIDO]** El 86 automático por stock (`_lr_recompute_86`, en `la_recaida_pos_admin`) no puede registrar causa: ese módulo es dependencia de `inventory` y no puede referenciar su modelo. Esas marcas se evalúan por el criterio de descarte (insumo con `lr_86_manual` o con `lr_min_stock > 0` y stock insuficiente), que se aplica siempre, además de las causas. Las marcas hechas antes de existir `lr.inventory.86` tampoco tienen causa y caen en el mismo criterio.
+- **Propiedad (2026-12-16):** los campos `lr_min_stock`, `lr_86_manual` y `lr_86_reason` y la lógica `_lr_recompute_86` viven en `la_recaida_inventory`; `la_recaida_pos_admin` ya no define campos de inventario y `la_recaida_pos_standard` depende de `inventory`.
+- **[LÍMITE CONOCIDO]** El 86 automático por stock (`_lr_recompute_86`, en `la_recaida_inventory`) no registra causa en `lr.inventory.86`: esas marcas se evalúan por el criterio de descarte (insumo con `lr_86_manual` o con `lr_min_stock > 0` y stock insuficiente), que se aplica siempre, además de las causas. Las marcas hechas antes de existir `lr.inventory.86` tampoco tienen causa y caen en el mismo criterio.
 
 ## I23 — Auditoría inmutable con motivo y aprobador
 - **Enunciado:** todo evento de auditoría (`lr.audit.event`) es append-only: no se edita ni se borra, tampoco con `sudo`; cada evento guarda tipo, fecha del hecho, usuario, empleado, motivo tipificado y aprobador cuando el tipo lo exige (`approver_id != employee_id`). La cadena SHA-256 por compañía se verifica antes de entregar evidencia y la retención mínima es de 5 años (`retention_until`); no existe cron de purga. Un catálogo incompleto no puede bloquear el cobro: si falta el tipo, el evento no se escribe y el flujo sigue.
@@ -247,6 +252,7 @@ solo lectura) antes de ejecutar. Ninguna consulta de este documento escribe.
     --test-tags /la_recaida_audit --stop-after-init --no-http'
   ```
   Cubren el invariante `test_cannot_be_edited_even_with_sudo`, `test_cannot_create_without_the_server_context`, `test_hash_chain_is_continuous`, `test_verification_detects_a_missing_event`, `test_self_approval_is_flagged`, `test_pack_generate_and_verify` y `test_wrong_approval_pin_is_recorded_server_side`.
+  El sello se serializa por compañía con `lock_for_update()` y reintentos ante `LockError`; el número de evento es único por compañía (`UNIQUE(company_id, name)`). `_lr_log` crea y sella dentro de un savepoint: si falla, registra el error, revierte solo el evento y devuelve vacío sin detener el cobro, cierre ni cambio de mesa.
   ```sql
   -- eventos sin sello o con retención menor a 5 años (esperado 0 filas)
   SELECT id FROM lr_audit_event
