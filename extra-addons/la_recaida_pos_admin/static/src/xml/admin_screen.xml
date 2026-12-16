@@ -49,7 +49,7 @@
                     <section t-if="this.state.tab === 'resumen'" class="lr-admin-section">
                         <div class="lr-admin-kpis">
                             <article class="lr-admin-kpi">
-                                <span>Ventas de hoy</span>
+                                <span>Venta sin propina (hoy)</span>
                                 <strong t-out="this.formatMoney(this.state.data.today.sales)"/>
                                 <small t-out="this.state.data.today.orders + ' órdenes'"/>
                             </article>
@@ -596,7 +596,7 @@
                         <t t-elif="this.state.reports">
                             <div class="lr-admin-kpis">
                                 <article class="lr-admin-kpi">
-                                    <span>Total vendido</span>
+                                    <span>Venta sin propina</span>
                                     <strong t-out="this.formatMoney(this.state.reports.totals.sales)"/>
                                     <small t-out="this.state.reports.totals.orders + ' órdenes'"/>
                                 </article>

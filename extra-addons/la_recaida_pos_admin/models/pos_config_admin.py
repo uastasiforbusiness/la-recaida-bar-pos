@@ -5,18 +5,13 @@ from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 from odoo.addons.la_recaida_pos_config.models.res_config_settings import (
-    CHECK_PARAMS as _LR_CHECK_PARAMS_BY_FIELD,
+    lr_check_params_by_key,
 )
 
 ADMIN_VIEWER_GROUP = "la_recaida_pos_config.group_lr_config_viewer"
 ADMIN_MANAGER_GROUP = "la_recaida_pos_config.group_lr_config_manager"
 POS_MANAGER_GROUP = "point_of_sale.group_pos_manager"
 
-# Misma fuente que res.config.settings: lr_check_<key> -> parametro.
-CHECK_PARAMS = {
-    field.removeprefix("lr_check_"): param
-    for field, param in _LR_CHECK_PARAMS_BY_FIELD.items()
-}
 
 CONFIG_FIELDS = [
     "iface_tax_included",
@@ -116,7 +111,7 @@ class PosConfig(models.Model):
         params = self.env["ir.config_parameter"].sudo()
         return {
             key: params.get_bool(f"{param}.{config.id}", False)
-            for key, param in CHECK_PARAMS.items()
+            for key, param in lr_check_params_by_key().items()
         }
 
     # ------------------------------------------------------------------
@@ -128,16 +123,18 @@ class PosConfig(models.Model):
         config = self._lr_admin_config(config_id)
         start, end = self._lr_admin_today_bounds()
 
-        orders = self.env["pos.order"].search(
-            [
-                ("config_id", "=", config.id),
-                ("date_order", ">=", start),
-                ("date_order", "<", end),
-                ("state", "in", ("paid", "done")),
-            ]
+        order_domain = [
+            ("config_id", "=", config.id),
+            ("date_order", ">=", start),
+            ("date_order", "<", end),
+            ("state", "in", ("paid", "done")),
+        ]
+        orders = self.env["pos.order"].search(order_domain)
+        metrics = self.env["lr.audit.report"]._lr_sales_metrics(
+            order_domain, company=config.company_id
         )
-        sales = sum(orders.mapped("amount_total"))
-        order_count = len(orders)
+        sales = metrics["revenue"]
+        order_count = metrics["orders"]
 
         payment_rows = []
         for method in config.payment_method_ids:
@@ -260,6 +257,8 @@ class PosConfig(models.Model):
             "config": config_values,
             "today": {
                 "sales": sales,
+                "total_collected": metrics["total_cobrado"],
+                "tips": metrics["tips"],
                 "orders": order_count,
                 "average_ticket": sales / order_count if order_count else 0.0,
                 "payments": payment_rows,

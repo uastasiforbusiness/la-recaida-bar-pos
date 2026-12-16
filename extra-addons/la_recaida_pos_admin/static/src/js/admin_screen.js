@@ -748,7 +748,7 @@ export class LrAdminScreen extends Component {
                 <h2>Totales</h2>
                 <table>
                     <tr><td>Órdenes</td><td class="r">${data.totals.orders}</td></tr>
-                    <tr><td>Ventas</td><td class="r">${money(data.totals.sales)}</td></tr>
+                    <tr><td>Venta sin propina</td><td class="r">${money(data.totals.sales)}</td></tr>
                     <tr><td>Impuestos</td><td class="r">${money(data.totals.taxes)}</td></tr>
                     <tr><td>Apertura</td><td class="r">${money(data.session.opening_balance)}</td></tr>
                     <tr><td>Cierre</td><td class="r">${money(data.session.closing_balance)}</td></tr>

@@ -22,7 +22,7 @@ class LrAuditReport(models.TransientModel):
             f"{row['tax']:.2f}",
             f"{row['base']:.2f}",
             f"{row['tips']:.2f}",
-            f"{row['sales']:.2f}",
+            f"{row['total_cobrado']:.2f}",
             row["orders"],
             row["voids_count"],
             f"{row['voids_amount']:.2f}",
@@ -47,7 +47,7 @@ class LrAuditReport(models.TransientModel):
         writer.writerow(
             [
                 "Empleado",
-                "Venta (IVA incl.)",
+                "Venta sin propina (IVA incl.)",
                 "IVA",
                 "Base gravable",
                 "Propina",
@@ -80,8 +80,8 @@ class LrAuditReport(models.TransientModel):
                 "Horas",
                 "Cuentas",
                 "Cuentas/hora",
-                "Venta",
-                "Venta/hora",
+                "Venta sin propina",
+                "Venta sin propina/hora",
                 "Propina",
                 "Propina/hora",
             ]
@@ -297,7 +297,7 @@ class LrAuditReport(models.TransientModel):
             table(
                 [
                     [
-                        "Venta (IVA incl.)",
+                        "Venta sin propina",
                         "IVA",
                         "Base gravable",
                         "Propina",
@@ -313,7 +313,7 @@ class LrAuditReport(models.TransientModel):
                         f"{totals['tax']:.2f}",
                         f"{totals['base']:.2f}",
                         f"{totals['tips']:.2f}",
-                        f"{totals['sales']:.2f}",
+                        f"{totals['total_cobrado']:.2f}",
                         totals["orders"],
                         f"{totals['voids_amount']:.2f}",
                         f"{totals['void_pct']:.1f}%",
@@ -326,7 +326,7 @@ class LrAuditReport(models.TransientModel):
         story += [Spacer(1, 12), Paragraph("Excepciones por empleado", styles["Heading3"])]
         header = [
             "Empleado",
-            "Venta",
+            "Venta sin propina",
             "IVA",
             "Base",
             "Propina",
@@ -363,7 +363,7 @@ class LrAuditReport(models.TransientModel):
         if labor["rows"]:
             story.append(
                 table(
-                    [["Empleado", "Horas", "Cuentas", "Ctas/h", "Venta/h", "Propina/h"]]
+                    [["Empleado", "Horas", "Cuentas", "Ctas/h", "Venta sin propina/h", "Propina/h"]]
                     + [
                         [
                             Paragraph(row["name"], styles["Normal"]),
@@ -414,7 +414,7 @@ class LrAuditReport(models.TransientModel):
                             "Salón",
                             "Cuentas",
                             "Comensales",
-                            "Venta",
+                            "Venta sin propina",
                             "Ticket",
                             "/comensal",
                             "Min. med.",

@@ -35,17 +35,19 @@ class PosConfig(models.Model):
         self._lr_pos_require_viewer()
         config = self._lr_pos_config(config_id)
         start, end, period = self._lr_reports_bounds(period)
-        orders = self.env["pos.order"].search(
-            [
-                ("config_id", "=", config.id),
-                ("date_order", ">=", start),
-                ("date_order", "<", end),
-                ("state", "in", ("paid", "done")),
-            ]
+        order_domain = [
+            ("config_id", "=", config.id),
+            ("date_order", ">=", start),
+            ("date_order", "<", end),
+            ("state", "in", ("paid", "done")),
+        ]
+        orders = self.env["pos.order"].search(order_domain)
+        metrics = self.env["lr.audit.report"]._lr_sales_metrics(
+            order_domain, company=config.company_id
         )
-        sales = sum(orders.mapped("amount_total"))
-        taxes = sum(orders.mapped("amount_tax"))
-        order_count = len(orders)
+        sales = metrics["revenue"]
+        taxes = metrics["tax"]
+        order_count = metrics["orders"]
 
         payments = {}
         for payment in orders.payment_ids:
@@ -64,11 +66,16 @@ class PosConfig(models.Model):
                 key,
                 {"id": key, "name": employee.name if employee else "Sin empleado", "amount": 0.0, "orders": 0},
             )
-            row["amount"] += order.amount_total
+            order_tips = sum(
+                order.lines.filtered("lr_is_tip").mapped("price_subtotal_incl")
+            )
+            row["amount"] += order.amount_total - order_tips
             row["orders"] += 1
 
         products = {}
         for line in orders.lines:
+            if line.lr_is_tip:
+                continue
             product = line.product_id
             row = products.setdefault(
                 product.id,
@@ -87,7 +94,10 @@ class PosConfig(models.Model):
             local = fields.Datetime.context_timestamp(self, order.date_order)
             row = hourly.setdefault(local.hour, {"hour": local.hour, "orders": 0, "amount": 0.0})
             row["orders"] += 1
-            row["amount"] += order.amount_total
+            order_tips = sum(
+                order.lines.filtered("lr_is_tip").mapped("price_subtotal_incl")
+            )
+            row["amount"] += order.amount_total - order_tips
 
         sessions = self.env["pos.session"].search(
             [("config_id", "=", config.id)],
@@ -151,6 +161,9 @@ class PosConfig(models.Model):
             "totals": {
                 "orders": order_count,
                 "sales": sales,
+                "revenue": sales,
+                "total_collected": metrics["total_cobrado"],
+                "tips": metrics["tips"],
                 "taxes": taxes,
                 "average_ticket": sales / order_count if order_count else 0.0,
             },
@@ -175,6 +188,9 @@ class PosConfig(models.Model):
             raise UserError(self.env._("La sesión no pertenece a este POS."))
         orders = session.order_ids.filtered(
             lambda order: order.state in ("paid", "done")
+        )
+        metrics = self.env["lr.audit.report"]._lr_sales_metrics(
+            [("id", "in", orders.ids)], company=config.company_id
         )
         payments = {}
         for payment in orders.payment_ids:
@@ -208,8 +224,11 @@ class PosConfig(models.Model):
             },
             "totals": {
                 "orders": len(orders),
-                "sales": sum(orders.mapped("amount_total")),
-                "taxes": sum(orders.mapped("amount_tax")),
+                "sales": metrics["revenue"],
+                "revenue": metrics["revenue"],
+                "total_collected": metrics["total_cobrado"],
+                "tips": metrics["tips"],
+                "taxes": metrics["tax"],
             },
             "payments": sorted(payments.values(), key=lambda row: -row["amount"]),
             "currency": config.currency_id.symbol or "$",
@@ -224,7 +243,7 @@ class PosConfig(models.Model):
         output = io.StringIO()
         writer = csv.writer(output, delimiter=";", lineterminator="\n")
         writer.writerow(["Reporte La Recaída", data["period"]])
-        writer.writerow(["Total vendido", data["totals"]["sales"]])
+        writer.writerow(["Venta sin propina", data["totals"]["sales"]])
         writer.writerow(["Órdenes", data["totals"]["orders"]])
         writer.writerow(["Ticket promedio", round(data["totals"]["average_ticket"], 2)])
         writer.writerow(["Impuestos", data["totals"]["taxes"]])

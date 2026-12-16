@@ -131,7 +131,7 @@ class PosConfigAudit(models.Model):
                 voids_amount += amount or 0.0
             elif code == "comp":
                 comps_amount += amount or 0.0
-        order_groups = self.env["pos.order"]._read_group(
+        metrics = self.env["lr.audit.report"]._lr_sales_metrics(
             [
                 ("company_id", "=", config.company_id.id),
                 ("config_id", "=", config.id),
@@ -139,22 +139,11 @@ class PosConfigAudit(models.Model):
                 ("date_order", "<=", end),
                 ("state", "in", ("paid", "done", "invoiced")),
             ],
-            [],
-            ["amount_total:sum"],
+            company=config.company_id,
         )
-        sales = order_groups[0][0] if order_groups else 0.0
-        tip_groups = self.env["pos.order.line"]._read_group(
-            [
-                ("order_id.company_id", "=", config.company_id.id),
-                ("order_id.config_id", "=", config.id),
-                ("lr_order_date", ">=", start),
-                ("lr_order_date", "<=", end),
-                ("lr_is_tip", "=", True),
-            ],
-            [],
-            ["price_subtotal_incl:sum"],
-        )
-        tips = tip_groups[0][0] if tip_groups else 0.0
+        sales = metrics["revenue"]
+        total_collected = metrics["total_cobrado"]
+        tips = metrics["tips"]
         drawer_groups = self.env["lr.pos.cash.drawer"]._read_group(
             [
                 ("session_id.company_id", "=", config.company_id.id),
@@ -278,6 +267,7 @@ class PosConfigAudit(models.Model):
                 "tips": config.currency_id.round(tips),
                 "drawer_difference": config.currency_id.round(drawer_difference),
                 "sales": config.currency_id.round(sales),
+                "total_collected": config.currency_id.round(total_collected),
             }
             | extras,
             "panels": panels,

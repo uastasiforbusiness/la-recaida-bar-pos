@@ -93,15 +93,15 @@
                             <small>Sobrante o faltante</small>
                         </article>
                         <article class="lr-admin-kpi">
-                            <span>Ventas</span>
+                            <span>Venta sin propina</span>
                             <strong t-out="this.formatMoney(this.state.audit.kpis.sales)"/>
-                            <small>Base de la tasa</small>
+                            <small>Sin propinas · base de la tasa</small>
                         </article>
                     </div>
 
                     <div class="lr-admin-kpis">
                         <article class="lr-admin-kpi">
-                            <span>Venta por hora</span>
+                            <span>Venta sin propina/hora</span>
                             <strong t-out="this.formatMoney(this.state.audit.kpis.sales_per_hour)"/>
                             <small t-out="this.state.audit.kpis.labor_hours + ' h trabajadas'"/>
                         </article>
@@ -221,7 +221,7 @@
                                         <th scope="col" class="lr-audit-num">Cuentas</th>
                                         <th scope="col" class="lr-audit-num">Comensales</th>
                                         <th scope="col" class="lr-audit-num">Min.</th>
-                                        <th scope="col" class="lr-audit-num">Venta</th>
+                                        <th scope="col" class="lr-audit-num">Venta sin propina</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -255,7 +255,7 @@
                                     <tr>
                                         <th scope="col">Empleado</th>
                                         <th scope="col" class="lr-audit-num">Horas</th>
-                                        <th scope="col" class="lr-audit-num">Venta/hora</th>
+                                        <th scope="col" class="lr-audit-num">Venta sin propina/hora</th>
                                         <th scope="col" class="lr-audit-num">Propina/hora</th>
                                     </tr>
                                 </thead>

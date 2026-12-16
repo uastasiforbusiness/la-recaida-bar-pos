@@ -36,13 +36,13 @@
                     <div class="row g-2 mb-3">
                         <div class="col-6 col-md-3 col-xl-2">
                             <div class="lr-kpi">
-                                <div class="lr-kpi-label">Ventas</div>
+                                <div class="lr-kpi-label">Venta sin propina</div>
                                 <div class="lr-kpi-value">
                                     <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
                                     <span t-esc="this.fmt(this.state.data.kpis.sales)"/>
                                 </div>
                                 <div class="lr-kpi-note">
-                                    <span t-esc="this.state.data.kpis.orders"/> cuentas · ticket
+                                    Sin propinas · <span t-esc="this.state.data.kpis.orders"/> cuentas · ticket
                                     <span t-esc="this.fmt(this.state.data.kpis.ticket)"/>
                                 </div>
                             </div>
@@ -107,7 +107,7 @@
                     <div class="row g-2 mb-3">
                         <div class="col-6 col-md-3 col-xl-2">
                             <div class="lr-kpi">
-                                <div class="lr-kpi-label">Venta por hora</div>
+                                <div class="lr-kpi-label">Venta sin propina/hora</div>
                                 <div class="lr-kpi-value">
                                     <span class="lr-kpi-currency" t-esc="this.state.data.currency"/>
                                     <span t-esc="this.fmt(this.state.data.kpis.sales_per_hour)"/>
@@ -176,7 +176,7 @@
                     <div class="row g-3">
                         <div class="col-lg-7">
                             <div class="lr-panel">
-                                <h3 class="lr-panel-title">Venta por día</h3>
+                                <h3 class="lr-panel-title">Venta sin propina por día</h3>
                                 <div t-if="!this.state.data.series.length" class="text-muted small py-3">
                                     Sin ventas en el periodo.
                                 </div>

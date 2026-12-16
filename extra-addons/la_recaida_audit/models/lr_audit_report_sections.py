@@ -63,7 +63,10 @@ class LrAuditReport(models.TransientModel):
             minutes = (end - start).total_seconds() / 60.0
             bucket["orders"] += 1
             bucket["guests"] += order.customer_count or 0
-            bucket["revenue"] += order.amount_total
+            order_tips = sum(
+                order.lines.filtered("lr_is_tip").mapped("price_subtotal_incl")
+            )
+            bucket["revenue"] += order.amount_total - order_tips
             if minutes > 0:
                 bucket["minutes"] += minutes
                 bucket["max_minutes"] = max(bucket["max_minutes"], minutes)

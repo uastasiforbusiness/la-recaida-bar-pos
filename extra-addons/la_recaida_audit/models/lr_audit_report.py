@@ -70,6 +70,7 @@ class LrAuditReport(models.TransientModel):
         return {
             "employee_id": False,
             "name": "Sin empleado asignado",
+            "total_cobrado": 0.0,
             "sales": 0.0,
             "tax": 0.0,
             "revenue": 0.0,
@@ -86,17 +87,33 @@ class LrAuditReport(models.TransientModel):
         }
 
     @api.model
+    def _lr_sales_metrics(self, order_domain, company=None):
+        """Cálculo canónico de venta: la propina no es ingreso del bar."""
+        company = company or (self.company_id if self else None) or self.env.company
+        currency = company.currency_id
+        orders = self.env["pos.order"].sudo().search(order_domain)
+        total_cobrado = currency.round(sum(orders.mapped("amount_total")))
+        tips = currency.round(
+            sum(orders.lines.filtered("lr_is_tip").mapped("price_subtotal_incl"))
+        )
+        revenue = currency.round(total_cobrado - tips)
+        tax = currency.round(sum(orders.mapped("amount_tax")))
+        base = currency.round(revenue - tax)
+        return {
+            "orders": len(orders),
+            "total_cobrado": total_cobrado,
+            "tips": tips,
+            "revenue": revenue,
+            "sales": revenue,
+            "tax": tax,
+            "base": base,
+        }
+
+    @api.model
     def _lr_split_taxes(self, row):
-        """Separa venta, IVA y propina sin tocar la base gravable.
-
-        Precio de carta = precio final (IVA incluido) y la propina es una línea
-        sin impuestos dentro del total. Entonces:
-
-            venta  = total − propina
-            base   = venta − IVA
-            IVA    = pos.order.amount_tax (calculado por el core)
-        """
-        row["revenue"] = row["sales"] - row["tips"]
+        """Deriva venta sin propina y base desde el total cobrado."""
+        row["sales"] = row["total_cobrado"] - row["tips"]
+        row["revenue"] = row["sales"]
         row["base"] = row["revenue"] - row["tax"]
         return row
 
@@ -123,7 +140,7 @@ class LrAuditReport(models.TransientModel):
             ["amount_total:sum", "amount_tax:sum", "id:count"],
         ):
             row = row_for(employee)
-            row["sales"] = total or 0.0
+            row["total_cobrado"] = total or 0.0
             row["tax"] = tax or 0.0
             row["orders"] = count or 0
 
@@ -174,7 +191,7 @@ class LrAuditReport(models.TransientModel):
         totals = self._lr_empty_row()
         totals["name"] = "TOTAL"
         for key in (
-            "sales",
+            "total_cobrado",
             "tax",
             "orders",
             "tips",

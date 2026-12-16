@@ -68,12 +68,16 @@ class LrAuditDashboard(models.TransientModel):
             ("date_order", "<=", end),
             ("state", "in", ("paid", "done", "invoiced")),
         ]
-        orders = Order.search(order_domain)
-        sales = money(sum(orders.mapped("amount_total")))
-        order_count = len(orders)
-        tips = money(
-            sum(orders.lines.filtered("lr_is_tip").mapped("price_subtotal_incl"))
+        metrics = (
+            self.env["lr.audit.report"]
+            .sudo()
+            ._lr_sales_metrics(order_domain, company=company)
         )
+        orders = Order.search(order_domain)
+        sales = money(metrics["revenue"])
+        total_collected = money(metrics["total_cobrado"])
+        order_count = metrics["orders"]
+        tips = money(metrics["tips"])
 
         Event = self.env["lr.audit.event"]
         event_domain = [
@@ -151,14 +155,18 @@ class LrAuditDashboard(models.TransientModel):
         employees.sort(key=lambda row: (-row["count"], row["name"]))
         employees = employees[:8]
 
-        raw_series = [
-            (day, money(amount))
-            for day, amount in Order._read_group(
-                order_domain, ["date_order:day"], ["amount_total:sum"]
+        day_totals = {}
+        for order in orders:
+            day = fields.Date.to_date(order.date_order)
+            if not day:
+                continue
+            order_tips = sum(
+                order.lines.filtered("lr_is_tip").mapped("price_subtotal_incl")
             )
-            if day
+            day_totals[day] = day_totals.get(day, 0.0) + order.amount_total - order_tips
+        raw_series = [
+            (day, money(amount)) for day, amount in sorted(day_totals.items())
         ]
-        raw_series.sort(key=lambda row: row[0])
         max_series = max([amount for _day, amount in raw_series] or [0.0]) or 1.0
         series = [
             {
@@ -250,6 +258,7 @@ class LrAuditDashboard(models.TransientModel):
             "currency": currency.symbol or "$",
             "kpis": {
                 "sales": sales,
+                "total_collected": total_collected,
                 "orders": order_count,
                 "ticket": money(sales / order_count) if order_count else 0.0,
                 "tips": tips,

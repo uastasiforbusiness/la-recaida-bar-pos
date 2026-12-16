@@ -14,7 +14,7 @@
 import { patch } from "@web/core/utils/patch";
 import { useService } from "@web/core/utils/hooks";
 import { LrAdminScreen } from "@la_recaida_pos_admin/js/admin_screen";
-import { LrSidebar } from "@la_recaida_branding/js/pos_sidebar";
+import { LrSidebar } from "@la_recaida_pos_admin/js/pos_sidebar";
 
 const AUDIT_TAB = { key: "auditoria", label: "Auditoría" };
 
