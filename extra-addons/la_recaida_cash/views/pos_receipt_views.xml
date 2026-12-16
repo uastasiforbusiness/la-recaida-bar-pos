@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <data>
+        <template id="pos_order_receipt_clean" inherit_id="point_of_sale.pos_order_receipt" name="La Recaida: ticket limpio">
+            <xpath expr="//html/div" position="replace">
+                <div style="padding-left: 3px; padding-right: 3px;">
+                    <div class="w-100 text-center mb-2" name="lr_receipt_header">
+                        <img t-if="image['logo']" t-att-src="image['logo']" class="w-50" />
+                        <div t-elif="config.get('name')" class="text-large text-bold" t-out="config['name']" />
+                        <div t-if="config.get('receipt_address')" class="text-normal" style="white-space: pre-line;" t-out="config['receipt_address']" />
+                        <div t-if="config.get('phone')" class="text-normal">Cel: <t t-out="config['phone']" /></div>
+                    </div>
+                    <hr style="border: none; border-top: 2px solid black; margin: 6px 0;" />
+                    <table class="w-100 text-normal" name="lr_receipt_order_info">
+                        <tbody>
+                            <tr>
+                                <td class="text-start w-30">Folio:</td>
+                                <td class="text-end w-70" t-out="order['tracking_number'] or order['pos_reference']" />
+                            </tr>
+                            <tr>
+                                <td class="text-start w-30">Fecha:</td>
+                                <td class="text-end w-70" t-out="extra_data['formated_date_order']" />
+                            </tr>
+                            <tr t-if="extra_data.get('cashier_name')">
+                                <td class="text-start w-30">Cajero:</td>
+                                <td class="text-end w-70" t-out="extra_data['cashier_name']" />
+                            </tr>
+                            <tr t-if="extra_data.get('table_name')">
+                                <td class="text-start w-30">Mesa:</td>
+                                <td class="text-end w-70" t-out="extra_data['table_name']" />
+                            </tr>
+                            <tr t-if="preset and preset.get('name')">
+                                <td class="text-start w-30">Servicio:</td>
+                                <td class="text-end w-70" t-out="preset['name']" />
+                            </tr>
+                        </tbody>
+                    </table>
+                    <hr style="border: none; border-top: 2px solid black; margin: 6px 0;" />
+                    <table class="w-100 text-large" name="lr_receipt_lines">
+                        <tbody>
+                            <tr class="text-small" name="lr_receipt_lines_header">
+                                <td class="text-start w-10 top">Cant</td>
+                                <td class="text-start w-60 top">Producto</td>
+                                <td class="text-end w-30 top" t-if="not conditions['basic_receipt']">Importe</td>
+                            </tr>
+                            <t t-foreach="lines" t-as="line">
+                                <tr t-if="not line['combo_parent_id']" class="lines" name="lr_receipt_line">
+                                    <td class="text-start w-10 top">
+                                        <span class="qty" t-out="line['qty']" />
+                                    </td>
+                                    <td class="text-start w-60 top">
+                                        <div class="name" t-out="line['product_data']['display_name']" />
+                                        <div t-if="line['customer_note']" class="text-normal">
+                                            Nota: <span t-out="line['customer_note']" />
+                                        </div>
+                                    </td>
+                                    <td class="text-end w-30 top font-monospace" t-if="not conditions['basic_receipt']" t-out="line['price_subtotal_incl']" />
+                                </tr>
+                                <tr t-else="" class="lines" name="lr_receipt_combo_child">
+                                    <td class="text-start w-5 top" />
+                                    <td class="text-start w-10 top">
+                                        <span class="qty" t-out="line['qty']" />
+                                    </td>
+                                    <td class="text-start w-80 top">
+                                        <div class="name" t-out="line['product_data']['display_name']" />
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <hr style="border: none; border-top: 2px solid black; margin: 6px 0;" />
+                    <table class="w-100 text-large" name="lr_receipt_prices" t-if="not conditions['basic_receipt']">
+                        <tbody>
+                            <tr name="subtotal">
+                                <td class="text-start w-70">Subtotal</td>
+                                <td class="text-end w-30 font-monospace" t-out="extra_data['prices']['subtotal_amount']" />
+                            </tr>
+                            <t t-foreach="extra_data['prices']['taxes']" t-as="tax">
+                                <tr name="taxes_line">
+                                    <td class="text-start w-70" t-out="tax['name']" />
+                                    <td class="text-end w-30 font-monospace" t-out="tax['amount']" />
+                                </tr>
+                            </t>
+                            <tr t-if="extra_data['prices'].get('rounding_amount')" name="rounding">
+                                <td class="text-start w-70">Redondeo</td>
+                                <td class="text-end w-30 font-monospace" t-out="extra_data['prices']['rounding_amount']" />
+                            </tr>
+                            <tr t-if="extra_data['prices'].get('discount_amount')" name="discount">
+                                <td class="text-start w-70">Descuento</td>
+                                <td class="text-end w-30 font-monospace" t-out="extra_data['prices']['discount_amount']" />
+                            </tr>
+                            <tr class="text-bold" name="total">
+                                <td class="text-start w-70">TOTAL</td>
+                                <td class="text-end w-30 font-monospace" t-out="extra_data['prices']['total_amount']" />
+                            </tr>
+                            <t t-foreach="payments" t-as="payment">
+                                <tr class="payment-line">
+                                    <td class="text-start w-70" t-out="payment['payment_method_data']['name']" />
+                                    <td class="text-end w-30 font-monospace" t-out="payment['amount']" />
+                                </tr>
+                            </t>
+                            <tr t-if="extra_data.get('change_amount')" name="change">
+                                <td class="text-start w-70">Cambio</td>
+                                <td class="text-end w-30 font-monospace" t-out="extra_data['change_amount']" />
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div name="before-footer" />
+                    <div class="w-100 text-center mt-3" name="lr_receipt_footer">
+                        <div style="white-space: pre-line;" t-out="config['receipt_footer'] or '¡Gracias por su visita!'" />
+                    </div>
+                </div>
+            </xpath>
+        </template>
+    </data>
+</odoo>
