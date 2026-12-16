@@ -5,6 +5,7 @@ from odoo.exceptions import UserError
 
 from odoo.addons.la_recaida_base.models.lr_print_transport import USB_DEVICE_RE
 
+
 class PosConfig(models.Model):
     _inherit = "pos.config"
 
@@ -46,27 +47,41 @@ class PosConfig(models.Model):
         station = vals.get("station")
         if station not in ("bar", "kitchen"):
             raise UserError(self.env._("La estación debe ser Barra o Cocina."))
-        ip = (vals.get("ip") or "").strip()
-        try:
-            ipaddress.ip_address(ip)
-        except ValueError:
-            raise UserError(self.env._("La dirección IP no es válida."))
-        try:
-            port = int(vals.get("port") or 9100)
-        except (TypeError, ValueError):
-            raise UserError(self.env._("El puerto no es válido."))
-        if not 1 <= port <= 65535:
-            raise UserError(self.env._("El puerto debe estar entre 1 y 65535."))
+        conn_type = vals.get("conn_type") or "network"
+        if conn_type not in ("network", "usb"):
+            raise UserError(self.env._("La conexión debe ser Red o USB."))
 
         clean = {
             "name": name,
             "company_id": self.env.company.id,
             "station": station,
-            "ip": ip,
-            "port": port,
+            "conn_type": conn_type,
             "auto_print": bool(vals.get("auto_print", True)),
             "active": bool(vals.get("active", True)),
         }
+        if conn_type == "usb":
+            usb_path = (vals.get("usb_path") or "").strip()
+            if not USB_DEVICE_RE.match(usb_path):
+                raise UserError(
+                    self.env._(
+                        "La ruta USB debe ser un nodo de dispositivo, "
+                        "p. ej. /dev/usb/lp0."
+                    )
+                )
+            clean.update({"usb_path": usb_path, "ip": False, "port": 9100})
+        else:
+            ip = (vals.get("ip") or "").strip()
+            try:
+                ipaddress.ip_address(ip)
+            except ValueError:
+                raise UserError(self.env._("La dirección IP no es válida."))
+            try:
+                port = int(vals.get("port") or 9100)
+            except (TypeError, ValueError):
+                raise UserError(self.env._("El puerto no es válido."))
+            if not 1 <= port <= 65535:
+                raise UserError(self.env._("El puerto debe estar entre 1 y 65535."))
+            clean.update({"ip": ip, "port": port, "usb_path": False})
         if printer:
             printer.write(clean)
         else:

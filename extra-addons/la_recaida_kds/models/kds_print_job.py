@@ -5,7 +5,7 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.tools.binary import BinaryValue
 
-from .kds_printer import _send_payload
+from .kds_printer import _send_to_printer
 
 _logger = logging.getLogger(__name__)
 
@@ -65,11 +65,13 @@ class KdsPrintJob(models.Model):
         # El cron corre con un usuario sin permisos sobre la cola: el trabajo
         # pertenece al sistema, no al usuario que disparó la comanda.
         for job in self.sudo():
-            ok = _send_payload(
-                job.printer_id.ip,
-                int(job.printer_id.port or 9100),
-                job._payload_bytes(),
-            )
+            result = _send_to_printer(job.printer_id, job._payload_bytes())
+            if isinstance(result, dict):
+                ok = bool(result.get("ok"))
+                error = result.get("error") or ""
+            else:
+                ok = bool(result)
+                error = ""
             attempts = job.attempts + 1
             vals = {
                 "attempts": attempts,

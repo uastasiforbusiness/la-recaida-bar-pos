@@ -1,4 +1,5 @@
 from unittest import SkipTest
+from unittest.mock import patch
 
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
@@ -44,6 +45,7 @@ class TestAdminServices(TransactionCase):
             ("lr_inventory_save", (self.config.id, 1, {"min_stock": 1})),
             ("lr_config_save", (self.config.id, {})),
             ("lr_receipt_printer_save", (self.config.id, 1, {})),
+            ("lr_receipt_printer_test", (self.config.id, 1)),
             ("lr_reports_data", (self.config.id, "today")),
             ("lr_system_data", (self.config.id,)),
         ):
@@ -515,3 +517,74 @@ class TestAdminServices(TransactionCase):
             self.config.with_user(self.manager).lr_receipt_printer_save(
                 self.config.id, printer.id, {"name": "QA", "printer_ip": "bad host"}
             )
+
+    def test_receipt_printer_test_sends_epos_and_checks_response(self):
+        printer = self.env["pos.printer"].create(
+            {
+                "name": "QA Caja ePOS",
+                "printer_type": "epson_epos",
+                "use_type": "receipt",
+                "printer_ip": "192.168.1.15:9103",
+                "use_lna": True,
+                "paper_size": "80",
+                "timeout": 5000,
+            }
+        )
+        self.config.receipt_printer_ids = [(6, 0, [printer.id])]
+        manager_config = self.config.with_user(self.manager)
+
+        class _Response:
+            def __init__(self, body):
+                self.body = body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return self.body
+
+        ok_body = (
+            b'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">'
+            b'<s:Body><response success="true" code=""/>'
+            b"</s:Body></s:Envelope>"
+        )
+        with patch(
+            "odoo.addons.la_recaida_cash.models.pos_printer.urlopen"
+        ) as mocked:
+            mocked.return_value = _Response(ok_body)
+            self.assertTrue(
+                manager_config.lr_receipt_printer_test(self.config.id, printer.id)
+            )
+            request = mocked.call_args[0][0]
+            self.assertIn(
+                "http://192.168.1.15:9103/cgi-bin/epos/service.cgi",
+                request.full_url,
+            )
+            payload = request.data.decode("utf-8")
+            self.assertIn("PRUEBA DE IMPRESION", payload)
+            self.assertIn("QA Caja ePOS", payload)
+
+        fail_body = (
+            b'<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">'
+            b'<s:Body><response success="false" code="EX_TIMEOUT"/>'
+            b"</s:Body></s:Envelope>"
+        )
+        with patch(
+            "odoo.addons.la_recaida_cash.models.pos_printer.urlopen"
+        ) as mocked:
+            mocked.return_value = _Response(fail_body)
+            with self.assertRaisesRegex(UserError, "EX_TIMEOUT"):
+                manager_config.lr_receipt_printer_test(self.config.id, printer.id)
+
+        unlinked = self.env["pos.printer"].create(
+            {
+                "name": "QA Caja Suelta",
+                "printer_type": "epson_epos",
+                "printer_ip": "192.168.1.16:9103",
+            }
+        )
+        with self.assertRaises(UserError):
+            manager_config.lr_receipt_printer_test(self.config.id, unlinked.id)

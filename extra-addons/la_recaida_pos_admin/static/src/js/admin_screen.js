@@ -153,8 +153,10 @@ export class LrAdminScreen extends Component {
             id: null,
             name: "",
             station: "bar",
+            conn_type: "network",
             ip: "",
             port: 9100,
+            usb_path: "",
             auto_print: true,
             active: true,
         };
@@ -867,8 +869,10 @@ export class LrAdminScreen extends Component {
             id: printer.id,
             name: printer.name || "",
             station: printer.station || "bar",
+            conn_type: printer.conn_type || "network",
             ip: printer.ip || "",
             port: printer.port || 9100,
+            usb_path: printer.usb_path || "",
             auto_print: Boolean(printer.auto_print),
             active: Boolean(printer.active),
         };
@@ -898,8 +902,10 @@ export class LrAdminScreen extends Component {
                 {
                     name: draft.name,
                     station: draft.station,
+                    conn_type: draft.conn_type,
                     ip: draft.ip,
                     port: draft.port,
+                    usb_path: draft.usb_path,
                     auto_print: draft.auto_print,
                     active: draft.active,
                 },
@@ -962,6 +968,20 @@ export class LrAdminScreen extends Component {
         try {
             await this.orm.call("pos.config", "lr_admin_printer_test", [printerId]);
             this.pos.notification.add("Prueba enviada a la impresora.", {
+                type: "success",
+            });
+        } catch (error) {
+            this.pos.notification.add(this._errorMessage(error), { type: "danger" });
+        }
+    }
+
+    async testReceiptPrinter(printerId) {
+        try {
+            await this.orm.call("pos.config", "lr_receipt_printer_test", [
+                this.pos.config.id,
+                printerId,
+            ]);
+            this.pos.notification.add("Prueba enviada a la impresora de caja.", {
                 type: "success",
             });
         } catch (error) {

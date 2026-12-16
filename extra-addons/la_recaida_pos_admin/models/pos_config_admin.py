@@ -206,7 +206,7 @@ class PosConfig(models.Model):
         )
         printers = self.env["kds.printer"].search_read(
             [],
-            ["name", "station", "ip", "port", "auto_print", "active"],
+            ["name", "station", "conn_type", "ip", "port", "usb_path", "auto_print", "active"],
             order="station, name",
         )
         receipt_printers = config.receipt_printer_ids.read(

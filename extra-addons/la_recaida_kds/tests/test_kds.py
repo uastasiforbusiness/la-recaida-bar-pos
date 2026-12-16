@@ -5,7 +5,7 @@ from odoo.addons.la_recaida_employees.models._security import (
     lr_skip_capacity_context,
 )
 from odoo.addons.la_recaida_kds.controllers.kds import KdsController, _lr_tax_legend
-from odoo.addons.la_recaida_kds.models import kds_print_job
+from odoo.addons.la_recaida_kds.models import kds_print_job, kds_printer
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
@@ -150,7 +150,7 @@ class TestKdsComandas(CommonPosTest):
     def test_print_job_marks_sent(self):
         job = self._job(self._printer())
         with mock.patch.object(
-            kds_print_job, "_send_payload", return_value=True
+            kds_print_job, "_send_to_printer", return_value=True
         ) as send:
             job._send_once()
         self.assertEqual(send.call_count, 1)
@@ -164,7 +164,7 @@ class TestKdsComandas(CommonPosTest):
         job = self._job(self._printer())
         admin = self.env.ref("base.user_admin")
         with mock.patch.object(
-            kds_print_job, "_send_payload", return_value=True
+            kds_print_job, "_send_to_printer", return_value=True
         ):
             job.with_user(admin)._send_once()
         self.assertEqual(job.state, "sent")
@@ -173,7 +173,7 @@ class TestKdsComandas(CommonPosTest):
     def test_print_job_keeps_pending_on_failure(self):
         job = self._job(self._printer())
         with mock.patch.object(
-            kds_print_job, "_send_payload", return_value=False
+            kds_print_job, "_send_to_printer", return_value=False
         ):
             job._send_once()
         self.assertEqual(job.state, "pending")
@@ -185,11 +185,96 @@ class TestKdsComandas(CommonPosTest):
         job = self._job(self._printer())
         job.write({"attempts": 4})
         with mock.patch.object(
-            kds_print_job, "_send_payload", return_value=False
+            kds_print_job, "_send_to_printer", return_value=False
         ):
             job._send_once()
         self.assertEqual(job.state, "failed")
         self.assertEqual(job.attempts, 5)
+
+    def test_usb_printer_requires_device_node(self):
+        with self.assertRaises(ValidationError):
+            self.env["kds.printer"].create(
+                {
+                    "name": "USB mala",
+                    "station": "bar",
+                    "conn_type": "usb",
+                    "usb_path": "/etc/hosts",
+                }
+            )
+        printer = self.env["kds.printer"].create(
+            {
+                "name": "USB QA",
+                "station": "bar",
+                "conn_type": "usb",
+                "usb_path": "/dev/usb/lp0",
+            }
+        )
+        self.assertFalse(printer.ip)
+
+    def test_send_to_printer_dispatches_by_conn_type(self):
+        net = self._printer()
+        usb = self.env["kds.printer"].create(
+            {
+                "name": "USB QA",
+                "station": "bar",
+                "conn_type": "usb",
+                "usb_path": "/dev/usb/lp0",
+            }
+        )
+        with (
+            mock.patch.object(
+                kds_printer, "_send_payload", return_value=True
+            ) as send_net,
+            mock.patch.object(
+                kds_printer,
+                "lr_send_escpos",
+                return_value={"ok": True, "error": "", "status": 0x18},
+            ) as send_usb,
+        ):
+            self.assertTrue(net._send_raw(b"x"))
+            self.assertTrue(usb._send_raw(b"y"))
+        send_net.assert_called_once_with("192.168.1.50", 9100, b"x")
+        send_usb.assert_called_once_with("/dev/usb/lp0", b"y")
+
+    def test_print_job_usb_uses_device_error(self):
+        usb = self.env["kds.printer"].create(
+            {
+                "name": "USB QA error",
+                "station": "bar",
+                "conn_type": "usb",
+                "usb_path": "/dev/usb/lp0",
+            }
+        )
+        job = self._job(usb)
+        with mock.patch.object(
+            kds_printer,
+            "lr_send_escpos",
+            return_value={"ok": False, "error": "papel agotado", "status": 0x38},
+        ):
+            job._send_once()
+        self.assertEqual(job.state, "pending")
+        self.assertEqual(job.last_error, "papel agotado")
+        self.assertEqual(job.attempts, 1)
+
+        job.write({"attempts": 4})
+        with mock.patch.object(
+            kds_printer,
+            "lr_send_escpos",
+            return_value={"ok": False, "error": "papel agotado", "status": 0x38},
+        ):
+            job._send_once()
+        self.assertEqual(job.state, "failed")
+        self.assertEqual(job.attempts, 5)
+        self.assertEqual(job.last_error, "papel agotado")
+
+    def test_print_job_network_keeps_generic_error(self):
+        job = self._job(self._printer())
+        with mock.patch.object(kds_printer, "_send_payload", return_value=False):
+            job._send_once()
+        self.assertEqual(job.state, "pending")
+        self.assertEqual(
+            job.last_error, "No se pudo conectar con la impresora."
+        )
 
     def test_queue_ticket_creates_persistent_job(self):
         printer = self._printer()

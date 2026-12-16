@@ -340,7 +340,7 @@
                                     <tr t-foreach="this.state.data.printers" t-as="printer" t-key="printer.id">
                                         <td t-out="printer.name"/>
                                         <td t-out="this.stationLabel(printer.station)"/>
-                                        <td t-out="printer.ip + ':' + printer.port"/>
+                                        <td t-out="printer.conn_type === 'usb' ? printer.usb_path : printer.ip + ':' + printer.port"/>
                                         <td t-out="this.boolLabel(printer.auto_print)"/>
                                         <td>
                                             <span class="lr-admin-pill" t-att-class="{'lr-admin-pill-off': !printer.active}"
@@ -385,6 +385,11 @@
                                         <td t-out="printer.paper_size"/>
                                         <td t-out="printer.timeout"/>
                                         <td class="lr-admin-cell-action lr-admin-row-actions">
+                                            <button type="button" class="lr-admin-btn-small"
+                                                    t-if="this.state.canManage"
+                                                    t-on-click="() => this.testReceiptPrinter(printer.id)">
+                                                Probar
+                                            </button>
                                             <button type="button" class="lr-admin-btn-small"
                                                     t-if="this.state.canManage"
                                                     t-on-click="() => this.openReceiptEdit(printer)">Editar</button>
@@ -1185,7 +1190,7 @@
                     <header class="lr-admin-dialog-head">
                         <div>
                             <h2 t-out="this.state.printerDraft.id ? 'Editar impresora' : 'Nueva impresora'"/>
-                            <p>Ethernet ESC/POS, puerto 9100 por defecto.</p>
+                            <p>Comandas ESC/POS por red Ethernet o por USB.</p>
                         </div>
                         <button type="button" class="lr-admin-dialog-close" t-on-click="() => this.closePrinter()" aria-label="Cerrar">×</button>
                     </header>
@@ -1203,17 +1208,34 @@
                             </select>
                         </label>
                         <label class="lr-admin-field">
-                            <span>Dirección IP</span>
-                            <input type="text" placeholder="192.168.1.50"
-                                   t-att-value="this.state.printerDraft.ip"
-                                   t-on-input="(ev) => this.setPrinterField('ip', ev.target.value)"/>
+                            <span>Conexión</span>
+                            <select t-on-change="(ev) => this.setPrinterField('conn_type', ev.target.value)">
+                                <option value="network" t-att-selected="this.state.printerDraft.conn_type === 'network'">Red (Ethernet ESC/POS)</option>
+                                <option value="usb" t-att-selected="this.state.printerDraft.conn_type === 'usb'">USB</option>
+                            </select>
                         </label>
-                        <label class="lr-admin-field">
-                            <span>Puerto</span>
-                            <input type="number" min="1" max="65535"
-                                   t-att-value="this.state.printerDraft.port"
-                                   t-on-input="(ev) => this.setPrinterField('port', this.toInt(ev.target.value, 9100))"/>
-                        </label>
+                        <t t-if="this.state.printerDraft.conn_type === 'network'">
+                            <label class="lr-admin-field">
+                                <span>Dirección IP</span>
+                                <input type="text" placeholder="192.168.1.50"
+                                       t-att-value="this.state.printerDraft.ip"
+                                       t-on-input="(ev) => this.setPrinterField('ip', ev.target.value)"/>
+                            </label>
+                            <label class="lr-admin-field">
+                                <span>Puerto</span>
+                                <input type="number" min="1" max="65535"
+                                       t-att-value="this.state.printerDraft.port"
+                                       t-on-input="(ev) => this.setPrinterField('port', this.toInt(ev.target.value, 9100))"/>
+                            </label>
+                        </t>
+                        <t t-if="this.state.printerDraft.conn_type === 'usb'">
+                            <label class="lr-admin-field">
+                                <span>Ruta del dispositivo</span>
+                                <input type="text" placeholder="/dev/usb/lp0"
+                                       t-att-value="this.state.printerDraft.usb_path"
+                                       t-on-input="(ev) => this.setPrinterField('usb_path', ev.target.value)"/>
+                            </label>
+                        </t>
                         <label class="lr-admin-check">
                             <input type="checkbox"
                                    t-att-checked="this.state.printerDraft.auto_print"

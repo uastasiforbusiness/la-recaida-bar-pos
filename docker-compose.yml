@@ -50,6 +50,16 @@ services:
     # clears the image CMD ("odoo") and leaves the container without a command.
     command: ["odoo"]
 
+    # Impresora termica USB de Caja (pos.printer lr_usb_escpos usa
+    # /dev/usb/lp0; kds.printer USB usaria el mismo nodo): el nodo debe
+    # existir en el host; group_add da permiso de escritura (root:lp 660).
+    # Si no hay impresora USB conectada, quita el mapeo o el contenedor no
+    # arranca.
+    devices:
+      - /dev/usb/lp0:/dev/usb/lp0
+    group_add:
+      - lp
+
     volumes:
       - odoo-web-data:/var/lib/odoo
       - ./config/odoo.conf:/etc/odoo/odoo.conf:ro

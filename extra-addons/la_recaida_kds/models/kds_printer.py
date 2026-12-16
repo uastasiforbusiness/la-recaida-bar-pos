@@ -50,6 +50,25 @@ def _send_payload(ip, port, payload):
         return False
 
 
+def _send_to_printer(printer, payload):
+    """Envia el payload y devuelve `{"ok": bool, "error": str, "status": ...}`.
+
+    Red conserva `_send_payload`; USB usa el transporte con estado de
+    dispositivo de `la_recaida_base`.
+    """
+    if printer.conn_type == "usb":
+        result = lr_send_escpos(printer.usb_path, payload)
+        if not result["ok"]:
+            _logger.warning(
+                "KDS: no se pudo imprimir en USB %s (%s)",
+                printer.usb_path,
+                result["error"],
+            )
+        return result
+    ok = _send_payload(printer.ip, int(printer.port or 9100), payload)
+    return {"ok": ok, "error": "", "status": None}
+
+
 def _dispatch_jobs(job_ids, dbname, uid, context):
     """Envía los trabajos encolados en un hilo con su propio cursor."""
 
@@ -79,8 +98,19 @@ class KdsPrinter(models.Model):
     station = fields.Selection(
         [("bar", "Barra"), ("kitchen", "Cocina")], required=True, default="bar"
     )
-    ip = fields.Char(string="Dirección IP", required=True)
-    port = fields.Integer(default=9100, required=True)
+    conn_type = fields.Selection(
+        [("network", "Red (Ethernet ESC/POS)"), ("usb", "USB")],
+        string="Conexión",
+        required=True,
+        default="network",
+    )
+    ip = fields.Char(string="Dirección IP")
+    port = fields.Integer(default=9100)
+    usb_path = fields.Char(
+        string="Ruta USB",
+        help="Nodo de dispositivo, p. ej. /dev/usb/lp0. El contenedor de Odoo "
+        "debe tener acceso a ese nodo para poder imprimir.",
+    )
     auto_print = fields.Boolean(string="Imprimir automáticamente", default=True)
     lr_floor_ids = fields.Many2many(
         "restaurant.floor",
@@ -95,9 +125,18 @@ class KdsPrinter(models.Model):
     )
     active = fields.Boolean(default=True)
 
-    @api.constrains("ip", "port")
-    def _check_network_target(self):
+    @api.constrains("conn_type", "ip", "port", "usb_path")
+    def _check_connection(self):
         for printer in self:
+            if printer.conn_type == "usb":
+                if not USB_DEVICE_RE.match((printer.usb_path or "").strip()):
+                    raise ValidationError(
+                        self.env._(
+                            "La ruta USB debe ser un nodo de dispositivo, "
+                            "p. ej. /dev/usb/lp0."
+                        )
+                    )
+                continue
             host = (printer.ip or "").strip()
             try:
                 address = ipaddress.ip_address(host)
@@ -130,7 +169,7 @@ class KdsPrinter(models.Model):
 
     def _send_raw(self, payload):
         self.ensure_one()
-        return _send_payload(self.ip, int(self.port or 9100), payload)
+        return _send_to_printer(self, payload)["ok"]
 
     def print_test(self):
         # Abre una conexión TCP a la IP configurada: solo encargados.
