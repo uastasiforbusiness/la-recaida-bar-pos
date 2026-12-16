@@ -29,6 +29,7 @@
             "la_recaida_employees/static/src/js/employee_screen.js",
             "la_recaida_employees/static/src/js/pos_approval.js",
             "la_recaida_employees/static/src/js/pos_actor_patches.js",
+            "la_recaida_employees/static/src/js/pos_pay_permission.js",
         ],
         "web.assets_tests": [
             "la_recaida_employees/static/tests/tours/*",

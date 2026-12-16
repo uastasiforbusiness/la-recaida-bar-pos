@@ -29,8 +29,6 @@
     "assets": {
         "point_of_sale._assets_pos": [
             "la_recaida_pos_config/static/src/js/menu_model.js",
-            "la_recaida_pos_config/static/src/js/menu_filter.js",
-            "la_recaida_pos_config/static/src/xml/menu_filter.xml",
         ],
     },
     "installable": True,

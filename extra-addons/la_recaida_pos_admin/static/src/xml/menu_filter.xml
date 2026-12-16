@@ -10,7 +10,7 @@
         </xpath>
     </t>
 
-    <t t-inherit="la_recaida_branding.LrSalonMenu" t-inherit-mode="extension">
+    <t t-inherit="la_recaida_pos_admin.LrSalonMenu" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('lr-salon-menu-head')]" position="inside">
             <span class="lr-menu-banner text-muted small"
                   t-if="this.pos.config.lr_menu_filter and this.lrActiveMenuNames()">

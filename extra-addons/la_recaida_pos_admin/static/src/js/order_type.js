@@ -7,7 +7,7 @@
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
 import { PosOrder } from "@point_of_sale/app/models/pos_order";
-import { LrSalonCart } from "@la_recaida_branding/js/pos_sidebar";
+import { LrSalonCart } from "@la_recaida_pos_admin/js/pos_sidebar";
 import { lrNotifyError } from "@la_recaida_branding/js/notify";
 
 const LR_ORDER_TYPES = [

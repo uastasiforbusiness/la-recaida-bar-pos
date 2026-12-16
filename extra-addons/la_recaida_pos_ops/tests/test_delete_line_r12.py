@@ -2,8 +2,10 @@ import hashlib
 
 from odoo import fields
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
-from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
-from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
+from odoo.addons.la_recaida_employees.models._security import (
+    lr_skip_capacity_context,
+)
+from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
@@ -45,14 +47,14 @@ class TestDeleteLineR12(CommonPosTest):
         return order
 
     def _mark_sent(self, line):
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        line.with_context(**lr_kds_internal_context()).write(
             {"kds_sent_at": fields.Datetime.now()}
         )
 
     def _mark_unsent(self, line):
         # KDS marca `kds_sent_at` al crear la línea: para el caso "antes de
         # enviar" hay que devolverla a new/sin envío.
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        line.with_context(**lr_kds_internal_context()).write(
             {"kds_sent_at": False, "kds_state": "new"}
         )
 
@@ -191,7 +193,7 @@ class TestDeleteLineR12(CommonPosTest):
         self._mark_sent(line)
         line.with_context(
             current_cashier_id=self.cashier.id,
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            **lr_skip_capacity_context(),
         ).unlink()
         self.assertFalse(line.exists())
 

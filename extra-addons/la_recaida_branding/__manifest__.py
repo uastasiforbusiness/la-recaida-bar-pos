@@ -5,16 +5,13 @@
     "category": "Point of Sale",
     "author": "La Recaída Bar",
     "summary": "Identidad visual, shell de módulos y tema oscuro del POS",
-    "depends": ["point_of_sale", "pos_restaurant", "pos_hr", "l10n_mx", "stock", "hr", "la_recaida_base", "la_recaida_catalog"],
+    "depends": ["point_of_sale", "pos_restaurant", "pos_hr", "l10n_mx", "stock", "hr", "la_recaida_base"],
     "data": [
         "views/lr_actions.xml",
         "views/pos_title_views.xml",
         "views/pos_receipt_views.xml",
     ],
     "assets": {
-        "web.assets_tests": [
-            "la_recaida_branding/static/tests/tours/*",
-        ],
         "web.assets_backend": [
             "la_recaida_branding/static/src/css/backend.css",
         ],
@@ -29,20 +26,16 @@
             "la_recaida_branding/static/src/css/notify.css",
             "la_recaida_branding/static/src/xml/components.xml",
             "la_recaida_branding/static/src/xml/notify.xml",
-            "la_recaida_branding/static/src/xml/pos_shell.xml",
             "la_recaida_branding/static/src/xml/tools_screen.xml",
             "la_recaida_branding/static/src/xml/payment_feedback.xml",
             "la_recaida_branding/static/src/js/utils.js",
             "la_recaida_branding/static/src/js/notify.js",
             "la_recaida_branding/static/src/js/comanda.js",
-            "la_recaida_branding/static/src/js/pos_sidebar.js",
             "la_recaida_branding/static/src/js/payment_feedback.js",
             "la_recaida_branding/static/src/js/tools_screen.js",
-            "la_recaida_branding/static/src/js/pos_shell.js",
             "la_recaida_branding/static/src/js/login_pin.js",
             "la_recaida_branding/static/src/css/fonts.css",
             "la_recaida_branding/static/src/css/branding.css",
-            "la_recaida_branding/static/src/css/pos_shell.css",
         ],
         "point_of_sale.customer_display_assets": [
             "la_recaida_base/static/src/css/tokens.css",

@@ -12,6 +12,6 @@ Asigna grupos de encargado POS a los usuarios autorizados. Configura los dominio
 
 ## Datos y assets
 
-`data/` instala reglas de auditlog. El shell (`admin_screen.*`) y la extensión de auditoría (`pos_audit_panel.*`) se registran en los assets POS; la pantalla de inventario pertenece a `la_recaida_inventory` y se enlaza por nombre de pantalla. Los tours se incluyen en assets de pruebas.
+`data/` instala reglas de auditlog. Es dueño del shell del POS (`pos_sidebar.js`, `pos_shell.js/xml/css`), de la consola (`admin_screen.*`), de la extensión de auditoría (`pos_audit_panel.*`) y de los parches de rail de dominio (`menu_filter.js/xml`, `order_type.js`, `table_status.xml`); las RPC de esos dominios siguen en `pos_config` y `pos_ops`. La pantalla de inventario pertenece a `la_recaida_inventory` y se enlaza por nombre de pantalla. Los tours de navegación y humo viven aquí y se incluyen en assets de pruebas.
 
 Parte del ecosistema La Recaída POS.

@@ -4,7 +4,7 @@
     <!-- ============================================================ -->
     <!-- Rail lateral de módulos (design system Stitch)                -->
     <!-- ============================================================ -->
-    <t t-name="la_recaida_branding.LrSidebar" t-translation="off">
+    <t t-name="la_recaida_pos_admin.LrSidebar" t-translation="off">
         <aside class="lr-sidebar" t-if="!this.isLogin()" aria-label="Módulos del sistema">
             <div class="lr-sidebar-top">
                 <button type="button" class="lr-brand" t-on-click="() => this.toggleSidebar()"
@@ -56,7 +56,7 @@
     </t>
 
     <!-- Título de pantalla en la barra superior -->
-    <t t-name="la_recaida_branding.LrTopbarTitle" t-translation="off">
+    <t t-name="la_recaida_pos_admin.LrTopbarTitle" t-translation="off">
         <div class="lr-topbar-title">
             <span class="lr-topbar-screen" t-out="this.title()"/>
             <span class="lr-topbar-station" t-if="this.station()"
@@ -78,7 +78,7 @@
     </t>
 
     <!-- Cabecera del panel de orden -->
-    <t t-name="la_recaida_branding.LrOrderHeader" t-translation="off">
+    <t t-name="la_recaida_pos_admin.LrOrderHeader" t-translation="off">
         <div class="lr-orderhead">
             <!-- Gate de tipo: bloquea la carta en cuentas nuevas sin destino.
                  Salón abre el plano; Barra/Para llevar piden el nombre. -->
@@ -147,7 +147,7 @@
         </div>
     </t>
 
-    <t t-name="la_recaida_branding.LrSalonAgenda" t-translation="off">
+    <t t-name="la_recaida_pos_admin.LrSalonAgenda" t-translation="off">
         <aside class="lr-salon-agenda" t-if="this.visible()" aria-label="Agenda de reservas">
             <header class="lr-salon-agenda-head">
                 <div>
@@ -206,7 +206,7 @@
     </t>
 
     <!-- Carta de la mesa en Salón: panel aparte con el menú, no cobra -->
-    <t t-name="la_recaida_branding.LrSalonMenu" t-translation="off">
+    <t t-name="la_recaida_pos_admin.LrSalonMenu" t-translation="off">
         <div class="lr-salon-menu" t-if="this.visible()">
             <div class="lr-salon-menu-head">
                 <span class="lr-salon-eyebrow">Carta</span>
@@ -240,7 +240,7 @@
     </t>
 
     <!-- Carrito de la mesa en Salón: solo lo pedido, se abre con la mesa -->
-    <t t-name="la_recaida_branding.LrSalonCart" t-translation="off">
+    <t t-name="la_recaida_pos_admin.LrSalonCart" t-translation="off">
         <div class="lr-salon-cart" t-if="this.visible()">
             <div class="lr-salon-cart-head">
                 <h3 t-out="'Mesa ' + (this.table()?.table_number ?? '')"/>

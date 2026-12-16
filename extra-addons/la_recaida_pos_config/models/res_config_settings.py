@@ -11,6 +11,14 @@ CHECK_PARAMS = {
     "lr_check_reports": "la_recaida.pos_config.check.reports",
 }
 
+
+def lr_check_params_by_key():
+    """Mapa publico lr_check_<key> -> parametro del checklist."""
+    return {
+        field.removeprefix("lr_check_"): param
+        for field, param in CHECK_PARAMS.items()
+    }
+
 EXPORT_CONFIG_FIELDS = [
     "name",
     "iface_tax_included",

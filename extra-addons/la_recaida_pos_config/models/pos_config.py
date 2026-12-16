@@ -5,6 +5,7 @@ from odoo.exceptions import AccessError, UserError
 # El grupo viewer implica point_of_sale.group_pos_user, que en Odoo 20 tiene
 # lectura y escritura sobre pos.config; este write cierra esa brecha.
 _LR_CONFIG_ADMIN_FIELDS = (
+    # Apariencia y operación de la consola
     "lr_theme",
     "lr_floor_view",
     "lr_menu_filter",
@@ -14,6 +15,56 @@ _LR_CONFIG_ADMIN_FIELDS = (
     "lr_drawer_deposit_required",
     "lr_drawer_block_clocked_in",
     "lr_require_open_drawer",
+    # Propina: cambiarla no puede quedar al alcance de un cajero
+    "iface_tipproduct",
+    "tip_product_id",
+    "set_tip_after_payment",
+    # Política de auditoría
+    "lr_audit_void_max_pct",
+    "lr_audit_comp_max_pct",
+    "lr_audit_review_required",
+    "lr_audit_retention_years",
+    # Roles y estándar del POS
+    "manager_employee_ids",
+    "cashier_employee_ids",
+    "supervised_employee_ids",
+    "restrictive_employee_ids",
+    "lr_standard_id",
+    "lr_split_enabled",
+    # Inventario y carta
+    "lr_inventory_enabled",
+    "lr_bar_location_id",
+    "lr_kitchen_location_id",
+    "lr_shortage_policy",
+    # Configuración del core que se administra desde la consola
+    "iface_tax_included",
+    "session_closing_mode",
+    "session_closing_daily_hour",
+    "iface_print_auto",
+    "iface_printbill",
+    "use_download_invoice",
+    "show_product_images",
+    "iface_big_scrollbars",
+    "limit_categories",
+    "restrict_price_control",
+    "module_pos_hr",
+    "use_pricelist",
+    "pricelist_id",
+    "payment_method_ids",
+    "floor_ids",
+    "journal_id",
+    "closing_journal_id",
+    "receipt_header",
+    "receipt_footer",
+    "use_header_or_footer",
+    "use_custom_receipt_info",
+    "basic_receipt",
+    "custom_phone",
+    "custom_email",
+    "custom_website",
+    "custom_receipt_address",
+    "custom_logo",
+    "custom_logo_name",
 )
 
 

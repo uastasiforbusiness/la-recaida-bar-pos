@@ -1,1 +1,1 @@
-from . import pos_order
+# La lógica de negocio del POS vive en sus módulos dueños.

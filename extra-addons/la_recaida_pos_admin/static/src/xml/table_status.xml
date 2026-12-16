@@ -12,7 +12,7 @@
         </xpath>
     </t>
 
-    <t t-inherit="la_recaida_branding.LrSalonCart" t-inherit-mode="extension">
+    <t t-inherit="la_recaida_pos_admin.LrSalonCart" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('lr-salon-cart-head')]" position="after">
             <div class="lr-order-type">
                 <button type="button"

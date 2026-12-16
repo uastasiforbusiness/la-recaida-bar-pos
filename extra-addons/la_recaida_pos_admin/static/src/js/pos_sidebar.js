@@ -16,8 +16,8 @@ import { TextInputPopup } from "@point_of_sale/app/components/popups/text_input_
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { _t } from "@web/core/l10n/translation";
 import { user } from "@web/core/user";
-import { LR_TOOL_SOURCES } from "./tools_screen";
-import { lrNotifyError } from "./notify";
+import { LR_TOOL_SOURCES } from "@la_recaida_branding/js/tools_screen";
+import { lrNotifyError } from "@la_recaida_branding/js/notify";
 import {
     LR_SENT_CAP,
     LR_SENT_LINES_KEY,
@@ -25,7 +25,8 @@ import {
     fillLegend,
     legendFromOrder,
     pendingQty,
-} from "./comanda";
+} from "@la_recaida_branding/js/comanda";
+import { lrCanPay, lrCanPayEmployee } from "@la_recaida_employees/js/pos_pay_permission";
 
 const MODULES = [
     { key: "comandas", label: "Punto de venta", icon: "receipt", title: "Punto de venta", group: "Venta" },
@@ -55,7 +56,7 @@ function lrSessionSet(key, value) {
 }
 
 export class LrSidebar extends Component {
-    static template = "la_recaida_branding.LrSidebar";
+    static template = "la_recaida_pos_admin.LrSidebar";
 
     setup() {
         document.title = _t("Uastasi POS");
@@ -213,7 +214,7 @@ export class LrSidebar extends Component {
 }
 
 export class LrTopbarTitle extends Component {
-    static template = "la_recaida_branding.LrTopbarTitle";
+    static template = "la_recaida_pos_admin.LrTopbarTitle";
 
     setup() {
         this.pos = usePos();
@@ -502,7 +503,7 @@ function lrBillDocument(label, html) {
 }
 
 export class LrOrderHeader extends Component {
-    static template = "la_recaida_branding.LrOrderHeader";
+    static template = "la_recaida_pos_admin.LrOrderHeader";
 
     setup() {
         this.pos = usePos();
@@ -918,7 +919,7 @@ const salonUi = proxy({
  * (LrSalonCart) queda solo con lo que el cliente ha pedido.
  */
 export class LrSalonMenu extends Component {
-    static template = "la_recaida_branding.LrSalonMenu";
+    static template = "la_recaida_pos_admin.LrSalonMenu";
 
     setup() {
         this.pos = usePos();
@@ -1012,7 +1013,7 @@ export class LrSalonMenu extends Component {
  * venta.
  */
 export class LrSalonCart extends Component {
-    static template = "la_recaida_branding.LrSalonCart";
+    static template = "la_recaida_pos_admin.LrSalonCart";
 
     setup() {
         this.pos = usePos();
@@ -1181,7 +1182,7 @@ export class LrSalonCart extends Component {
 }
 
 export class LrSalonAgenda extends Component {
-    static template = "la_recaida_branding.LrSalonAgenda";
+    static template = "la_recaida_pos_admin.LrSalonAgenda";
 
     setup() {
         this.pos = usePos();
@@ -1319,35 +1320,6 @@ export class LrSalonAgenda extends Component {
     }
 }
 
-/*
- * Salón no cobra. El rol del empleado (asignado al alta en Personal) decide
- * quién entra a la pantalla de pago: cashier/manager/restrictive sí; el
- * comandero (supervised) no. La comanda se envía desde cualquier puesto.
- */
-const LR_PAY_ROLES = ["cashier", "manager", "restrictive"];
-
-function lrCanPayEmployee(employee) {
-    if (!employee) {
-        return false;
-    }
-    if (typeof employee.lr_can_pay === "boolean") {
-        return employee.lr_can_pay;
-    }
-    return LR_PAY_ROLES.includes(employee._role);
-}
-
-function lrCanPay(pos) {
-    const emp = pos.getCashier?.() || pos.models?.["hr.employee"]?.get(pos.get_cashier_id?.());
-    if (emp && typeof emp.lr_can_pay === "boolean") return emp.lr_can_pay;
-    return pos.accessRight?.hasEmployeeRole(LR_PAY_ROLES) || false;
-}
-
-// El botón nativo de cobro no se oculta solo: se retira del DOM por CSS
-// cuando la sesión no puede cobrar, así el único cobro posible es el PIN.
-function lrApplyPayPermission(pos) {
-    document.body.classList.toggle("lr-no-pay", !lrCanPay(pos));
-}
-
 patch(PosStore.prototype, {
     // La carta es la pantalla de entrada: al abrir una cuenta sin mesa no se
     // pregunta el tipo con el popup nativo. El preset predeterminado se
@@ -1366,18 +1338,6 @@ patch(PosStore.prototype, {
             }
         }
         return true;
-    },
-    // Quien cobra depende del PIN de la sesión: al entrar o salir un empleado
-    // se recalcula si el cobro está disponible en la pantalla de venta.
-    setCashier(...args) {
-        const result = super.setCashier(...args);
-        lrApplyPayPermission(this);
-        return result;
-    },
-    resetCashier(...args) {
-        const result = super.resetCashier(...args);
-        lrApplyPayPermission(this);
-        return result;
     },
     // Ni por teclado, escáner o URL se agrega un producto antes de elegir
     // tipo: sin mesa ni nombre no hay movimiento en la carta.

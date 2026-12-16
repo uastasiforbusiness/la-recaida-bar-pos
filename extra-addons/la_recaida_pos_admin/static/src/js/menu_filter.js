@@ -10,7 +10,7 @@
 import { patch } from "@web/core/utils/patch";
 import { PosStore } from "@point_of_sale/app/services/pos_store";
 import { CategorySelector } from "@point_of_sale/app/components/category_selector/category_selector";
-import { LrSalonMenu } from "@la_recaida_branding/js/pos_sidebar";
+import { LrSalonMenu } from "@la_recaida_pos_admin/js/pos_sidebar";
 
 const WEEKDAYS = [
     "sunday",

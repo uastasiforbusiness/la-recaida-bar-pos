@@ -1,7 +1,9 @@
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, new_test_user, tagged
 
-from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+from odoo.addons.la_recaida_employees.models._security import (
+    lr_skip_capacity_context,
+)
 
 
 @tagged("post_install", "-at_install")
@@ -107,7 +109,7 @@ class TestPosCapabilityGuards(TransactionCase):
             self.env["pos.order.line"]
             .with_context(
                 current_cashier_id=self.supervisor.id,
-                lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+                **lr_skip_capacity_context(),
             )
             .create(self._line_vals(qty=-1.0))
         )

@@ -15,6 +15,8 @@ Dominios de gaveta individual, movimientos de efectivo, arqueo ciego, cierre de 
 Depende del core POS, `pos_hr`, `hr`, `hr_attendance`, `la_recaida_base` y `la_recaida_employees`.
 No depende de la consola de administración ni de `la_recaida_audit`; auditoría extiende el modelo de gaveta desde su propio módulo.
 
+Dependencia real con `pos_config`: `la_recaida_pos_config` depende de este módulo porque sus campos related de caja en `res_config_settings.py` (`lr_cash_float_amount`, `lr_drawer_*`, `lr_require_open_drawer`) y sus vistas leen campos definidos aquí. Desacoplarla exige mover esa sección de ajustes a `cash` en una tarea aparte.
+
 ## Datos y seguridad
 
 `cash_drawer.py` define la gaveta; `pos_session.py` conserva campos y depósito de sesión; `pos_order.py` valida pagos en efectivo.
