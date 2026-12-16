@@ -192,15 +192,16 @@ class TestEmployeeAttendanceAndTips(TransactionCase):
         )
         self.assertEqual(role, "restrictive")
 
-    def test_attendance_check_in_out_is_idempotent(self):
+    def test_attendance_check_in_out_single_open(self):
         model = self.env["hr.employee"]
         with self.mock_datetime_and_now("2026-12-08 10:00:00"):
             model.lr_pos_employee_attendance(
                 self.config.id, self.employee.id, "check_in"
             )
-            model.lr_pos_employee_attendance(
-                self.config.id, self.employee.id, "check_in"
-            )
+            with self.assertRaises(UserError):
+                model.lr_pos_employee_attendance(
+                    self.config.id, self.employee.id, "check_in"
+                )
         open_count = self.env["hr.attendance"].search_count(
             [("employee_id", "=", self.employee.id), ("check_out", "=", False)]
         )
@@ -209,9 +210,10 @@ class TestEmployeeAttendanceAndTips(TransactionCase):
             model.lr_pos_employee_attendance(
                 self.config.id, self.employee.id, "check_out"
             )
-            model.lr_pos_employee_attendance(
-                self.config.id, self.employee.id, "check_out"
-            )
+            with self.assertRaises(UserError):
+                model.lr_pos_employee_attendance(
+                    self.config.id, self.employee.id, "check_out"
+                )
         closed = self.env["hr.attendance"].search(
             [("employee_id", "=", self.employee.id), ("check_out", "!=", False)]
         )

@@ -35,12 +35,19 @@ class LrPosOperation(models.Model):
             ("table_state_clear", "Liberar mesa"),
             ("table_abandoned", "Se fue sin pagar"),
             ("preset_override", "Cambio de tipo tras envío"),
+            ("shift_override", "Inicio o cierre de turno autorizado"),
         ],
         required=True,
         index=True,
     )
     source_order_id = fields.Many2one("pos.order", ondelete="set null")
     target_order_id = fields.Many2one("pos.order", ondelete="set null")
+    session_id = fields.Many2one(
+        "pos.session", string="Sesion POS", ondelete="set null", index=True
+    )
+    config_id = fields.Many2one(
+        "pos.config", string="Punto de venta", ondelete="set null", index=True
+    )
     line_ids = fields.Many2many("pos.order.line", string="Líneas")
     qty = fields.Float()
     reservation_id = fields.Many2one("lr.table.reservation", ondelete="set null")

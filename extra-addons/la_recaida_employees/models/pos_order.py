@@ -63,6 +63,12 @@ class PosOrder(models.Model):
             raise AccessError(
                 self.env._("El cobro se hace en Punto de venta con un cajero.")
             )
+        actor = self.env["hr.employee"]._lr_actor_employee(config)
+        if not actor:
+            raise AccessError(
+                self.env._("El cobro se hace en Punto de venta con un cajero.")
+            )
+        actor._lr_check_pos_authorization(config, "lr_can_pay")
 
     def _lr_check_order_actor(self, vals):
         """`lr_can_take_orders` gobierna el cambio de lineas (B3).
@@ -73,35 +79,27 @@ class PosOrder(models.Model):
         """
         if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
             return
-        if "lines" not in vals:
-            return
-        actor = self.env["hr.employee"]._lr_actor_employee(
-            self.mapped("config_id")[:1]
-        )
-        if not actor or not self:
-            # Sin actor identificable gobierna el guard fail-closed de
-            # branding (rol none) para pagos; aqui no se bloquea el draft.
+        if "lines" not in vals or not self:
             return
         for order in self:
             if not order.config_id.module_pos_hr:
                 continue
-            if order.employee_id and order.employee_id != actor:
-                # Orden de otro empleado (p.ej. sync tardia u offline):
-                # la autoridad es el autor, no quien sincroniza.
-                author = order.employee_id
-                if not author._lr_has_capability(
-                    "lr_can_take_orders", config=order.config_id
-                ):
+            config = order.config_id
+            actor = self.env["hr.employee"]._lr_actor_employee(config)
+            owner = order.employee_id or actor
+            if not owner:
+                # Un usuario POS sin actor resoluble falla cerrado; el backend
+                # interno (admin/crons) conserva su camino.  
+                if self.env.user.has_group("point_of_sale.group_pos_user"):
                     raise AccessError(
-                        self.env._("El autor de esta orden no puede tomar ordenes.")
+                        self.env._(
+                            "Sin empleado valido en la sesion. Inicia sesion con tu PIN."
+                        )
                     )
                 continue
-            if not actor._lr_has_capability(
-                "lr_can_take_orders", config=order.config_id
-            ):
-                raise AccessError(
-                    self.env._("Este empleado no puede tomar ordenes en este POS.")
-                )
+            # Orden de otro empleado (p.ej. sync tardia u offline): la
+            # autoridad es el autor, con rol, capacidad y asistencia.
+            owner._lr_check_pos_authorization(config, "lr_can_take_orders")
 
     def _lr_check_cancel_actor(self):
         if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
@@ -134,13 +132,16 @@ class PosOrder(models.Model):
         if not self._lr_has_pay_write_commands(payments):
             return
         config = config or self.mapped("config_id")[:1]
+        if not (config and config.module_pos_hr):
+            return
         actor = self.env["hr.employee"]._lr_actor_employee(config)
-        if config and config.module_pos_hr and (
-            not actor or not actor._lr_has_capability("lr_can_pay", config=config)
-        ):
+        if not actor or not actor._lr_has_capability("lr_can_pay", config=config):
             raise AccessError(
                 self.env._("El cobro se hace en Punto de venta con un cajero.")
             )
+        # La capacidad ya se validó arriba; la autorización exige además
+        # asistencia abierta, sesión y rol.
+        actor._lr_check_pos_authorization(config)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -164,18 +165,29 @@ class PosOrder(models.Model):
             self._lr_check_pay_capability(vals, config=config)
             if skip:
                 continue
-            actor = self.env["hr.employee"]._lr_actor_employee(config)
-            if (
-                actor
-                and config
-                and config.module_pos_hr
-                and not actor._lr_has_capability(
-                    "lr_can_take_orders", config=config
+            if config and config.module_pos_hr:
+                has_content = bool(vals.get("lines") or vals.get("payment_ids"))
+                author = (
+                    self.env["hr.employee"]
+                    .browse(vals.get("employee_id") or 0)
+                    .exists()
+                    if has_content
+                    else self.env["hr.employee"]
                 )
-            ):
-                raise AccessError(
-                    self.env._("Este empleado no puede tomar ordenes en este POS.")
-                )
+                actor = self.env["hr.employee"]._lr_actor_employee(config)
+                target = author or actor
+                if target:
+                    target._lr_check_pos_authorization(
+                        config, "lr_can_take_orders"
+                    )
+                elif has_content and self.env.user.has_group(
+                    "point_of_sale.group_pos_user"
+                ):
+                    raise AccessError(
+                        self.env._(
+                            "Sin empleado valido en la sesion. Inicia sesion con tu PIN."
+                        )
+                    )
 
         return super().create(vals_list)
 

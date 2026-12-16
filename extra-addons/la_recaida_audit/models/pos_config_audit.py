@@ -86,6 +86,17 @@ class PosConfigAudit(models.Model):
             raise ValidationError(_("El punto de venta no existe."))
         if config.company_id not in self.env.companies:
             raise AccessError(_("No tienes acceso a la compañía de este POS."))
+        is_owner = self.env.user.has_group(
+            "base.group_system"
+        ) or self.env.user.has_group("la_recaida_audit.group_lr_audit_manager")
+        if not is_owner:
+            _company, scoped_config = self.env["lr.audit.dashboard"]._lr_scope(
+                "manager"
+            )
+            if not scoped_config or config.id != scoped_config.id:
+                raise AccessError(
+                    _("Solo puedes consultar la auditoría de tu punto de venta.")
+                )
         if period not in PERIOD_LABELS:
             period = "today"
         start, end = config._lr_audit_period_bounds(period)

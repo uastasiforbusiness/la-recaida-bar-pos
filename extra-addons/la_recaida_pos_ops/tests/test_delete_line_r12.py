@@ -111,13 +111,13 @@ class TestDeleteLineR12(CommonPosTest):
         return hashlib.sha1(pin.encode()).hexdigest()
 
     def test_cashier_deletes_sent_line_with_manager_pin(self):
-        self.manager.sudo().write({"pin": "1234"})
+        self.manager.sudo().write({"pin": "4826"})
         order = self._order()
         line = order.lines
         self._mark_sent(line)
         self.env["pos.order.line"].with_context(
             current_cashier_id=self.cashier.id
-        ).lr_delete_sent_line([line.id], "Producto equivocado", "1234")
+        ).lr_delete_sent_line([line.id], "Producto equivocado", "4826")
         self.assertFalse(line.exists())
         operation = self.env["lr.pos.operation"].search(
             [
@@ -133,7 +133,7 @@ class TestDeleteLineR12(CommonPosTest):
         self.assertTrue(operation.is_approval)
 
     def test_wrong_manager_pin_keeps_line(self):
-        self.manager.sudo().write({"pin": "1234"})
+        self.manager.sudo().write({"pin": "4826"})
         order = self._order()
         line = order.lines
         self._mark_sent(line)
@@ -144,7 +144,7 @@ class TestDeleteLineR12(CommonPosTest):
         self.assertTrue(line.exists())
 
     def test_sha1_hash_is_not_a_valid_manager_pin(self):
-        self.manager.sudo().write({"pin": "1234"})
+        self.manager.sudo().write({"pin": "4826"})
         order = self._order()
         line = order.lines
         self._mark_sent(line)
@@ -152,7 +152,7 @@ class TestDeleteLineR12(CommonPosTest):
             self.env["pos.order.line"].with_context(
                 current_cashier_id=self.cashier.id
             ).lr_delete_sent_line(
-                [line.id], "Producto equivocado", self._pin_hash("1234")
+                [line.id], "Producto equivocado", self._pin_hash("4826")
             )
         self.assertTrue(line.exists())
 

@@ -22,13 +22,48 @@ class HrEmployee(models.Model):
         if cashier_id:
             employee = self.env["hr.employee"].sudo().browse(cashier_id).exists()
             if self.env.user.lr_is_pos_manager() and employee:
-                return employee
+                if not (config and config.module_pos_hr):
+                    return employee
+                # El encargado solo puede operar a nombre de un empleado
+                # activo, de la compania del POS, logueado y con turno iniciado.
+                if (
+                    employee.active
+                    and (
+                        not employee.company_id
+                        or employee.company_id == config.company_id
+                    )
+                    and self._lr_actor_open_session(employee, config)
+                    and employee._lr_has_open_attendance()
+                ):
+                    return employee
+                return self.env.user.employee_id
             if employee and (
                 not employee.user_id or employee.user_id.id == self.env.uid
             ):
                 if self._lr_actor_open_session(employee, config):
                     return employee
-        return self.env.user.employee_id
+        user_employee = self.env.user.employee_id
+        if user_employee:
+            return user_employee
+        # Terminal sin empleado (pos_terminal): solo resuelve si hay un
+        # unico empleado logueado en la sesion abierta del POS.
+        if config:
+            sessions = (
+                self.env["pos.session"]
+                .sudo()
+                .search(
+                    [
+                        ("state", "=", "opened"),
+                        ("config_id", "=", config.id),
+                    ],
+                    order="id desc",
+                )
+            )
+            for session in sessions:
+                logged = session.logged_employee_ids.filtered("active")
+                if len(logged) == 1:
+                    return logged
+        return self.env["hr.employee"]
 
     @api.model
     def _lr_actor_open_session(self, actor, config=None):

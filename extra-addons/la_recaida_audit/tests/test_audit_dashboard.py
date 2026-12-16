@@ -34,6 +34,28 @@ class TestAuditDashboard(TransactionCase):
                 "group_ids": [(4, cls.env.ref("base.group_user").id)],
             }
         )
+        journal = cls.env["account.journal"].search(
+            [("company_id", "=", cls.env.company.id), ("type", "=", "sale")], limit=1
+        )
+        if not journal:
+            journal = cls.env["account.journal"].create(
+                {
+                    "name": "Dashboard Ventas",
+                    "code": "DSHVTA",
+                    "type": "sale",
+                    "company_id": cls.env.company.id,
+                }
+            )
+        cls.config = cls.env["pos.config"].create(
+            {
+                "name": "Dashboard POS",
+                "closing_journal_id": journal.id,
+            }
+        )
+        viewer_employee = cls.env["hr.employee"].create(
+            {"name": "Encargado dashboard emp", "user_id": cls.viewer.id}
+        )
+        cls.config.write({"cashier_employee_ids": [(4, viewer_employee.id)]})
 
     def test_manager_sees_the_owner_dashboard(self):
         data = (

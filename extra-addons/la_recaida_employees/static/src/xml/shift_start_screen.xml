@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="la_recaida_employees.LrShiftStartScreen" t-translation="off">
+        <div class="lr-shift-screen" data-lr-screen="shift-start">
+            <div class="lr-shift-card">
+                <header class="lr-shift-head">
+                    <img src="/la_recaida_branding/static/src/img/logo.png"
+                         alt="La Recaída Bar" class="lr-shift-logo"/>
+                    <span class="lr-shift-eyebrow">La Recaída Bar · Punto de venta</span>
+                    <h1>Inicia tu turno</h1>
+                    <p class="lr-shift-sub">
+                        Para usar el punto de venta primero registra tu entrada.
+                    </p>
+                </header>
+
+                <div class="lr-shift-employee" t-if="this.cashier">
+                    <span class="lr-shift-avatar" t-out="this.initial()"/>
+                    <div class="lr-shift-employee-text">
+                        <strong t-out="this.cashier.name"/>
+                        <small t-out="this.pos.config.name"/>
+                    </div>
+                </div>
+
+                <div class="lr-shift-loading" t-if="this.state.loading">
+                    Verificando tu turno…
+                </div>
+
+                <t t-else="">
+                    <div class="lr-shift-turno" t-if="this.pending">
+                        <span class="lr-shift-turno-label">Tu turno asignado</span>
+                        <strong>
+                            <t t-out="this.pending.check_in.slice(11, 16)"/> →
+                            <t t-out="this.pending.check_out.slice(11, 16)"/>
+                        </strong>
+                        <small>Confírmalo para poder iniciar.</small>
+                    </div>
+
+                    <p class="lr-shift-error" role="alert" t-if="this.state.error"
+                       t-out="this.state.error"/>
+
+                    <div class="lr-shift-actions">
+                        <button type="button" class="lr-shift-primary"
+                                t-att-disabled="this.state.busy"
+                                t-on-click="() => this.startShift()">
+                            <t t-if="this.state.busy">Registrando…</t>
+                            <t t-elif="this.pending">Confirmar turno e iniciar</t>
+                            <t t-else="">Iniciar turno</t>
+                        </button>
+                        <button type="button" class="lr-shift-secondary"
+                                t-att-disabled="this.state.busy"
+                                t-on-click="() => this.leave()">Salir</button>
+                    </div>
+
+                    <p class="lr-shift-help" t-if="!this.pending and !this.state.offline">
+                        Si no tienes turno en el cuadrante, un encargado puede autorizar
+                        tu entrada con su PIN y el motivo.
+                    </p>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

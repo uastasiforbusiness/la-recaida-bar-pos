@@ -307,5 +307,12 @@
             <field name="requires_reason" eval="False"/>
             <field name="sequence">301</field>
         </record>
+        <record id="kind_shift_override" model="lr.audit.kind">
+            <field name="code">shift_override</field>
+            <field name="name">Turno iniciado o cerrado sin cuadrante</field>
+            <field name="severity">warn</field>
+            <field name="requires_approver" eval="True"/>
+            <field name="sequence">302</field>
+        </record>
     </data>
 </odoo>

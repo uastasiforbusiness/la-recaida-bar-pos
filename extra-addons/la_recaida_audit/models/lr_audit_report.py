@@ -2,7 +2,7 @@ from datetime import datetime, time
 from typing import cast
 
 from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 VOID_KINDS = ("void", "void_after_payment", "line_deleted_sent")
 DISCOUNT_KINDS = ("discount_override", "price_override")
@@ -32,8 +32,76 @@ class LrAuditReport(models.TransientModel):
     csv_file = fields.Binary(readonly=True, attachment=True)
     pdf_file = fields.Binary(readonly=True, attachment=True)
 
+    @api.model
+    def _lr_user_role(self):
+        user = self.env.user
+        if user.has_group("base.group_system") or user.has_group(
+            "la_recaida_audit.group_lr_audit_manager"
+        ):
+            return "owner"
+        if user.has_group("la_recaida_audit.group_lr_audit_viewer"):
+            return "manager"
+        return "external"
+
+    @api.model
+    def _lr_validate_scope_vals(self, vals):
+        role = self._lr_user_role()
+        if role == "external":
+            raise AccessError(
+                self.env._(
+                    "Solo el dueño o un encargado pueden generar reportes de auditoría."
+                )
+            )
+        company = self.env["res.company"].browse(
+            vals.get("company_id") or self.env.company.id
+        )
+        if company not in self.env.companies:
+            raise AccessError(
+                self.env._("No tienes acceso a esa compania.")
+            )
+        config = self.env["pos.config"].browse(vals.get("config_id") or 0).exists()
+        if config and config.company_id != company:
+            raise AccessError(
+                self.env._(
+                    "El punto de venta no pertenece a la compania del reporte."
+                )
+            )
+        if role == "manager":
+            if not config:
+                raise AccessError(
+                    self.env._("Selecciona tu punto de venta para el reporte.")
+                )
+            scoped_company, scoped_config = self.env[
+                "lr.audit.dashboard"
+            ]._lr_scope("manager")
+            if (
+                not scoped_config
+                or config.id != scoped_config.id
+                or company.id != scoped_company.id
+            ):
+                raise AccessError(
+                    self.env._(
+                        "Solo puedes generar reportes de tu punto de venta."
+                    )
+                )
+        return role
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            vals.setdefault("company_id", self.env.company.id)
+            self._lr_validate_scope_vals(vals)
+        return super().create(vals_list)
+
+    def _lr_validate_scope(self):
+        self.ensure_one()
+        self._lr_validate_scope_vals(
+            {"company_id": self.company_id.id, "config_id": self.config_id.id}
+        )
+
     def _lr_bounds(self):
         self.ensure_one()
+        self._lr_validate_scope()
         if self.date_to < self.date_from:
             raise UserError(self.env._("La fecha final no puede ser anterior a la inicial."))
         start = datetime.combine(self.date_from, time.min)

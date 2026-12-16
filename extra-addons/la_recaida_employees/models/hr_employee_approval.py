@@ -121,9 +121,18 @@ class HrEmployee(models.Model):
             f"aprobador={approver.id}:{approver.name}; {payload}"
         ).strip()
         if "lr.pos.operation" in self.env:
+            operation_session = session or (order.session_id if order else False)
             self.env["lr.pos.operation"].log(
                 operation_type,
                 source_order_id=order.id if order else False,
+                session_id=operation_session.id if operation_session else False,
+                config_id=(
+                    order.config_id.id
+                    if order
+                    else (
+                        operation_session.config_id.id if operation_session else False
+                    )
+                ),
                 requester_id=requester.id,
                 approver_id=approver.id,
                 reason=(reason or "")[:255],

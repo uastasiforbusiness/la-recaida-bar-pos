@@ -15,6 +15,7 @@ KIND_BY_OPERATION = {
     "cancel_override": "cancel_order",
     "cash_override": "cash_out",
     "preset_override": "preset_override",
+    "shift_override": "shift_override",
     "transfer_table": "table_transfer",
     "split_check": "check_split",
     "combine_check": "check_merge",
@@ -59,6 +60,12 @@ class LrPosOperation(models.Model):
         if not kind_code:
             return
         order = operation.source_order_id
+        session = operation.session_id or (order.session_id if order else False)
+        config = (
+            operation.config_id
+            or (order.config_id if order else False)
+            or (session.config_id if session else False)
+        )
         if kind_code == "void" and order and order.state in PAID_STATES:
             kind_code = "void_after_payment"
         amount = 0.0
@@ -85,8 +92,8 @@ class LrPosOperation(models.Model):
             user_id=operation.user_id.id,
             employee_id=operation.requester_id.id,
             approver_id=operation.approver_id.id,
-            session_id=order.session_id.id if order else False,
-            config_id=order.config_id.id if order else False,
+            session_id=session.id if session else False,
+            config_id=config.id if config else False,
             order_id=order.id if order else False,
             line_id=operation.line_ids[:1].id if operation.line_ids else False,
             table_id=operation.table_id.id

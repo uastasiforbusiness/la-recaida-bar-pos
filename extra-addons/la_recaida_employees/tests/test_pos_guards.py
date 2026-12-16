@@ -28,13 +28,31 @@ class TestPosCapabilityGuards(TransactionCase):
         cls.cashier = cls.env["hr.employee"].create({"name": "Cajero Guard"})
         cls.supervisor = cls.env["hr.employee"].create({"name": "Supervisado Guard"})
         cls.manager = cls.env["hr.employee"].create({"name": "Encargado Guard"})
+        cls.unlogged_manager = cls.env["hr.employee"].create(
+            {"name": "Encargado sin sesion Guard"}
+        )
         cls.spare = cls.env["hr.employee"].create({"name": "Archivable Guard"})
         cls._save_role(cls.cashier, "cashier")
         cls._save_role(cls.supervisor, "supervised")
         cls._save_role(cls.manager, "manager")
+        cls._save_role(cls.unlogged_manager, "manager")
         cls._save_role(cls.spare, "cashier")
         cls.session = cls.env["pos.session"].create({"config_id": cls.config.id})
-        cls.session.write({"state": "opened", "employee_id": cls.cashier.id})
+        cls.session.write(
+            {
+                "state": "opened",
+                "employee_id": cls.cashier.id,
+                "logged_employee_ids": [
+                    (
+                        6,
+                        0,
+                        [cls.cashier.id, cls.supervisor.id, cls.manager.id],
+                    )
+                ],
+            }
+        )
+        for employee in (cls.cashier, cls.supervisor, cls.manager):
+            cls.env["hr.attendance"].create({"employee_id": employee.id})
         cls.product = cls.env["product.product"].create(
             {
                 "name": "Cerveza Guard",
@@ -410,13 +428,15 @@ class TestPosCapabilityGuards(TransactionCase):
         # Un encargado con capacidad pero sin sesión abierta no habilita el
         # permiso extendido; el core lo cubriría por grupo, aquí se prueba
         # la rama del actor.
-        self.manager.sudo().write({"lr_can_cash_in_out": True})
+        self.unlogged_manager.sudo().write({"lr_can_cash_in_out": True})
         self.assertTrue(
-            self.manager._lr_has_capability(
+            self.unlogged_manager._lr_has_capability(
                 "lr_can_cash_in_out", config=self.config
             )
         )
-        self.assertFalse(self.env["hr.employee"]._lr_actor_open_session(self.manager))
+        self.assertFalse(
+            self.env["hr.employee"]._lr_actor_open_session(self.unlogged_manager)
+        )
 
     def test_b6_userless_actor_requires_logged_session(self):
         intruder = self.env["hr.employee"].create({"name": "Intruso Guard"})

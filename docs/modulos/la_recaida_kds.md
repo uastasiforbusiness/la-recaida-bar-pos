@@ -82,7 +82,7 @@ Contexto interno: centinela `_LR_KDS_INTERNAL` expuesto por `lr_kds_internal_con
 - `action_retry()`: reencola manualmente (`:116-124`).
 
 ### `pos.config` (hereda): administración de impresoras
-`models/pos_config_printers.py:11-235`
+`models/pos_config_printers.py:11-117`
 - `lr_admin_printer_test(printer_id)` (`:17-28`), `lr_admin_printer_save(printer_id, vals)` (`:30-77`), `lr_admin_printer_delete(printer_id)` (`:79-90`).
 - `lr_receipt_printer_test(config_id, printer_id)` (`:92-169`): prueba ePOS por SOAP a una impresora de recibos vinculada al POS, con validaciones de tipo, IP, timeout y respuesta XML.
 - `lr_receipt_printer_save(config_id, printer_id, vals)` (`:171-220`): valida dirección, tamaño de papel y timeout.

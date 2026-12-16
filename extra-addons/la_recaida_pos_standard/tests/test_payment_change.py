@@ -2,6 +2,10 @@ from odoo import fields
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tests import tagged
 
+from odoo.addons.la_recaida_employees.models._security import (
+    lr_skip_capacity_context,
+)
+
 
 @tagged("post_install", "-at_install")
 class TestCashChange(CommonPosTest):
@@ -63,7 +67,9 @@ class TestCashChange(CommonPosTest):
             "user_id": self.env.uid,
             "state": "paid",
         }
-        self.env["pos.order"].sync_from_ui([order_data])
+        self.env["pos.order"].with_context(
+            **lr_skip_capacity_context()
+        ).sync_from_ui([order_data])
         order.invalidate_recordset()
         return order
 

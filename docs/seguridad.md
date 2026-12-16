@@ -15,7 +15,7 @@ Está documentado en el propio código: `extra-addons/la_recaida_inventory/secur
 
 | Grupo (`xmlid`) | Nombre | Implica | Privilegio POS | Fuente |
 |---|---|---|---|---|
-| `la_recaida_audit.group_lr_audit_viewer` | La Recaída / Auditoría (lectura) | `point_of_sale.group_pos_user` | sí | `extra-addons/la_recaida_audit/security/la_recaida_audit_security.xml:3-7` |
+| `la_recaida_audit.group_lr_audit_viewer` | La Recaída / Auditoría (lectura) | `base.group_user` | no (se asigna por grupo/rol) | `extra-addons/la_recaida_audit/security/la_recaida_audit_security.xml:3-7` |
 | `la_recaida_audit.group_lr_audit_manager` | La Recaída / Auditoría (gestión) | `group_lr_audit_viewer` | sí | `…/la_recaida_audit_security.xml:9-13` |
 | `la_recaida_audit.group_lr_audit_external` | La Recaída / Auditoría externa | `base.group_user` | no | `…/la_recaida_audit_security.xml:15-18` |
 | `la_recaida_employees.group_employee_viewer` | La Recaida / Empleados (lectura) | `point_of_sale.group_pos_user` | sí | `extra-addons/la_recaida_employees/security/la_recaida_employees_security.xml:3-7` |
@@ -32,7 +32,7 @@ Está documentado en el propio código: `extra-addons/la_recaida_inventory/secur
 | `point_of_sale.group_pos_manager` | `la_recaida_employees.group_employee_manager` | `…/la_recaida_employees_security.xml:19-21` |
 | `point_of_sale.group_pos_manager` | `la_recaida_audit.group_lr_audit_viewer` | `extra-addons/la_recaida_audit/security/la_recaida_audit_security.xml:21-23` |
 
-Efecto: todo usuario POS tiene lectura de empleados y auditoría; todo encargado POS gestiona empleados y ve auditoría.
+Efecto: todo usuario POS tiene lectura de empleados; **no** toda cuenta POS ve auditoría (se retiró `viewer → group_pos_user`). Todo encargado POS gestiona empleados y conserva `group_pos_manager → group_lr_audit_viewer`.
 
 ## 4. ACL por modelo
 
@@ -44,15 +44,17 @@ Fuente: `extra-addons/la_recaida_audit/security/ir.access.csv`.
 | Modelo | Grupo | Ops | Línea |
 |---|---|---|---|
 | `lr.audit.kind` | viewer / manager | `r` / `crud` | `:2-3` |
-| `lr.audit.reason` | viewer / manager / external | `r` / `crud` / `r` | `:4-6` |
-| `lr.audit.event` | viewer / manager / external | `r` / `r` / `r` | `:7-9` |
-| `lr.audit.pack` | viewer / manager / external | `r` / `crud` / `r` | `:10-12` |
-| `lr.audit.report` | viewer / external | `crud` / `crud` | `:13-14` |
-| `lr.audit.review` | viewer / manager / external | `r` / `crud` / `r` | `:15-17` |
-| `lr.audit.review.line` | viewer / manager / external | `r` / `crud` / `r` | `:18-20` |
-| `lr.audit.dashboard` | viewer / manager | `crud` / `crud` | `:21-22` |
+| `lr.audit.reason` | viewer / manager | `r` / `crud` | `:4-5` |
+| `lr.audit.event` | viewer / manager | `r` / `r` | `:6-7` |
+| `lr.audit.pack` | viewer / manager / external | `r` / `crud` / `r` (dominio `state in generated,verified`) | `:8-10` |
+| `lr.audit.report` | viewer | `cr` | `:11` |
+| `lr.audit.review` | viewer / manager | `r` / `crud` | `:12-13` |
+| `lr.audit.review.line` | viewer / manager | `r` / `crud` | `:14-15` |
+| `lr.audit.dashboard` | viewer / manager | `crud` / `crud` | `:16-17` |
 
-Nadie tiene `u`/`d` sobre `lr.audit.event`: es append-only a nivel ACL.
+Nadie tiene `u`/`d` sobre `lr.audit.event`: es append-only a nivel ACL. El auditor externo ya no tiene ACL global sobre eventos, motivos, reportes ni revisiones; solo lee paquetes generados/verificados (`la_recaida_audit/security/ir.access.csv:10`). Las filas sin grupo (`:18-23`) son restricciones globales por compañía.
+
+`lr.audit.report` valida en el modelo el alcance (`company_id`/`config_id`): viewer solo su POS asignado/sesión abierta, manager/dueño su compañía; una configuración de otra compañía o un RPC directo se rechazan con `AccessError`. El dashboard aplica el mismo alcance (viewer = su POS; dueño = su compañía).
 
 ### `la_recaida_cash`
 Fuente: `extra-addons/la_recaida_cash/security/ir.access.csv`.
@@ -113,7 +115,7 @@ Fuente: `extra-addons/la_recaida_pos_standard/security/ir.access.csv`.
 
 | Modelo | Grupo | Ops | Línea |
 |---|---|---|---|
-| `lr.pos.standard` | `group_lr_config_viewer` / `group_lr_config_manager` / `point_of_sale.group_pos_manager` | `r` / `crud` / `crud` | `:2-4` |
+| `lr.pos.standard` | `group_lr_config_viewer` / `group_lr_config_manager` / `point_of_sale.group_pos_manager` / `point_of_sale.group_pos_user` | `r` / `crud` / `crud` / `r` | `:2-5` |
 
 ## 5. Restricciones por compañía
 
@@ -125,12 +127,12 @@ Filas de `ir.access` sin grupo: se aplican a todos.
 | `lr.pos.cash.drawer` | `company_id in company_ids` | `cru` | `…/la_recaida_cash/security/ir.access.csv:6` |
 | `lr.turno.asignado` | `company_id in company_ids` | `r` | `extra-addons/la_recaida_employees/security/ir.access.csv:9` |
 | `lr.turno.asignado` | `company_id in company_ids` | `cru` | `…/la_recaida_employees/security/ir.access.csv:10` |
-| `lr.audit.review` | `company_id in company_ids` | `crud` | `extra-addons/la_recaida_audit/security/ir.access.csv:23` |
-| `lr.audit.review.line` | `review_id.company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:24` |
-| `lr.audit.event` | `company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:25` |
-| `lr.audit.kind` | `company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:26` |
-| `lr.audit.reason` | `company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:27` |
-| `lr.audit.pack` | `company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:28` |
+| `lr.audit.review` | `company_id in company_ids` | `crud` | `extra-addons/la_recaida_audit/security/ir.access.csv:18` |
+| `lr.audit.review.line` | `review_id.company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:19` |
+| `lr.audit.event` | `company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:20` |
+| `lr.audit.kind` | `company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:21` |
+| `lr.audit.reason` | `company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:22` |
+| `lr.audit.pack` | `company_id in company_ids` | `crud` | `…/la_recaida_audit/security/ir.access.csv:23` |
 | `kds.printer` | `company_id in company_ids + [False]` | `crud` | `extra-addons/la_recaida_kds/security/la_recaida_kds_security.xml:3-8` |
 | `lr.pos.menu` | `company_id in company_ids` | `crud` | `extra-addons/la_recaida_pos_config/security/ir.access.csv:19` |
 | `lr.table.reservation` | `company_id in company_ids + [False]` | `crud` | `extra-addons/la_recaida_pos_ops/security/la_recaida_pos_ops_security.xml:3-8` |
@@ -154,10 +156,10 @@ La entrada de la terminal (`/`, `/pos`) es `auth="none"` y abre sesión con la c
 
 ## 7. Observaciones (estado actual, sin corregir)
 
-1. **XML IDs duplicados** en `la_recaida_inventory_security.xml`: `access_rule_lr_consume_event_company` se define en `:21-26` y `:56-61`; `access_rule_lr_waste_company` en `:28-33` y `:63-68`. El segundo registro sobrescribe al primero; el dominio es idéntico, así que no cambia el comportamiento, pero es código muerto.
-2. `lr.audit.report` y `lr.audit.dashboard` tienen `crud` para el grupo *viewer* (`extra-addons/la_recaida_audit/security/ir.access.csv:13-14`, `:21-22`): cualquier usuario POS puede crear, editar y borrar esos registros.
-3. `lr.audit.event` es de solo lectura para todos los grupos (`:7-9`), consistente con ser append-only.
+1. **XML IDs duplicados** en `la_recaida_inventory_security.xml`: `access_rule_lr_consume_event_company` se define en `:21-26` y `:56-61`; `access_rule_lr_waste_company` en `:28-33` y `:63-68`. El segundo registro sobrescribe al primero; además, el registro de `:28-33` declara dos `<field name="domain">` y gana el último, así que el dominio por `recipe_id.company_id` se pierde.
+2. `lr.audit.report` tiene `cr` y `lr.audit.dashboard` `crud` para el grupo *viewer* (`extra-addons/la_recaida_audit/security/ir.access.csv:11`, `:16`): ya no lo hereda cualquier usuario POS; solo quien tenga el grupo viewer (asignado o vía `group_pos_manager`) y el modelo valida el alcance por POS/compañía.
+3. `lr.audit.event` es de solo lectura para *viewer* y *manager* (`:6-7`), consistente con ser append-only.
 4. `lr.pos.notice`: el usuario POS solo puede crear (`c`, `:6`); el encargado puede leer, editar y borrar (`rud`, `:5`) pero no crear. Como `group_pos_manager` normalmente implica `group_pos_user`, en la práctica el encargado también crea. Depende de esa herencia core, no está garantizada aquí.
 5. `hr.employee` se expone en lectura al grupo *viewer* de configuración (`la_recaida_pos_config/security/ir.access.csv:7`).
-6. El grupo *auditor externo* implica `base.group_user` (acceso al backend) pero no el privilegio POS; sus ACL sobre auditoría son de lectura, salvo `lr.audit.report` (`crud`).
+6. El grupo *auditor externo* implica `base.group_user` (acceso al backend) pero no el privilegio POS; su única ACL sobre auditoría es lectura de paquetes generados o verificados (`:10`, con dominio).
 7. Las reglas con `company_ids + [False]` (KDS, POS Ops, POS Standard) permiten registros sin compañía; las demás exigen compañía.

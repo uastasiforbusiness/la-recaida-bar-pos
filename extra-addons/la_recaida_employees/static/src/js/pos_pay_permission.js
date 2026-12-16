@@ -15,6 +15,9 @@ export function lrCanPayEmployee(employee) {
     if (!employee) {
         return false;
     }
+    if (employee.lr_has_open_attendance === false) {
+        return false;
+    }
     if (typeof employee.lr_can_pay === "boolean") {
         return employee.lr_can_pay;
     }
@@ -23,7 +26,9 @@ export function lrCanPayEmployee(employee) {
 
 export function lrCanPay(pos) {
     const emp = pos.getCashier?.() || pos.models?.["hr.employee"]?.get(pos.get_cashier_id?.());
-    if (emp && typeof emp.lr_can_pay === "boolean") return emp.lr_can_pay;
+    if (emp && (emp.lr_has_open_attendance === false || typeof emp.lr_can_pay === "boolean")) {
+        return lrCanPayEmployee(emp);
+    }
     return pos.accessRight?.hasEmployeeRole(LR_PAY_ROLES) || false;
 }
 

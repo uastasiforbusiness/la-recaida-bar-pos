@@ -43,6 +43,7 @@ Se registran en `registry.category("pos_pages")` y se navegan con `pos.navigate(
 | `LrToolsScreen` | `/pos/ui/<config>/module/{module}` | `branding/static/src/js/tools_screen.js:149-154` |
 | `LrCatalogScreen` | `/pos/ui/<config>/catalog` | `catalog/static/src/js/catalog_screen.js:386-391` |
 | `LrEmployeeScreen` | `/pos/ui/<config>/employees` | `employees/static/src/js/employee_screen.js:528-533` |
+| `LrShiftStartScreen` | `/pos/ui/<config>/shift` | `employees/static/src/js/shift_start_screen.js` |
 | `LrInventoryScreen` | `/pos/ui/<config>/inventory` | `inventory/static/src/js/inventory_screen.js:696-701` |
 | `LrAdminScreen` | `/pos/ui/<config>/admin/{tab}` | `pos_admin/static/src/js/admin_screen.js:1104-1109` |
 | `LrSplitScreen` | `/pos/ui/<config>/split/{orderUuid}` | `pos_ops/static/src/js/split_screen.js:148-153` |
@@ -50,6 +51,15 @@ Se registran en `registry.category("pos_pages")` y se navegan con `pos.navigate(
 La navegación sale del rail y vuelve a `FloorScreen`:
 `pos_sidebar.js:152-212,565,673,806,893`, `admin_screen.js:826-855`, `tools_screen.js:111`,
 `catalog_screen.js:347`, `employee_screen.js:520`, `inventory_screen.js:688`.
+
+**Inicio de turno obligatorio (`pos_shift_gate.js`)**: con `module_pos_hr`, si el empleado
+logueado no tiene asistencia abierta (`lr_has_open_attendance === false`), `defaultPage`,
+`selectCashier` y `navigate` redirigen a `LrShiftStartScreen`; el rail/shell se ocultan con
+la clase `lr-shift-gate`. La pantalla llama a `hr.employee.lr_pos_status`, permite iniciar
+sesión (o confirmar turno publicado) y, si falta turno confirmado, pide PIN + motivo de
+encargado con `lrAskApproval`. Si el servidor rechaza, permanece en la página con el error.
+`Salir turno` está en la barra lateral y en Personal; al cerrar asistencia se hace
+`resetCashier` → `LoginScreen`. El cambio de cajero por PIN pasa por el mismo gate.
 
 ## 4. Componentes Owl propios
 
@@ -143,6 +153,7 @@ expone a `pos.models` registrándolo en `pos_available_models`
 | `la_recaida_employees.BlindClosePopup` | `cash/static/src/xml/pos_blind_close.xml:4` |
 | `la_recaida_catalog.LrCatalogScreen` | `catalog/static/src/xml/catalog_screen.xml:4` |
 | `la_recaida_employees.LrEmployeeScreen` | `employees/static/src/xml/employee_screen.xml:4` |
+| `la_recaida_employees.LrShiftStartScreen` | `employees/static/src/xml/shift_start_screen.xml` |
 | `la_recaida_inventory.LrInventoryScreen` | `inventory/static/src/xml/inventory_screen.xml:4` |
 | `la_recaida_pos_admin.LrAdminScreen` | `pos_admin/static/src/xml/admin_screen.xml:4` |
 | `la_recaida_pos_admin.LrAdminScreenAudit` | `pos_admin/static/src/xml/pos_audit_panel.xml:4` |

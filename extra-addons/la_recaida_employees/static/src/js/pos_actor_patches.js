@@ -98,6 +98,9 @@ patch(PosStore.prototype, {
             const cashierId = lrCashierId(this);
             const employee =
                 cashierId && this.models["hr.employee"]?.get(cashierId);
+            if (employee && employee.lr_has_open_attendance === false) {
+                return false;
+            }
             if (employee && typeof employee.lr_can_cash_in_out === "boolean") {
                 return employee.lr_can_cash_in_out;
             }

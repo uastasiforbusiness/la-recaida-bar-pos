@@ -46,6 +46,9 @@
                         <small>Turno actual</small>
                     </div>
                 </div>
+                <button type="button" class="lr-lock" t-on-click="() => this.leaveShift()" title="Salir turno">
+                    <span class="lr-nav-label">Salir turno</span>
+                </button>
                 <button type="button" class="lr-lock" t-on-click="() => this.lock()" title="Bloquear con PIN">
                     <t t-set="name" t-value="'lock'"/>
                     <t t-call="la_recaida_branding.LrGlyph"/>

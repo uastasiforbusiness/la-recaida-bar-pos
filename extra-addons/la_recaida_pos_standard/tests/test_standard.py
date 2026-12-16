@@ -1,7 +1,7 @@
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools import mute_logger
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -191,3 +191,18 @@ class TestPosStandard(CommonPosTest):
         self.assertFalse(self.config._lr_kds_allowed())
         self.standard.kds_enabled = True
         self.assertTrue(self.config._lr_kds_allowed())
+
+    def test_pos_cashier_reads_standard_without_write(self):
+        company = self.standard.company_id
+        user = new_test_user(
+            self.env,
+            login="qa_standard_cashier",
+            groups="base.group_user,point_of_sale.group_pos_user",
+            company_id=company.id,
+            company_ids=[(6, 0, [company.id])],
+        )
+        self.env.invalidate_all()
+        standard = self.standard.with_user(user)
+        self.assertEqual(standard.name, self.standard.name)
+        with self.assertRaises(AccessError):
+            standard.write({"kds_enabled": False})

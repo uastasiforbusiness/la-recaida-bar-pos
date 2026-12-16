@@ -41,7 +41,7 @@ class TestCashDrawer(TransactionCase):
         cls.other = cls.env["hr.employee"].create({"name": "Otro Cajero Gaveta"})
         cls.supervised = cls.env["hr.employee"].create({"name": "Mesero Gaveta"})
         cls.manager = cls.env["hr.employee"].create(
-            {"name": "Encargado Gaveta", "pin": "1234"}
+            {"name": "Encargado Gaveta", "pin": "4826"}
         )
         for employee, role in (
             (cls.cashier, "cashier"),
@@ -71,6 +71,8 @@ class TestCashDrawer(TransactionCase):
                 ],
             }
         )
+        for employee in (cls.cashier, cls.other, cls.supervised, cls.manager):
+            cls.env["hr.attendance"].create({"employee_id": employee.id})
         cls.order = cls.env["pos.order"].create(
             {
                 "session_id": cls.session.id,
@@ -154,9 +156,34 @@ class TestCashDrawer(TransactionCase):
         self._open()
         self.session.with_context(
             current_cashier_id=self.other.id,
-            lr_approver_pin="1234",
+            lr_approver_pin="4826",
             lr_approval_reason="cargo banco",
         ).try_cash_in_out("in", 10.0, "prueba", 0)
+        operation = self.env["lr.pos.operation"].search(
+            [("operation_type", "=", "cash_override")]
+        )
+        self.assertEqual(len(operation), 1)
+        self.assertEqual(operation.requester_id, self.other)
+        self.assertEqual(operation.approver_id, self.manager)
+        self.assertEqual(operation.reason, "cargo banco")
+        self.assertIn(f"solicitante={self.other.id}", operation.payload)
+        self.assertIn(f"aprobador={self.manager.id}", operation.payload)
+        self.assertEqual(operation.session_id, self.session)
+        self.assertEqual(operation.config_id, self.config)
+        event = self.env["lr.audit.event"].search(
+            [
+                ("kind_id.code", "=", "cash_out"),
+                ("employee_id", "=", self.other.id),
+            ]
+        )
+        self.assertTrue(event)
+        self.assertEqual(event.approver_id, self.manager)
+        self.assertEqual(event.reason_note, "cargo banco")
+        self.assertIn(f"solicitante={self.other.id}", event.new_value)
+        self.assertIn(f"aprobador={self.manager.id}", event.new_value)
+        self.assertEqual(event.session_id, self.session)
+        self.assertEqual(event.config_id, self.config)
+        self.assertTrue(event.is_compliant)
 
     def test_close_requires_note_on_difference(self):
         drawer = self._open(opening_amount=200.0)
@@ -168,9 +195,11 @@ class TestCashDrawer(TransactionCase):
         self.assertEqual(closed.difference_amount, -20.0)
 
     def test_block_clocked_in_toggle(self):
-        attendance = self.env["hr.attendance"].create(
-            {"employee_id": self.cashier.id}
+        attendance = self.env["hr.attendance"].search(
+            [("employee_id", "=", self.cashier.id), ("check_out", "=", False)],
+            limit=1,
         )
+        self.assertTrue(attendance)
         self.config.lr_drawer_block_clocked_in = True
         with self.assertRaises(UserError):
             self.session.close_session_from_ui()

@@ -88,3 +88,11 @@ ACL de `lr.pos.cash.drawer` en `seguridad.md`. La autoridad fina combina grupos 
 4. Una gaveta cerrada es inmutable por ORM (`cash_drawer.py:82-90`).
 5. El RPC `lr_close_drawer` cierra con contexto de consola de encargado (`pos_config.py:87`), saltando la comprobación de dueño de gaveta.
 6. El depósito al banco exige sesión ya cerrada y encargado (`pos_session.py:67-87`).
+
+## 8. Asistencia abierta (cambio 2026-12-16)
+
+- `pos_session_cashier.py::try_cash_in_out` exige actor logueado en la sesión y con asistencia abierta; fail-closed si `module_pos_hr` y hay `current_cashier_id` sin actor resoluble; el override por PIN de encargado exige la asistencia del solicitante y registra `cash_override`.
+- `pos_order.py` (`_lr_check_cash_pay_capability`, `_lr_check_open_drawer`) valida asistencia del actor antes de cobrar en efectivo.
+- `cash_drawer.py` (`lr_open_drawer`, `lr_pause`, `lr_close`, `_lr_check_owner_or_manager`) exige asistencia abierta del actor/dueño; el override de encargado queda auditado.
+- `pos_session.py::close_session_from_ui` conserva y prueba el bloqueo `lr_drawer_block_clocked_in`.
+- Fixtures de `test_cash_drawer.py`, `test_cash_session_guards.py`, `test_blind_close.py` y `test_session_difference.py` abren asistencia para los empleados usados como actores.

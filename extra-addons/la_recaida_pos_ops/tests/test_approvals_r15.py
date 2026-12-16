@@ -29,14 +29,44 @@ class TestApprovalsR15(CommonPosTest):
             cls.env["hr.employee"].lr_pos_employee_save(
                 cls.config.id, employee.id, {"name": employee.name, "role": role}
             )
-
-    def _order(self, qty=1):
-        order, _refund = self.create_backend_pos_order(
+            cls.env["hr.attendance"].sudo().create({"employee_id": employee.id})
+        cls.session.write(
             {
-                "pos_config": self.config,
-                "line_data": [{"product_id": self.product.id, "qty": qty}],
+                "logged_employee_ids": [
+                    (6, 0, [cls.cashier.id, cls.manager.id])
+                ]
             }
         )
+        # CommonPosTest aísla la compañía de la prueba; el catálogo de
+        # auditoría se carga para la compañía principal. Copiamos el tipo de
+        # salida de efectivo a la compañía de prueba para poder verificar el
+        # evento real.
+        Kind = cls.env["lr.audit.kind"].sudo()
+        if not Kind.search_count(
+            [("code", "=", "cash_out"), ("company_id", "=", cls.config.company_id.id)]
+        ):
+            source = Kind.search(
+                [("code", "=", "cash_out"), ("company_id", "!=", cls.config.company_id.id)],
+                limit=1,
+            )
+            if source:
+                source.copy({"company_id": cls.config.company_id.id})
+
+    def _order(self, qty=1):
+        previous = self.env
+        self.env = self.env(
+            context={**self.env.context, "current_cashier_id": self.cashier.id}
+        )
+        try:
+            order, _refund = self.create_backend_pos_order(
+                {
+                    "pos_config": self.config,
+                    "order_data": {"employee_id": self.cashier.id},
+                    "line_data": [{"product_id": self.product.id, "qty": qty}],
+                }
+            )
+        finally:
+            self.env = previous
         return order
 
     def _approval(self, reason="Cortesía autorizada"):
@@ -178,6 +208,7 @@ class TestApprovalsR15(CommonPosTest):
             waiter.id,
             {"name": waiter.name, "role": "supervised"},
         )
+        self.env["hr.attendance"].sudo().create({"employee_id": waiter.id})
         # `logged_employee_ids` es un computado almacenado sin inversa:
         # se registra el login por `employee_id`, como en la caja real.
         self.session.write({"employee_id": waiter.id})
@@ -202,6 +233,22 @@ class TestApprovalsR15(CommonPosTest):
         self.assertEqual(operation.requester_id, waiter)
         self.assertEqual(operation.approver_id, self.manager)
         self.assertTrue(operation.is_approval)
+        self.assertEqual(operation.session_id, self.session)
+        self.assertEqual(operation.config_id, self.config)
+        event = self.env["lr.audit.event"].sudo().search(
+            [
+                ("kind_id.code", "=", "cash_out"),
+                ("employee_id", "=", waiter.id),
+            ]
+        )
+        self.assertEqual(len(event), 1)
+        self.assertEqual(event.approver_id, self.manager)
+        self.assertEqual(event.reason_note, "Fondo autorizado")
+        self.assertIn(f"solicitante={waiter.id}", event.new_value)
+        self.assertIn(f"aprobador={self.manager.id}", event.new_value)
+        self.assertEqual(event.session_id, self.session)
+        self.assertEqual(event.config_id, self.config)
+        self.assertTrue(event.is_compliant)
 
     def test_cashier_moves_cash_without_pin(self):
         self.session.write({"employee_id": self.cashier.id})

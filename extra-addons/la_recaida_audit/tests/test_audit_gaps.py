@@ -65,6 +65,10 @@ class TestAuditGaps(TransactionCase):
             company_id=cls.config.company_id.id,
             company_ids=[(6, 0, [cls.config.company_id.id])],
         )
+        viewer_employee = cls.env["hr.employee"].create(
+            {"name": "QA viewer dashboard", "user_id": cls.viewer.id}
+        )
+        cls.config.write({"cashier_employee_ids": [(4, viewer_employee.id)]})
 
     def _product(self, name, default_code=False):
         vals = {

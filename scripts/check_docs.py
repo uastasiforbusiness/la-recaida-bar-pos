@@ -129,7 +129,12 @@ def declared_models(root):
                         names.append(value.value)
                     elif isinstance(value, (ast.List, ast.Tuple)):
                         names += [e.value for e in value.elts if isinstance(e, ast.Constant)]
-                elif isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and value.func.attr == "fields":
+                elif (
+                    isinstance(value, ast.Call)
+                    and isinstance(value.func, ast.Attribute)
+                    and isinstance(value.func.value, ast.Name)
+                    and value.func.value.id == "fields"
+                ):
                     fields.append(target.id)
             for name in names:
                 declared.setdefault(name, set()).update(fields)

@@ -29,6 +29,8 @@ class TestCashSessionGuards(TransactionCase):
         cls._save_role(cls.supervisor, "supervised")
         cls.session = cls.env["pos.session"].create({"config_id": cls.config.id})
         cls.session.write({"state": "opened", "employee_id": cls.cashier.id})
+        for employee in (cls.cashier, cls.supervisor):
+            cls.env["hr.attendance"].create({"employee_id": employee.id})
 
     @classmethod
     def _save_role(cls, employee, role):

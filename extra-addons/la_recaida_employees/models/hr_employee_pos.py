@@ -2,6 +2,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
 from .hr_employee_roles import POS_MANAGER_GROUP, ROLE_FIELDS
+from .pos_authorization import MSG_NEEDS_OVERRIDE
 
 
 class HrEmployee(models.Model):
@@ -219,7 +220,13 @@ class HrEmployee(models.Model):
             raise UserError(self.env._("El empleado no pertenece a esta compania."))
         if not employee.active:
             raise UserError(self.env._("El empleado esta archivado."))
-        if not self._lr_is_manager():
+        actor = self.env["hr.employee"]._lr_actor_employee(config)
+        is_manager = self._lr_is_manager()
+        if not is_manager and employee != actor:
+            raise AccessError(
+                self.env._("Solo un encargado puede fichar a otro empleado.")
+            )
+        if not is_manager:
             logged = self.env["pos.session"].search(
                 [
                     ("config_id", "=", config.id),
@@ -232,19 +239,103 @@ class HrEmployee(models.Model):
                 raise AccessError(
                     self.env._("Solo un encargado puede fichar a otro empleado.")
                 )
+        session = self.env["pos.session"].search(
+            [("config_id", "=", config.id), ("state", "=", "opened")],
+            order="id desc",
+            limit=1,
+        )
         Attendance = self.env["hr.attendance"].sudo()
         open_attendance = Attendance.search(
             [("employee_id", "=", employee.id), ("check_out", "=", False)],
             order="check_in desc",
-            limit=1,
         )
         if action == "check_in":
-            if not open_attendance:
-                Attendance.create(
-                    {"employee_id": employee.id, "check_in": fields.Datetime.now()}
+            if open_attendance:
+                raise UserError(
+                    self.env._("El empleado ya tiene un turno iniciado.")
                 )
-        elif open_attendance:
-            open_attendance.write({"check_out": fields.Datetime.now()})
+            approver = self.env["hr.employee"].browse()
+            reason = ""
+            if not employee._lr_has_confirmed_shift(config):
+                if employee != actor:
+                    approver = actor
+                    reason = (
+                        self.env.context.get("lr_approval_reason")
+                        or "Fichaje por encargado"
+                    ).strip()
+                if not approver:
+                    approver, reason = self.env[
+                        "hr.employee"
+                    ]._lr_approver_from_context("lr_can_take_orders", config)
+                if not approver and (
+                    employee == actor or config.module_pos_hr
+                ):
+                    raise AccessError(self.env._(MSG_NEEDS_OVERRIDE))
+            Attendance.create(
+                {"employee_id": employee.id, "check_in": fields.Datetime.now()}
+            )
+            if approver and approver != employee:
+                self.env["hr.employee"]._lr_log_approval(
+                    "shift_override",
+                    employee,
+                    approver,
+                    reason,
+                    session=session if session else None,
+                    payload=f"check_in employee={employee.id}",
+                )
+            return self.lr_pos_employee_directory(config.id, archived=bool(archived))
+        # check_out
+        if not open_attendance:
+            raise UserError(self.env._("El empleado no tiene un turno iniciado."))
+        pending = []
+        open_orders = self.env["pos.order"].sudo().search_count(
+            [
+                ("employee_id", "=", employee.id),
+                ("config_id", "=", config.id),
+                ("state", "=", "draft"),
+            ]
+        )
+        if open_orders:
+            pending.append("%s orden(es) abierta(s)" % open_orders)
+        if "lr.pos.cash.drawer" in self.env:
+            drawers = self.env["lr.pos.cash.drawer"].sudo().search(
+                [
+                    ("employee_id", "=", employee.id),
+                    ("state", "in", ("open", "paused")),
+                ]
+            )
+            if drawers:
+                pending.append("gaveta abierta")
+        if pending:
+            approver = self.env["hr.employee"].browse()
+            reason = ""
+            if is_manager and actor and actor != employee:
+                approver = actor
+                reason = (
+                    self.env.context.get("lr_approval_reason")
+                    or "Salida por encargado"
+                ).strip()
+            else:
+                approver, reason = self.env[
+                    "hr.employee"
+                ]._lr_approver_from_context("lr_can_take_orders", config)
+            if not approver:
+                raise UserError(
+                    self.env._(
+                        "No puedes cerrar turno: tienes %s. "
+                        "Resuelvelos o pide autorizacion a un encargado."
+                    )
+                    % ", ".join(pending)
+                )
+            self.env["hr.employee"]._lr_log_approval(
+                "shift_override",
+                employee,
+                approver,
+                reason,
+                session=session if session else None,
+                payload="check_out pendientes=%s" % "; ".join(pending),
+            )
+        open_attendance[0].write({"check_out": fields.Datetime.now()})
         return self.lr_pos_employee_directory(config.id, archived=bool(archived))
 
     @api.model

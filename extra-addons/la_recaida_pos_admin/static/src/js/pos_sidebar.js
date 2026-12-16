@@ -27,6 +27,7 @@ import {
     pendingQty,
 } from "@la_recaida_branding/js/comanda";
 import { lrCanPay, lrCanPayEmployee } from "@la_recaida_employees/js/pos_pay_permission";
+import { lrAskApproval } from "@la_recaida_employees/js/pos_approval";
 
 const MODULES = [
     { key: "comandas", label: "Punto de venta", icon: "receipt", title: "Punto de venta", group: "Venta" },
@@ -205,6 +206,48 @@ export class LrSidebar extends Component {
         } catch {
             // Preferencia solo para esta sesión.
         }
+    }
+
+    async leaveShift() {
+        const cashier = this.pos.accessRight?.loggedCashier;
+        if (!cashier) {
+            return;
+        }
+        const attempt = async (approval = null) => {
+            try {
+                const context = { current_cashier_id: cashier.id };
+                if (approval) {
+                    context.lr_approver_pin = approval.pin;
+                    context.lr_approval_reason = approval.reason;
+                }
+                const kwargs = { context };
+                await this.pos.data.orm.call(
+                    "hr.employee",
+                    "lr_pos_employee_attendance",
+                    [this.pos.config.id, cashier.id, "check_out", false],
+                    kwargs
+                );
+                cashier.lr_has_open_attendance = false;
+                this.pos.resetCashier();
+                this.pos.navigate("LoginScreen");
+            } catch (error) {
+                const message =
+                    error?.data?.message ||
+                    error?.message ||
+                    "No se pudo cerrar el turno.";
+                if (
+                    !approval &&
+                    /autorizaci[oó]n|encargado|pendientes|No puedes cerrar/i.test(message)
+                ) {
+                    const ask = await lrAskApproval(this.pos, this.pos.env.services.dialog);
+                    if (ask) {
+                        return attempt(ask);
+                    }
+                }
+                this.pos.notification.add(message, { type: "warning" });
+            }
+        };
+        await attempt();
     }
 
     lock() {

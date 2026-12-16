@@ -275,13 +275,59 @@ export class LrEmployeeScreen extends Component {
         }
         const action =
             employee.attendance_state === "checked_in" ? "check_out" : "check_in";
+        const cashier = this.pos.accessRight?.loggedCashier;
+        const isOther = Boolean(this.state.data?.can_edit) && cashier?.id !== employeeId;
+        if (isOther) {
+            const name =
+                (this.state.data?.employees || []).find((row) => row.id === employeeId)?.name ||
+                "el empleado";
+            this.pos.dialog.add(ConfirmationDialog, {
+                title:
+                    action === "check_out"
+                        ? "Cerrar turno de otro empleado"
+                        : "Iniciar turno de otro empleado",
+                body:
+                    action === "check_out"
+                        ? `Se cerrará el turno de ${name}. La acción queda auditada.`
+                        : `Se iniciará el turno de ${name}. La acción queda auditada.`,
+                confirmLabel: action === "check_out" ? "Cerrar turno" : "Iniciar turno",
+                cancelLabel: "Cancelar",
+                cancel: () => {},
+                backdrop: true,
+                confirm: () => this._doAttendance(employeeId, action),
+            });
+            return;
+        }
+        await this._doAttendance(employeeId, action);
+    }
+
+    async _doAttendance(employeeId, action) {
+        if (!employeeId || this.state.attendanceBusyId) {
+            return;
+        }
         this.state.attendanceBusyId = employeeId;
         try {
+            const logged = this.pos.accessRight?.loggedCashier;
+            const context = {};
+            if (logged?.id) {
+                context.current_cashier_id = logged.id;
+            }
             this.state.data = await this.orm.call(
                 "hr.employee",
                 "lr_pos_employee_attendance",
-                [this.pos.config.id, employeeId, action, this.state.archived]
+                [this.pos.config.id, employeeId, action, this.state.archived],
+                { context }
             );
+            const cashier = this.pos.accessRight?.loggedCashier;
+            if (cashier && cashier.id === employeeId) {
+                cashier.lr_has_open_attendance = action === "check_in";
+                if (action === "check_out") {
+                    // Cerrar el turno propio desde Personal también sale del POS.
+                    this.pos.resetCashier();
+                    this.pos.navigate("LoginScreen");
+                    return;
+                }
+            }
             this.showToast(action === "check_in" ? "Entrada registrada." : "Salida registrada.");
         } catch (error) {
             this.showToast(errorMessage(error, "No se pudo registrar la asistencia."));

@@ -42,7 +42,15 @@ class TestBlindCashClose(TransactionCase):
             cls.config.id, cls.manager.id, {"name": cls.manager.name, "role": "manager"}
         )
         cls.session = cls.env["pos.session"].create({"config_id": cls.config.id})
-        cls.session.write({"state": "opened", "employee_id": cls.cashier.id})
+        cls.session.write(
+            {
+                "state": "opened",
+                "employee_id": cls.cashier.id,
+                "logged_employee_ids": [(6, 0, [cls.cashier.id, cls.manager.id])],
+            }
+        )
+        for employee in (cls.cashier, cls.manager):
+            cls.env["hr.attendance"].create({"employee_id": employee.id})
 
     def _data(self, employee):
         return self.session.with_context(

@@ -160,3 +160,11 @@ Tres grupos (`viewer`, `manager`, `external`) y ACL en `seguridad.md`. La inmuta
 8. El escaneo offline se basa en `date_order` vs `create_date`, no en una tabla de cola (`pos_order.py:9-13`, `:235-262`).
 9. El reporte de PIN incorrecto desde el POS es de acceso amplio (usuario POS o sistema) y devuelve `False` en silencio si el POS no es válido (`pos_config_audit.py:282-307`).
 10. Las exportaciones CSV neutralizan fórmulas de hoja de cálculo (`lr_audit_pack.py:67-71`, `pos_config_audit_reports.py:39-44`).
+
+## 8. Roles y alcance (cambio 2026-12-16)
+
+- `group_lr_audit_viewer` ya no implica `point_of_sale.group_pos_user`; implica `base.group_user`. Se mantiene `group_pos_manager → group_lr_audit_viewer`. El auditor externo solo tiene ACL de lectura sobre `lr.audit.pack` con dominio `state in (generated, verified)`; se le retiraron eventos, motivos, reportes y revisiones (ACL y RPC).
+- `lr.audit.report` valida el alcance en `create` y `_lr_bounds`: viewer solo su POS (sesión abierta o listas de empleados del POS), manager/dueño solo su compañía; se rechaza `company_id`/`config_id` de otra compañía y el RPC directo sin alcance.
+- `lr.audit.dashboard._lr_scope` acota al encargado a su POS (sesión abierta o POS donde tenga rol) y al dueño a su compañía.
+- Nuevo tipo `shift_override` en `lr.pos.operation`, `KIND_BY_OPERATION` y semilla `lr.audit.kind` (`requires_approver=True`, severidad `warn`).
+- Pruebas nuevas: `test_audit_permissions.py` (cajero sin auditoría, viewer exige POS, compañía cruzada rechazada, externo sin reporte, dueño puede, dashboard del viewer acotado a su POS, herencia de `group_pos_manager`).

@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.la_recaida_employees.models.pos_authorization import MSG_NO_SHIFT
+
 
 class LrPosCashDrawer(models.Model):
     _name = "lr.pos.cash.drawer"
@@ -108,6 +110,10 @@ class LrPosCashDrawer(models.Model):
     def _lr_check_owner_or_manager(self, capability):
         """Dueno de la gaveta, encargado logueado o PIN de encargado."""
         actor = self._lr_actor()
+        if actor and not actor._lr_has_open_attendance():
+            raise AccessError(self.env._(MSG_NO_SHIFT))
+        if self.employee_id and not self.employee_id._lr_has_open_attendance():
+            raise AccessError(self.env._(MSG_NO_SHIFT))
         if actor and actor == self.employee_id:
             return actor
         config = self.config_id
@@ -185,6 +191,8 @@ class LrPosCashDrawer(models.Model):
             raise AccessError(
                 self.env._("El empleado no esta logueado en esta sesion de caja.")
             )
+        if not employee._lr_has_open_attendance():
+            raise AccessError(self.env._(MSG_NO_SHIFT))
         if not employee._lr_has_capability(
             "lr_can_close_session", config=session.config_id
         ):

@@ -2,6 +2,7 @@ from odoo import api, models
 from odoo.exceptions import AccessError
 
 from ._security import _LR_SKIP_CAPACITY
+from .pos_authorization import MSG_NO_SHIFT
 
 PRICE_EPSILON = 1e-6
 
@@ -29,7 +30,17 @@ class PosOrderLine(models.Model):
             if config and not config.module_pos_hr:
                 continue
             actor = self.env["hr.employee"]._lr_actor_employee(config)
-            if not actor:
+            if config:
+                if not actor:
+                    if self.env.context.get("current_cashier_id"):
+                        raise AccessError(self.env._(MSG_NO_SHIFT))
+                    continue
+                if not actor._lr_has_open_attendance():
+                    raise AccessError(self.env._(MSG_NO_SHIFT))
+                if order and order.employee_id and order.employee_id != actor:
+                    if not order.employee_id._lr_has_open_attendance():
+                        raise AccessError(self.env._(MSG_NO_SHIFT))
+            elif not actor:
                 continue
             qty = vals.get("qty")
             if (

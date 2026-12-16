@@ -45,6 +45,57 @@ class LrAuditDashboard(models.TransientModel):
         )
 
     @api.model
+    def _lr_scope(self, role):
+        """Compania y POS visibles segun el rol: dueño todo, encargado su POS."""
+        if role == OWNER:
+            return self.env.company, self.env["pos.config"]
+        employee = self.env.user.employee_id
+        if not employee:
+            employee = (
+                self.env["hr.employee"]
+                .sudo()
+                .search([("user_id", "=", self.env.user.id)], limit=1)
+            )
+        config = self.env["pos.config"]
+        if employee:
+            session = (
+                self.env["pos.session"]
+                .sudo()
+                .search(
+                    [
+                        ("state", "=", "opened"),
+                        "|",
+                        ("employee_id", "=", employee.id),
+                        ("logged_employee_ids", "in", employee.id),
+                    ],
+                    order="id desc",
+                    limit=1,
+                )
+            )
+            if session:
+                config = session.config_id
+            if not config:
+                config = (
+                    self.env["pos.config"]
+                    .sudo()
+                    .search(
+                        [
+                            "|",
+                            ("cashier_employee_ids", "in", employee.id),
+                            ("manager_employee_ids", "in", employee.id),
+                        ],
+                        limit=1,
+                    )
+                )
+        if not config:
+            raise AccessError(
+                _("No tienes un punto de venta asignado para ver el dashboard.")
+            )
+        if config.company_id not in self.env.companies:
+            raise AccessError(_("No tienes acceso a la compania de este POS."))
+        return config.company_id, config
+
+    @api.model
     def lr_dashboard(self, role=MANAGER, period=None):
         """KPIs por rol, solo lectura y sin SQL propio.
 
@@ -55,7 +106,7 @@ class LrAuditDashboard(models.TransientModel):
         role = self._lr_check_role(role)
         period = period or ("month" if role == OWNER else "today")
         start, end, start_date, end_date = self._lr_period_bounds(period)
-        company = self.env.company
+        company, scoped_config = self._lr_scope(role)
         currency = company.currency_id
 
         def money(value):
@@ -68,6 +119,8 @@ class LrAuditDashboard(models.TransientModel):
             ("date_order", "<=", end),
             ("state", "in", ("paid", "done", "invoiced")),
         ]
+        if scoped_config:
+            order_domain.append(("config_id", "=", scoped_config.id))
         metrics = (
             self.env["lr.audit.report"]
             .sudo()
@@ -85,6 +138,8 @@ class LrAuditDashboard(models.TransientModel):
             ("occurred_at", ">=", start),
             ("occurred_at", "<=", end),
         ]
+        if scoped_config:
+            event_domain.append(("config_id", "=", scoped_config.id))
         events = Event.search(event_domain)
         codes = {kind.id: kind.code for kind in events.kind_id}
         voids_amount = 0.0
@@ -96,16 +151,17 @@ class LrAuditDashboard(models.TransientModel):
             elif code == "comp":
                 comps_amount += event.amount or 0.0
 
+        drawer_domain = [
+            ("session_id.company_id", "=", company.id),
+            ("state", "=", "closed"),
+            ("closed_at", ">=", start),
+            ("closed_at", "<=", end),
+        ]
+        if scoped_config:
+            drawer_domain.append(("config_id", "=", scoped_config.id))
         drawer_difference = sum(
             self.env["lr.pos.cash.drawer"]
-            .search(
-                [
-                    ("session_id.company_id", "=", company.id),
-                    ("state", "=", "closed"),
-                    ("closed_at", ">=", start),
-                    ("closed_at", "<=", end),
-                ]
-            )
+            .search(drawer_domain)
             .mapped("difference_amount")
         )
 
@@ -184,7 +240,7 @@ class LrAuditDashboard(models.TransientModel):
                 "date_from": start_date,
                 "date_to": end_date,
                 "company_id": company.id,
-                "config_id": False,
+                "config_id": scoped_config.id if scoped_config else False,
             }
         )
         labor = report._lr_labor_data(report._lr_data())

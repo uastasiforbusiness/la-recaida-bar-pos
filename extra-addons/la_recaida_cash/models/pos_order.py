@@ -2,6 +2,7 @@ from odoo import api, models
 from odoo.exceptions import AccessError
 
 from odoo.addons.la_recaida_employees.models._security import lr_is_skip_capacity
+from odoo.addons.la_recaida_employees.models.pos_authorization import MSG_NO_SHIFT
 
 
 class PosOrder(models.Model):
@@ -11,6 +12,14 @@ class PosOrder(models.Model):
         """Require an open drawer for cash only when the POS opts in."""
         if not config or not config.lr_require_open_drawer or not payments:
             return
+        if config.module_pos_hr:
+            actor = self.env["hr.employee"]._lr_actor_employee(config)
+            if not actor:
+                raise AccessError(
+                    self.env._("El cobro se hace en Punto de venta con un cajero.")
+                )
+            if not actor._lr_has_open_attendance():
+                raise AccessError(self.env._(MSG_NO_SHIFT))
         method_ids = [
             command[2].get("payment_method_id")
             for command in payments
@@ -82,6 +91,8 @@ class PosOrder(models.Model):
                     self.env._("El cobro se hace en Punto de venta con un cajero.")
                 )
             return
+        if not actor._lr_has_open_attendance():
+            raise AccessError(self.env._(MSG_NO_SHIFT))
         session = self.mapped("session_id")[:1]
         drawer = self.env["lr.pos.cash.drawer"]._lr_active_for_session(session)
         if config and config.lr_require_open_drawer and not (

@@ -1,0 +1,206 @@
+/* ======================================================================
+   La Recaída Bar — pantalla obligatoria de inicio de turno
+   ====================================================================== */
+
+body.lr-shift-gate .pos .lr-sidebar,
+body.lr-shift-gate .pos .navbar,
+body.lr-shift-gate .pos .lr-topbar-title {
+    display: none !important;
+}
+
+.pos .lr-shift-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--lr-bg);
+    color: var(--lr-text);
+    overflow-y: auto;
+}
+
+.pos .lr-shift-card {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 28px 26px;
+    background: var(--lr-surface);
+    border: 1px solid var(--lr-line-2);
+    border-radius: 16px;
+}
+
+.pos .lr-shift-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.pos .lr-shift-logo {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    margin-bottom: 6px;
+}
+
+.pos .lr-shift-eyebrow {
+    color: var(--lr-accent);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.pos .lr-shift-head h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--lr-text);
+}
+
+.pos .lr-shift-sub {
+    margin: 0;
+    color: var(--lr-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.pos .lr-shift-employee {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--lr-tile);
+    border: 1px solid var(--lr-line-2);
+    border-radius: 12px;
+}
+
+.pos .lr-shift-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: var(--lr-surface);
+    border: 1px solid var(--lr-line-2);
+    color: var(--lr-sand);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.pos .lr-shift-employee-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.pos .lr-shift-employee-text strong {
+    font-size: 14px;
+    color: var(--lr-text);
+}
+
+.pos .lr-shift-employee-text small {
+    font-size: 11px;
+    color: var(--lr-muted);
+}
+
+.pos .lr-shift-turno {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid rgba(229, 154, 36, 0.5);
+    background: rgba(229, 154, 36, 0.08);
+    border-radius: 12px;
+}
+
+.pos .lr-shift-turno-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--lr-accent);
+}
+
+.pos .lr-shift-turno strong {
+    font-size: 18px;
+    color: var(--lr-text);
+}
+
+.pos .lr-shift-turno small {
+    font-size: 11px;
+    color: var(--lr-muted);
+}
+
+.pos .lr-shift-loading {
+    color: var(--lr-muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 10px 0;
+}
+
+.pos .lr-shift-error {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--lr-danger, #ef4444);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.pos .lr-shift-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pos .lr-shift-primary {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid var(--lr-accent);
+    background: var(--lr-accent);
+    color: var(--lr-on-accent);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pos .lr-shift-primary:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.pos .lr-shift-secondary {
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid var(--lr-line-2);
+    background: transparent;
+    color: var(--lr-muted);
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pos .lr-shift-secondary:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.pos .lr-shift-help {
+    margin: 0;
+    color: var(--lr-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+}

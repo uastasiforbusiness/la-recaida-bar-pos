@@ -4,7 +4,7 @@ Ficha derivada del código el 2026-12-16. No se usó la documentación anterior.
 
 ## 1. Identidad
 
-- Nombre: La Recaída POS Standard. Versión: `20.0.2.0.0` (`__manifest__.py:3`).
+- Nombre: La Recaída POS Standard. Versión: `20.0.2.0.1` (`__manifest__.py:3`).
 - `application: True` (`:27`), `auto_install: True` (`:28`), `post_init_hook` (`:25`).
 - `depends` propios: `branding`, `kds`, `pos_config`, `employees`, `pos_ops`, `pos_admin`, `inventory`; externos: `point_of_sale`, `pos_restaurant` (`:8-18`).
 - Concern: toggles de operación del bar que se aplican a los `pos.config`.
@@ -62,11 +62,11 @@ Sin assets propios: el módulo solo configura campos que consume el POS.
 
 ## 5. Seguridad
 
-ACL de `lr.pos.standard` y regla multi-compañía en `seguridad.md`. El módulo no crea grupos.
+ACL de `lr.pos.standard` y regla multi-compañía en `seguridad.md`. `point_of_sale.group_pos_user` tiene lectura para que el cajero consulte los toggles al enviar comanda; la escritura sigue reservada a encargados y configuración POS. El módulo no crea grupos.
 
 ## 6. Tests
 
-- `tests/test_standard.py`: los toggles llegan al `pos.config`; KDS apagado detiene el envío; reservas apagadas bloquean el POS; propina mapea producto; la resolución ignora productos gravados; sin producto limpio la propina queda apagada; sin estándar se conserva el comportamiento nativo; prefiere compañía y menor id; el hook del KDS sigue el flag.
+- `tests/test_standard.py`: los toggles llegan al `pos.config`; KDS apagado detiene el envío; reservas apagadas bloquean el POS; propina mapea producto; la resolución ignora productos gravados; sin producto limpio la propina queda apagada; sin estándar se conserva el comportamiento nativo; prefiere compañía y menor id; el hook del KDS sigue el flag; el cajero POS lee el estándar pero no puede escribirlo.
 - `tests/test_payment_change.py`: pago en efectivo con cambio no altera la venta; pago exacto no genera cambio.
 - `tests/test_tip_after_payment.py`: la propina posterior al pago no grava ni recarga la venta.
 - `tests/test_tip_refund.py`: venta con propina y reembolso total neto a cero.

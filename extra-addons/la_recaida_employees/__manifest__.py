@@ -25,8 +25,13 @@
     "assets": {
         "point_of_sale._assets_pos": [
             "la_recaida_employees/static/src/css/employee_screen.css",
+            "la_recaida_employees/static/src/css/shift_start_screen.css",
             "la_recaida_employees/static/src/xml/employee_screen.xml",
+            "la_recaida_employees/static/src/xml/shift_start_screen.xml",
             "la_recaida_employees/static/src/js/employee_screen.js",
+            "la_recaida_employees/static/src/js/shift_gate_logic.js",
+            "la_recaida_employees/static/src/js/pos_shift_gate.js",
+            "la_recaida_employees/static/src/js/shift_start_screen.js",
             "la_recaida_employees/static/src/js/pos_approval.js",
             "la_recaida_employees/static/src/js/pos_actor_patches.js",
             "la_recaida_employees/static/src/js/pos_pay_permission.js",

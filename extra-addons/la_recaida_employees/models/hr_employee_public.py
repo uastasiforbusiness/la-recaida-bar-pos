@@ -51,3 +51,6 @@ class HrEmployeePublic(models.Model):
     lr_can_take_orders = fields.Boolean(
         related="employee_id.lr_can_take_orders", compute_sudo=True
     )
+    lr_has_open_attendance = fields.Boolean(
+        related="employee_id.lr_has_open_attendance", compute_sudo=True
+    )

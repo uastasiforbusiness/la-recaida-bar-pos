@@ -46,6 +46,8 @@ class TestSessionDifferenceAudit(TransactionCase):
             cls.manager.id,
             {"name": cls.manager.name, "role": "manager"},
         )
+        for employee in (cls.cashier, cls.manager):
+            cls.env["hr.attendance"].create({"employee_id": employee.id})
 
     def _session(self, balance):
         session = self.env["pos.session"].create({"config_id": self.config.id})

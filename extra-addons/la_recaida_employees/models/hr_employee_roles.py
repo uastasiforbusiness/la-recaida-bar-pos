@@ -482,4 +482,5 @@ class HrEmployee(models.Model):
             "lr_can_delete_sent_line",
             "lr_can_delete_order",
             "lr_can_take_orders",
+            "lr_has_open_attendance",
         ]
