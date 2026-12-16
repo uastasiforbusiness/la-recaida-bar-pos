@@ -1,6 +1,6 @@
 {
     "name": "La Recaída POS Admin",
-    "version": "20.0.5.0.0",
+    "version": "20.0.6.0.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
@@ -39,6 +39,7 @@
             "la_recaida_pos_admin/static/src/js/pos_shell.js",
             "la_recaida_pos_admin/static/src/js/menu_filter.js",
             "la_recaida_pos_admin/static/src/js/order_type.js",
+            "la_recaida_pos_admin/static/src/js/pos_autolock.js",
             "la_recaida_pos_admin/static/src/css/admin_screen.css",
             "la_recaida_pos_admin/static/src/css/pos_audit_panel.css",
             "la_recaida_pos_admin/static/src/css/pos_shell.css",
