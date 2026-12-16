@@ -14,5 +14,4 @@ class PosOrderReceipt(models.AbstractModel):
         table = self.table_id if "table_id" in self._fields else False
         if table:
             data["table_name"] = table.table_number
-            data["floor_name"] = table.floor_id.name if table.floor_id else False
         return data

@@ -14,13 +14,18 @@ import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
 import { lr_raster_to_escpos, lr_bytes_to_base64 } from "./lr_raster_escpos";
 
-export { lr_raster_to_escpos };
-
 export class UsbEscposPrinter extends BasePrinter {
     setup({ printer, orm }) {
         super.setup({ printer });
-        this.usb_path = printer.usb_path;
         this.orm = orm;
+    }
+
+    getStyle() {
+        const style = super.getStyle();
+        if (Number(this.paperSize) === 80) {
+            return { ...style, maxWidth: 576 };
+        }
+        return style;
     }
 
     async _callPrint(payloadB64, openCashbox = false) {

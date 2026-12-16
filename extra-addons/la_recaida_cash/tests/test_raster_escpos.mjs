@@ -17,7 +17,7 @@ test("raster 8x1 negro en el primer punto", () => {
     // ePOS: 8x1, primer pixel negro (bit MSB = 1).
     const rasterB64 = Buffer.from([0x80]).toString("base64");
     const output = lr_raster_to_escpos(8, 1, rasterB64);
-    assert.equal(hex(output), "1b401d76300001000100801d5600");
+    assert.equal(hex(output), "1b401d76300001000100801b64061d5600");
     assert.equal(lr_bytes_to_base64(output), Buffer.from(output).toString("base64"));
 });
 
@@ -30,6 +30,13 @@ test("raster ancho no multiplo de 8 reparte bits en filas alineadas", () => {
         hex(output.slice(10, 16)),
         "fff8fff8fff8"
     );
+});
+
+test("raster alto se divide en bloques de 200 filas", () => {
+    const output = lr_raster_to_escpos(8, 300, Buffer.alloc(300).toString("base64"));
+    assert.equal(hex(output.slice(0, 10)), "1b401d7630000100c800");
+    assert.equal(hex(output.slice(210, 218)), "1d76300001006400");
+    assert.equal(output.length, 2 + 2 * 8 + 300 + 6);
 });
 
 test("raster invalido falla ruidoso", () => {

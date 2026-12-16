@@ -32,24 +32,39 @@ export function lr_raster_to_escpos(width, height, rasterB64) {
             }
         }
     }
-    const output = new Uint8Array(2 + 4 + 4 + scanlines.length + 3);
+    // Algunos clones POS80 no respetan yH y cortan el raster en 255 filas.
+    // Se emite en bloques de 200 filas; el bloque final puede ser menor.
+    const maxRows = 200;
+    const chunks = Math.ceil(h / maxRows);
+    const output = new Uint8Array(2 + chunks * 8 + scanlines.length + 6);
     let offset = 0;
     output.set([0x1b, 0x40], offset);
     offset += 2;
-    output.set([0x1d, 0x76, 0x30, 0x00], offset);
-    offset += 4;
-    output.set(
-        [
-            bytesPerRow & 0xff,
-            (bytesPerRow >> 8) & 0xff,
-            h & 0xff,
-            (h >> 8) & 0xff,
-        ],
-        offset
-    );
-    offset += 4;
-    output.set(scanlines, offset);
-    offset += scanlines.length;
+    for (let start = 0; start < h; start += maxRows) {
+        const rows = Math.min(maxRows, h - start);
+        output.set(
+            [
+                0x1d,
+                0x76,
+                0x30,
+                0x00,
+                bytesPerRow & 0xff,
+                (bytesPerRow >> 8) & 0xff,
+                rows & 0xff,
+                (rows >> 8) & 0xff,
+            ],
+            offset
+        );
+        offset += 8;
+        output.set(
+            scanlines.subarray(start * bytesPerRow, (start + rows) * bytesPerRow),
+            offset
+        );
+        offset += rows * bytesPerRow;
+    }
+    // Avance antes del corte para que la ultima linea (pie) pase la cuchilla.
+    output.set([0x1b, 0x64, 0x06], offset);
+    offset += 3;
     output.set([0x1d, 0x56, 0x00], offset);
     return output;
 }

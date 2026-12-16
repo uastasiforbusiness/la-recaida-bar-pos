@@ -11,7 +11,6 @@ class TestPosReceiptTemplate(TransactionCase):
                 "receipt_address": False,
                 "phone": False,
                 "receipt_footer": "¡Gracias por su visita!",
-                "receipt_header": False,
             },
             "company": {},
             "order": {
@@ -109,7 +108,6 @@ class TestPosReceiptTemplate(TransactionCase):
                 "receipt_address": "Av. Juárez 123, Centro",
                 "phone": "4771234567",
                 "receipt_footer": "¡Gracias por su visita!",
-                "receipt_header": False,
             },
         )
         self.assertIn("<img", html)
@@ -124,7 +122,6 @@ class TestPosReceiptTemplate(TransactionCase):
                 "receipt_address": False,
                 "phone": False,
                 "receipt_footer": False,
-                "receipt_header": False,
             },
             extra_data={
                 "formated_date_order": "16/12/2026 17:32",

@@ -13,7 +13,7 @@ from odoo.addons.la_recaida_base.models.lr_print_transport import (
     lr_send_escpos,
 )
 
-# Un recibo raster de 80 mm (512 px de ancho) supera 64 KiB en tickets con
+# Un recibo raster de 80 mm (576 px de ancho) supera 64 KiB en tickets con
 # cabecera/logo/pie; 1 MiB sigue acotando el payload.
 MAX_RECEIPT_BYTES = 1024 * 1024
 
