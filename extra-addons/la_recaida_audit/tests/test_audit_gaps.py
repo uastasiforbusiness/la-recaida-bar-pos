@@ -220,6 +220,53 @@ class TestAuditGaps(TransactionCase):
         self.assertFalse(result)
         self.assertEqual(Event.search_count([]), before)
 
+    def test_collection_continues_when_audit_create_fails(self):
+        Event = self.env["lr.audit.event"]
+        product = self._product("Producto cobro con auditoria caida")
+        order = self._order(product)
+        events_before = Event.search_count([])
+        with mock.patch.object(
+            type(Event), "create", side_effect=RuntimeError("QA fallo crear")
+        ):
+            self.env["lr.pos.operation"].log(
+                "void",
+                source_order_id=order.id,
+                requester_id=self.employee.id,
+                reason="cobro QA",
+            )
+            order.write({"state": "paid"})
+        self.assertEqual(order.state, "paid")
+        self.assertEqual(Event.search_count([]), events_before)
+
+    def test_collection_continues_with_incomplete_audit_catalog(self):
+        Event = self.env["lr.audit.event"]
+        product = self._product("Producto cobro sin catalogo")
+        order = self._order(product)
+        events_before = Event.search_count([])
+        with mock.patch.object(
+            type(Event), "search_kind", return_value=Event.browse()
+        ):
+            self.env["lr.pos.operation"].log(
+                "void",
+                source_order_id=order.id,
+                requester_id=self.employee.id,
+                reason="cobro sin catalogo QA",
+            )
+            order.write({"state": "paid"})
+        self.assertEqual(order.state, "paid")
+        self.assertEqual(Event.search_count([]), events_before)
+
+    def test_canonical_split_keeps_tax_base_and_tip_separate(self):
+        today = fields.Date.context_today(self.env.user)
+        report = self.env["lr.audit.report"].create(
+            {"date_from": today, "date_to": today}
+        )
+        row = {"total_cobrado": 116.0, "tips": 10.0, "tax": 16.0}
+        report._lr_split_taxes(row)
+        self.assertAlmostEqual(row["sales"], 106.0, places=2)
+        self.assertAlmostEqual(row["revenue"], 106.0, places=2)
+        self.assertAlmostEqual(row["base"], 90.0, places=2)
+
     # ------------------------------------------------------------------
     # Fase 2: venta sin propina en todos los reportes
     # ------------------------------------------------------------------

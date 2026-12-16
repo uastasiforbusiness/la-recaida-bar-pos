@@ -154,6 +154,10 @@ class PosConfig(models.Model):
             [("table_id", "=", table.id), ("state", "=", "draft")]
         )
         if not orders:
+            if table.lr_floor_state == "abandoned":
+                # Reintento o doble clic tras el primer abandono: ya no hay
+                # cuentas que cancelar y no se duplica la operación.
+                return True
             raise UserError(self.env._("La mesa no tiene cuentas abiertas."))
         note = (reason or "").strip() or "Se fue sin pagar"
         for order in orders:

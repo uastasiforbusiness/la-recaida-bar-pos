@@ -1,4 +1,6 @@
-from odoo.exceptions import AccessError, UserError
+from unittest import mock
+
+from odoo.exceptions import AccessError, LockError, UserError
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tests import new_test_user, tagged
 
@@ -86,6 +88,34 @@ class TestAbandonedTable(CommonPosTest):
     def test_walkout_requires_open_checks(self):
         with self.assertRaises(UserError):
             self._mark(self.manager)
+
+    def test_walkout_lock_retries_and_is_idempotent(self):
+        order = self._order()
+        with mock.patch.object(
+            type(self.table),
+            "lock_for_update",
+            side_effect=[LockError("ocupada"), True],
+        ):
+            self.assertTrue(self._mark(self.manager))
+        operations = self.env["lr.pos.operation"].search(
+            [
+                ("operation_type", "=", "table_abandoned"),
+                ("table_id", "=", self.table.id),
+            ]
+        )
+        self.assertEqual(len(operations), 1)
+        self.assertEqual(operations.source_order_id, order)
+        # Reintento tras el abandono: no duplica el evento ni falla.
+        self.assertTrue(self._mark(self.manager))
+        self.assertEqual(
+            self.env["lr.pos.operation"].search_count(
+                [
+                    ("operation_type", "=", "table_abandoned"),
+                    ("table_id", "=", self.table.id),
+                ]
+            ),
+            1,
+        )
 
     def test_abandoned_cannot_be_set_as_a_plain_state(self):
         self._order()

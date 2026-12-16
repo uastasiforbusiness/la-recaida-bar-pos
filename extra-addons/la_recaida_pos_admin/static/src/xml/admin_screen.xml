@@ -54,6 +54,11 @@
                                 <small t-out="this.state.data.today.orders + ' órdenes'"/>
                             </article>
                             <article class="lr-admin-kpi">
+                                <span>Propina (hoy)</span>
+                                <strong t-out="this.formatMoney(this.state.data.today.tips)"/>
+                                <small>Fuera de la venta</small>
+                            </article>
+                            <article class="lr-admin-kpi">
                                 <span>Ticket promedio</span>
                                 <strong t-out="this.formatMoney(this.state.data.today.average_ticket)"/>
                                 <small>Órdenes pagadas</small>
@@ -599,6 +604,11 @@
                                     <span>Venta sin propina</span>
                                     <strong t-out="this.formatMoney(this.state.reports.totals.sales)"/>
                                     <small t-out="this.state.reports.totals.orders + ' órdenes'"/>
+                                </article>
+                                <article class="lr-admin-kpi">
+                                    <span>Propina</span>
+                                    <strong t-out="this.formatMoney(this.state.reports.totals.tips)"/>
+                                    <small>Fuera de la venta</small>
                                 </article>
                                 <article class="lr-admin-kpi">
                                     <span>Ticket promedio</span>
