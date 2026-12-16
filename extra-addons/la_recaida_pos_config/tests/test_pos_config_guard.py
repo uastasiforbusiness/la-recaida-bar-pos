@@ -26,6 +26,8 @@ EXPECTED_CORE_SENSITIVE_FIELDS = (
     "use_order_printer",
     "default_partner_id",
     "iface_available_categ_ids",
+    "iface_group_by_categ",
+    "show_category_images",
     "customer_display_bg_img",
     "customer_display_bg_img_name",
     "active",

@@ -105,6 +105,8 @@ _LR_CONFIG_ADMIN_FIELDS = (
     "tip_percentage_3",
     # Catalogo: categorias y listas disponibles
     "iface_available_categ_ids",
+    "iface_group_by_categ",
+    "show_category_images",
     "available_pricelist_ids",
     # Toggles de modulo del POS
     "module_pos_restaurant",

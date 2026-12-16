@@ -6,15 +6,15 @@
         <field name="inherit_id" ref="la_recaida_pos_config.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//app[@name='la_recaida_pos_config']/div" position="inside">
-                <block title="9. Auditoría y reportes" id="lr_audit_block">
+                <block title="10. Auditoría y reportes" id="lr_audit_block">
                     <setting string="Umbrales de excepción"
                              help="Porcentaje de voids y cortesías sobre la venta del empleado. Solo alerta.">
-                        <field name="lr_audit_void_max_pct"/>
-                        <field name="lr_audit_comp_max_pct"/>
+                        <field name="lr_audit_void_max_pct" readonly="not lr_can_manage"/>
+                        <field name="lr_audit_comp_max_pct" readonly="not lr_can_manage"/>
                     </setting>
                     <setting string="Revisión y retención">
-                        <field name="lr_audit_review_required"/>
-                        <field name="lr_audit_retention_years"/>
+                        <field name="lr_audit_review_required" readonly="not lr_can_manage"/>
+                        <field name="lr_audit_retention_years" readonly="not lr_can_manage"/>
                     </setting>
                     <setting string="Reportes">
                         <button name="%(la_recaida_audit.action_lr_audit_report)d"
@@ -26,10 +26,12 @@
                     </setting>
                     <setting string="Entrega programada del resumen"
                              help="El cron manda por correo el CSV y el PDF del resumen del día anterior (o de la semana, los lunes).">
-                        <field name="lr_audit_delivery_enabled"/>
+                        <field name="lr_audit_delivery_enabled" readonly="not lr_can_manage"/>
                         <field name="lr_audit_delivery_period"
+                               readonly="not lr_can_manage"
                                invisible="not lr_audit_delivery_enabled"/>
                         <field name="lr_audit_delivery_emails"
+                               readonly="not lr_can_manage"
                                invisible="not lr_audit_delivery_enabled"
                                placeholder="dueno@barra.mx, contador@barra.mx"/>
                         <button name="action_lr_audit_send_now" type="object"

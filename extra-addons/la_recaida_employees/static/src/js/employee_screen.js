@@ -294,6 +294,14 @@ export class LrEmployeeScreen extends Component {
         this.state.draft[field] = value;
     }
 
+    onPinInput(ev) {
+        const value = String(ev.target.value || "")
+            .replace(/[^0-9]/g, "")
+            .slice(0, 4);
+        ev.target.value = value;
+        this.setField("pin", value);
+    }
+
     capabilityGroups() {
         return [
             { title: "Pagos", keys: ["lr_can_pay", "lr_can_discount", "lr_can_change_price", "lr_can_refund", "lr_can_cash_in_out", "lr_can_close_session", "lr_blind_cash_close"] },

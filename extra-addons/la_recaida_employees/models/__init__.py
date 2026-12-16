@@ -1,4 +1,5 @@
 from . import hr_employee_roles
+from . import hr_employee_pin
 from . import hr_employee_actor
 from . import hr_employee_overtime
 from . import hr_employee_approval

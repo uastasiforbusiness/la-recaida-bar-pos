@@ -244,6 +244,22 @@ class ResConfigSettings(models.TransientModel):
             "ir.config_parameter": check_params,
         }
 
+    def action_lr_open_pos_inventory(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Inventario y recetas"),
+            "res_model": "pos.config",
+            "res_id": self.pos_config_id.id,
+            "view_mode": "form",
+        }
+
+    def action_lr_open_pos_standard(self):
+        self.ensure_one()
+        return self.env["ir.actions.actions"]._for_xml_id(
+            "la_recaida_pos_standard.lr_pos_standard_action"
+        )
+
     def action_lr_export(self):
         self.ensure_one()
         self._lr_check_manager()

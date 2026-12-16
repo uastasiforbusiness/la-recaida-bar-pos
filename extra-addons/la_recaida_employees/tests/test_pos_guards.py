@@ -197,6 +197,19 @@ class TestPosCapabilityGuards(TransactionCase):
             self.spare._lr_has_capability("lr_can_pay", config=self.config)
         )
 
+    def test_archive_removes_employee_from_all_pos_role_lists(self):
+        Employee = self.env["hr.employee"].sudo()
+        config = self.config.with_context(active_test=False)
+        for role in ("supervised", "restrictive", "cashier", "manager"):
+            employee = Employee.create({"name": "Archivar %s" % role})
+            self._save_role(employee, role)
+            field = "%s_employee_ids" % role
+            config.invalidate_recordset()
+            self.assertIn(employee.id, config[field].ids, role)
+            employee.write({"active": False})
+            config.invalidate_recordset()
+            self.assertNotIn(employee.id, config[field].ids, role)
+
     def test_b4_removing_role_revokes_capabilities(self):
         self.assertTrue(
             self.cashier._lr_has_capability("lr_can_discount", config=self.config)

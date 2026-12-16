@@ -1,6 +1,5 @@
 import base64
 import binascii
-import re
 from datetime import timedelta
 
 from odoo import Command, api, fields, models
@@ -299,23 +298,8 @@ class HrEmployee(models.Model):
                 )
             clean[field_name] = record.id
         if vals.get("pin"):
-            pin = str(vals["pin"]).strip()
-            if not re.fullmatch(r"\d{4,6}", pin):
-                raise ValidationError(
-                    self.env._("El PIN debe tener entre 4 y 6 digitos.")
-                )
-            domain = [
-                ("pin", "=", pin),
-                ("active", "=", True),
-                ("company_id", "=", config.company_id.id),
-            ]
-            if employee:
-                domain.append(("id", "!=", employee.id))
-            if self.sudo().search_count(domain):
-                raise ValidationError(
-                    self.env._("Ya existe un empleado activo con ese PIN.")
-                )
-            clean["pin"] = pin
+            # create/write de hr.employee validan el PIN.
+            clean["pin"] = vals["pin"]
         if "barcode" in vals:
             barcode = (vals.get("barcode") or "").strip()
             if barcode:

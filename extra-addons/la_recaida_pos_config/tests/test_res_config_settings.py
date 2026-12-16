@@ -97,3 +97,59 @@ class TestResConfigSettings(TransactionCase):
         records = self.env["pos.config"]._load_pos_data_read(self.config, self.config)
         self.assertIn("lr_theme", records[0])
         self.assertIn("lr_floor_view", records[0])
+
+    def test_viewer_can_open_panel_and_cannot_save_new_fields(self):
+        employees = self.env["hr.employee"].with_user(self.viewer).search([], limit=1)
+        self.assertTrue(employees, "El viewer debe poder leer empleados del POS")
+        actions = (
+            self.env["ir.actions.act_window"]
+            .with_user(self.viewer)
+            .search([], limit=1)
+        )
+        self.assertTrue(actions, "El viewer debe poder leer acciones de ventana")
+        view = self.env["res.config.settings"].with_user(self.viewer).get_view(
+            view_type="form"
+        )
+        self.assertIn("pos_set_maximum_difference", view["arch"])
+        self.assertIn("pos_iface_group_by_categ", view["arch"])
+        for field_name, value in (
+            ("pos_set_maximum_difference", True),
+            ("pos_amount_authorized_diff", 12.5),
+            ("pos_tip_percentage_1", 10.0),
+            ("pos_available_pricelist_ids", [(6, 0, [])]),
+            ("pos_iface_group_by_categ", False),
+            ("pos_show_category_images", False),
+        ):
+            with self.assertRaises(
+                AccessError, msg="El viewer pudo guardar %s" % field_name
+            ):
+                self.env["res.config.settings"].with_user(self.viewer).create(
+                    {"pos_config_id": self.config.id, field_name: value}
+                )
+
+    def test_simple_panel_adds_core_fields_and_links(self):
+        arch = self.env.ref(
+            "la_recaida_pos_config.res_config_settings_view_form"
+        ).arch
+        for name in (
+            "pos_set_maximum_difference",
+            "pos_amount_authorized_diff",
+            "pos_tip_percentage_1",
+            "pos_tip_percentage_2",
+            "pos_tip_percentage_3",
+            "pos_available_pricelist_ids",
+            "pos_fiscal_position_ids",
+            "pos_iface_group_by_categ",
+            "pos_show_category_images",
+        ):
+            self.assertIn(name, arch)
+        self.assertIn("action_lr_open_pos_inventory", arch)
+        self.assertIn("action_lr_open_pos_standard", arch)
+        settings = self.env["res.config.settings"].with_user(self.viewer).new(
+            {"pos_config_id": self.config.id}
+        )
+        inventory_action = settings.action_lr_open_pos_inventory()
+        self.assertEqual(inventory_action["res_model"], "pos.config")
+        self.assertEqual(inventory_action["res_id"], self.config.id)
+        standard_action = settings.action_lr_open_pos_standard()
+        self.assertEqual(standard_action["res_model"], "lr.pos.standard")

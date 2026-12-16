@@ -90,7 +90,8 @@ class HrEmployee(models.Model):
 
     @api.model
     def _lr_remove_pos_roles(self, config, employee):
-        sudo_config = config.sudo()
+        # active_test=False: el empleado archivado debe salir de la lista.
+        sudo_config = config.sudo().with_context(active_test=False)
         values = {}
         for field_name in ROLE_FIELDS.values():
             values[field_name] = [Command.set((sudo_config[field_name] - employee).ids)]

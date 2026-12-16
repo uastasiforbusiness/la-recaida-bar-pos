@@ -189,11 +189,12 @@
                             </label>
                             <label>
                                 <span>PIN de caja</span>
-                                <input type="password" inputmode="numeric" maxlength="6"
+                                <input type="password" inputmode="numeric" maxlength="4"
+                                       pattern="[0-9]{4}"
                                        placeholder="Dejar vacío para no cambiar"
                                        t-att-value="this.state.draft.pin"
-                                       t-on-input="(ev) => this.setField('pin', ev.target.value)"/>
-                                <small>4 a 6 dígitos, único entre empleados activos.</small>
+                                       t-on-input="(ev) => this.onPinInput(ev)"/>
+                                <small>4 dígitos, único entre todos los empleados.</small>
                             </label>
                             <label>
                                 <span>Gafete / código</span>

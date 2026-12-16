@@ -37,62 +37,76 @@
                         </div>
 
                         <setting type="header" string="Centro de control La Recaida">
-                            <field name="pos_config_id" options="{'no_open': True, 'no_create': True}"/>
+                            <field name="pos_config_id" readonly="not lr_can_manage" options="{'no_open': True, 'no_create': True}"/>
                         </setting>
 
                         <block title="1. General y terminal" id="lr_general_block">
                             <setting string="Cierre de sesion">
-                                <field name="pos_session_closing_mode"/>
-                                <field name="pos_session_closing_daily_hour" invisible="pos_session_closing_mode != 'daily'"/>
+                                <field name="pos_session_closing_mode" readonly="not lr_can_manage"/>
+                                <field name="pos_session_closing_daily_hour" readonly="not lr_can_manage" invisible="pos_session_closing_mode != 'daily'"/>
                             </setting>
                             <setting string="Impuestos y precios" groups="base.group_system">
-                                <field name="pos_iface_tax_included"/>
-                                <field name="pos_restrict_price_control"/>
-                                <field name="pos_limit_categories"/>
+                                <field name="pos_iface_tax_included" readonly="not lr_can_manage"/>
+                                <field name="pos_restrict_price_control" readonly="not lr_can_manage"/>
+                                <field name="pos_limit_categories" readonly="not lr_can_manage"/>
+                            </setting>
+                            <setting string="Inventario y estándar operativo" help="Dividir cuenta, KDS, reservas y 86 automático se controlan desde el estándar.">
+                                <button name="action_lr_open_pos_inventory" type="object" string="Inventario y recetas" icon="east" class="btn-link"/>
+                                <button name="action_lr_open_pos_standard" type="object" string="Estándar operativo" icon="east" class="btn-link"/>
                             </setting>
                         </block>
 
                         <block title="2. Salon y mesas" id="lr_floor_block">
                             <setting string="Planos y mesas">
-                                <field name="pos_module_pos_restaurant" readonly="pos_has_active_session"/>
-                                <field name="pos_floor_ids" widget="many2many_tags"/>
-                                <field name="pos_default_screen" invisible="not pos_module_pos_restaurant"/>
+                                <field name="pos_module_pos_restaurant" readonly="pos_has_active_session or not lr_can_manage"/>
+                                <field name="pos_floor_ids" widget="many2many_tags" readonly="not lr_can_manage"/>
+                                <field name="pos_default_screen" readonly="not lr_can_manage" invisible="not pos_module_pos_restaurant"/>
                             </setting>
                             <setting string="Vista de mesas en el POS">
-                                <field name="lr_floor_view"/>
+                                <field name="lr_floor_view" readonly="not lr_can_manage"/>
                             </setting>
                             <setting string="Cursos">
-                                <field name="pos_use_course_allocation" invisible="not pos_module_pos_restaurant"/>
-                                <field name="pos_use_show_items_on_course_ticket" invisible="not pos_module_pos_restaurant"/>
+                                <field name="pos_use_course_allocation" readonly="not lr_can_manage" invisible="not pos_module_pos_restaurant"/>
+                                <field name="pos_use_show_items_on_course_ticket" readonly="not lr_can_manage" invisible="not pos_module_pos_restaurant"/>
                                 <button name="%(pos_restaurant.action_pos_course)d" type="action" string="Editar cursos" icon="east" class="btn-link"/>
                             </setting>
                         </block>
 
                         <block title="3. Carta y precios" id="lr_catalog_block">
                             <setting string="Categorias y presets">
-                                <field name="pos_iface_available_categ_ids" widget="many2many_tags"/>
-                                <field name="pos_use_presets"/>
-                                <field name="pos_default_preset_id" invisible="not pos_use_presets"/>
-                                <field name="pos_available_preset_ids" widget="many2many_tags" invisible="not pos_use_presets"/>
+                                <field name="pos_iface_available_categ_ids" widget="many2many_tags" readonly="not lr_can_manage"/>
+                                <field name="pos_use_presets" readonly="not lr_can_manage"/>
+                                <field name="pos_default_preset_id" readonly="not lr_can_manage" invisible="not pos_use_presets"/>
+                                <field name="pos_available_preset_ids" widget="many2many_tags" readonly="not lr_can_manage" invisible="not pos_use_presets"/>
                                 <button name="%(point_of_sale.product_pos_category_action)d" type="action" string="Editar categorias y estaciones KDS" icon="east" class="btn-link"/>
                             </setting>
+                            <setting string="Vista de la carta">
+                                <field name="pos_iface_group_by_categ" readonly="not lr_can_manage"/>
+                                <field name="pos_show_category_images" readonly="not lr_can_manage"/>
+                            </setting>
                             <setting string="Menús por vigencia">
-                                <field name="lr_menu_filter"/>
+                                <field name="lr_menu_filter" readonly="not lr_can_manage"/>
                                 <button name="%(la_recaida_pos_config.action_lr_pos_menu)d" type="action" string="Editar menús" icon="east" class="btn-link"/>
                             </setting>
                             <setting string="Precios e impuestos">
-                                <field name="pos_use_pricelist"/>
-                                <field name="pos_pricelist_id" invisible="not pos_use_pricelist"/>
-                                <field name="pos_tax_regime_selection" groups="base.group_system"/>
-                                <field name="pos_default_fiscal_position_id" groups="base.group_system"/>
+                                <field name="pos_use_pricelist" readonly="not lr_can_manage"/>
+                                <div class="content-group" invisible="not pos_use_pricelist">
+                                    <field name="pos_available_pricelist_ids" widget="many2many_tags" readonly="not lr_can_manage"/>
+                                    <field name="pos_pricelist_id" readonly="not lr_can_manage"/>
+                                </div>
+                                <field name="pos_tax_regime_selection" groups="base.group_system" readonly="not lr_can_manage"/>
+                                <div class="content-group" invisible="not pos_tax_regime_selection">
+                                    <field name="pos_default_fiscal_position_id" groups="base.group_system" readonly="not lr_can_manage"/>
+                                    <field name="pos_fiscal_position_ids" widget="many2many_tags" options="{'no_create': True}" groups="base.group_system" readonly="not lr_can_manage"/>
+                                </div>
                             </setting>
                         </block>
 
                         <block title="4. Comandas e impresion" id="lr_print_block">
                             <setting string="Impresoras">
-                                <field name="pos_receipt_printer_ids" widget="many2many_tags"/>
-                                <field name="pos_preparation_printer_ids" widget="many2many_tags"/>
-                                <field name="pos_iface_print_auto"/>
+                                <field name="pos_receipt_printer_ids" widget="many2many_tags" readonly="not lr_can_manage"/>
+                                <field name="pos_preparation_printer_ids" widget="many2many_tags" readonly="not lr_can_manage"/>
+                                <field name="pos_iface_print_auto" readonly="not lr_can_manage"/>
                                 <button name="%(la_recaida_kds.action_kds_printer)d" type="action" string="Configurar impresoras KDS (IP y puerto)" icon="east" class="btn-link" groups="point_of_sale.group_pos_manager"/>
                                 <button name="%(action_lr_pos_printer_receipt)d" type="action" string="Impresoras de recibos (caja)" icon="east" class="btn-link" groups="point_of_sale.group_pos_manager"/>
                                 <button name="%(action_lr_pos_printer_preparation)d" type="action" string="Impresoras de preparacion" icon="east" class="btn-link" groups="point_of_sale.group_pos_manager"/>
@@ -109,65 +123,72 @@
 
                         <block title="5. Formato de ticket" id="lr_ticket_block">
                             <setting string="Encabezado y pie" help="Texto fijo arriba y abajo del ticket. Son los campos del core: se guardan en la terminal, sin abrir otro lugar para editarlos.">
-                                <field name="pos_use_header_or_footer"/>
-                                <field name="pos_receipt_header" invisible="not pos_use_header_or_footer" placeholder="Ej. La Recaida Bar, RFC y telefono"/>
-                                <field name="pos_receipt_footer" invisible="not pos_use_header_or_footer" placeholder="Ej. Gracias por su visita"/>
+                                <field name="pos_use_header_or_footer" readonly="not lr_can_manage"/>
+                                <field name="pos_receipt_header" readonly="not lr_can_manage" invisible="not pos_use_header_or_footer" placeholder="Ej. La Recaida Bar, RFC y telefono"/>
+                                <field name="pos_receipt_footer" readonly="not lr_can_manage" invisible="not pos_use_header_or_footer" placeholder="Ej. Gracias por su visita"/>
                             </setting>
                             <setting string="Datos del negocio en el ticket" help="Con Personalizar datos se usa el telefono, correo, sitio, direccion y logo de la terminal; sin marcar, el ticket usa los de la compania. Son campos del core.">
-                                <field name="pos_use_custom_receipt_info"/>
-                                <field name="pos_custom_phone" invisible="not pos_use_custom_receipt_info"/>
-                                <field name="pos_custom_email" invisible="not pos_use_custom_receipt_info"/>
-                                <field name="pos_custom_website" invisible="not pos_use_custom_receipt_info"/>
-                                <field name="pos_custom_receipt_address" invisible="not pos_use_custom_receipt_info"/>
-                                <field name="pos_custom_logo" filename="pos_custom_logo_name" invisible="not pos_use_custom_receipt_info" options="{'accepted_file_extensions': '.jpg,.jpeg,.png,.webp,.svg,.ico,.bmp,.tif,.tiff'}"/>
+                                <field name="pos_use_custom_receipt_info" readonly="not lr_can_manage"/>
+                                <field name="pos_custom_phone" readonly="not lr_can_manage" invisible="not pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_email" readonly="not lr_can_manage" invisible="not pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_website" readonly="not lr_can_manage" invisible="not pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_receipt_address" readonly="not lr_can_manage" invisible="not pos_use_custom_receipt_info"/>
+                                <field name="pos_custom_logo" readonly="not lr_can_manage" filename="pos_custom_logo_name" invisible="not pos_use_custom_receipt_info" options="{'accepted_file_extensions': '.jpg,.jpeg,.png,.webp,.svg,.ico,.bmp,.tif,.tiff'}"/>
                             </setting>
                             <setting string="Opciones del ticket" help="Pre-cuenta y ticket de regalo tambien son del core (iface_printbill, basic_receipt). El ancho de papel y el corte se configuran en la impresora de caja, en el bloque 4.">
-                                <field name="pos_iface_printbill"/>
-                                <field name="pos_basic_receipt"/>
+                                <field name="pos_iface_printbill" readonly="not lr_can_manage"/>
+                                <field name="pos_basic_receipt" readonly="not lr_can_manage"/>
                             </setting>
                         </block>
 
                         <block title="6. Cobros y facturacion" id="lr_payment_block">
                             <setting string="Metodos de pago" groups="base.group_system">
-                                <field name="pos_payment_method_ids" widget="many2many_tags"/>
+                                <field name="pos_payment_method_ids" widget="many2many_tags" readonly="not lr_can_manage"/>
                             </setting>
                             <setting string="Diarios y redondeo" groups="base.group_system">
-                                <field name="pos_journal_id"/>
-                                <field name="pos_closing_journal_id"/>
-                                <field name="pos_cash_rounding"/>
-                                <field name="pos_only_round_cash_method" invisible="not pos_cash_rounding"/>
-                                <field name="pos_rounding_method" invisible="not pos_cash_rounding"/>
+                                <field name="pos_journal_id" readonly="not lr_can_manage"/>
+                                <field name="pos_closing_journal_id" readonly="not lr_can_manage"/>
+                                <field name="pos_cash_rounding" readonly="not lr_can_manage"/>
+                                <field name="pos_only_round_cash_method" readonly="not lr_can_manage" invisible="not pos_cash_rounding"/>
+                                <field name="pos_rounding_method" readonly="not lr_can_manage" invisible="not pos_cash_rounding"/>
+                            </setting>
+                            <setting string="Control de efectivo">
+                                <field name="pos_set_maximum_difference" readonly="not lr_can_manage"/>
+                                <field name="pos_amount_authorized_diff" readonly="not lr_can_manage" invisible="not pos_set_maximum_difference"/>
                             </setting>
                             <setting string="Propinas">
-                                <field name="pos_iface_tipproduct"/>
-                                <field name="pos_tip_product_id" invisible="not pos_iface_tipproduct"/>
-                                <field name="pos_set_tip_after_payment"/>
-                                <field name="pos_auto_validate_electronic_payment"/>
+                                <field name="pos_iface_tipproduct" readonly="not lr_can_manage"/>
+                                <field name="pos_tip_product_id" readonly="not lr_can_manage" invisible="not pos_iface_tipproduct"/>
+                                <field name="pos_set_tip_after_payment" readonly="not lr_can_manage"/>
+                                <field name="pos_tip_percentage_1" readonly="not lr_can_manage" invisible="not pos_set_tip_after_payment"/>
+                                <field name="pos_tip_percentage_2" readonly="not lr_can_manage" invisible="not pos_set_tip_after_payment"/>
+                                <field name="pos_tip_percentage_3" readonly="not lr_can_manage" invisible="not pos_set_tip_after_payment"/>
+                                <field name="pos_auto_validate_electronic_payment" readonly="not lr_can_manage"/>
                             </setting>
                             <setting string="Gaveta por empleado y deposito">
-                                <field name="lr_cash_float_amount"/>
-                                <field name="lr_drawer_require_note"/>
-                                <field name="lr_drawer_deposit_required"/>
-                                <field name="lr_drawer_block_clocked_in"/>
-                                <field name="lr_require_open_drawer"/>
+                                <field name="lr_cash_float_amount" readonly="not lr_can_manage"/>
+                                <field name="lr_drawer_require_note" readonly="not lr_can_manage"/>
+                                <field name="lr_drawer_deposit_required" readonly="not lr_can_manage"/>
+                                <field name="lr_drawer_block_clocked_in" readonly="not lr_can_manage"/>
+                                <field name="lr_require_open_drawer" readonly="not lr_can_manage"/>
                             </setting>
                         </block>
 
                         <block title="7. Usuarios y turnos" id="lr_users_block">
                             <setting string="Empleados del POS">
-                                <field name="pos_module_pos_hr"/>
-                                <field name="pos_manager_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
-                                <field name="pos_cashier_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
-                                <field name="pos_supervised_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
-                                <field name="pos_restrictive_employee_ids" widget="many2many_tags" invisible="not pos_module_pos_hr"/>
-                                <field name="point_of_sale_ticket_unique_code"/>
+                                <field name="pos_module_pos_hr" readonly="not lr_can_manage"/>
+                                <field name="pos_manager_employee_ids" widget="many2many_tags" readonly="not lr_can_manage" invisible="not pos_module_pos_hr"/>
+                                <field name="pos_cashier_employee_ids" widget="many2many_tags" readonly="not lr_can_manage" invisible="not pos_module_pos_hr"/>
+                                <field name="pos_supervised_employee_ids" widget="many2many_tags" readonly="not lr_can_manage" invisible="not pos_module_pos_hr"/>
+                                <field name="pos_restrictive_employee_ids" widget="many2many_tags" readonly="not lr_can_manage" invisible="not pos_module_pos_hr"/>
+                                <field name="point_of_sale_ticket_unique_code" readonly="not lr_can_manage"/>
                             </setting>
                         </block>
 
                         <block title="8. Apariencia" id="lr_appearance_block">
                             <setting string="Tema e identidad" help="El logo del ticket se cambia en el bloque 5, Formato de ticket.">
-                                <field name="lr_theme"/>
-                                <field name="pos_customer_display_bg_img"/>
+                                <field name="lr_theme" readonly="not lr_can_manage"/>
+                                <field name="pos_customer_display_bg_img" readonly="not lr_can_manage"/>
                             </setting>
                         </block>
 
