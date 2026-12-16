@@ -15,11 +15,11 @@ sin estándar y aplica sus toggles. Reinstalar no duplica nada.
 ## Toggles aplicados (fase 1)
 
 - `kds_enabled`: sin envío, impresión ni tablero KDS; el cobro y las mesas siguen.
-  Corta en `pos.order.line._kds_prep_ready()`.
+  Corta en `pos.order.line._kds_prep_ready()` y en el hook `pos.config._lr_kds_allowed()`, que hace que `/kds/set` rechace cambios con KDS apagado sin consumir inventario.
 - `reservations`: el POS rechaza crear reservas (`pos.config.lr_reservation_create`).
 - `split_bill`: división de cuenta disponible (`pos.config.lr_split_enabled`).
 - `tips`: propina en el cobro (`pos.config.iface_tipproduct`, `tip_product_id`). Requiere un
-  producto con `default_code = TIPS`; sin él queda apagada y se registra un warning.
+  producto activo con `default_code = TIPS` o nombre traducido `Tips`; se elige de forma determinista (compañía específica, `default_code`, id menor). Sin él queda apagada y se registra un warning.
 - `inventory_86`: 86 automático por stock (`pos.config.lr_auto_86`).
 - `theme`: tema del shell (`pos.config.lr_theme`).
 
@@ -33,6 +33,10 @@ Sin estándar asignado, el POS conserva su comportamiento nativo.
   lugar de romper el cobro.
 - `kds_enabled` corta en `_kds_prep_ready()`, que es el origen del envío. Así no quedan líneas
   con `kds_sent_at` a medias ni comandas huérfanas (I14).
+
+## Dependencias
+
+Depende de `la_recaida_inventory` además de los módulos de activación del POS, porque el estándar es dueño de toggles de inventario/86 y de la decisión de KDS.
 
 ## Pendiente (fases siguientes, ver `docs/modulo-estandar-pos.md`)
 

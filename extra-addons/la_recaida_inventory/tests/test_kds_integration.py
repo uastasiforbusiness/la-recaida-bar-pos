@@ -2,8 +2,10 @@ from unittest import mock
 
 from odoo.tests import tagged
 
-from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
-from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
+from odoo.addons.la_recaida_employees.models._security import (
+    lr_skip_capacity_context,
+)
+from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
 
 from .common import LrInventoryCommon
 
@@ -22,8 +24,8 @@ class TestLrKdsIntegration(LrInventoryCommon):
         order = self._create_order(self.beer, 1)
         line = order.lines
         line.with_context(
-            lr_kds_internal=_LR_KDS_INTERNAL,
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            **lr_kds_internal_context(),
+            **lr_skip_capacity_context(),
         ).write(
             {"lr_kds_event": "cancel"}
         )
@@ -38,8 +40,8 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 2)
         line.with_context(
-            lr_kds_internal=_LR_KDS_INTERNAL,
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            **lr_kds_internal_context(),
+            **lr_skip_capacity_context(),
         ).write(
             {"lr_kds_event": "cancel"}
         )
@@ -60,14 +62,14 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 2)
         line.with_context(
-            lr_kds_internal=_LR_KDS_INTERNAL,
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            **lr_kds_internal_context(),
+            **lr_skip_capacity_context(),
         ).write(
             {"lr_kds_event": "cancel"}
         )
         line.with_context(
-            lr_kds_internal=_LR_KDS_INTERNAL,
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            **lr_kds_internal_context(),
+            **lr_skip_capacity_context(),
         ).write(
             {"lr_kds_event": "cancel"}
         )
@@ -79,8 +81,8 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 4)
         line.with_context(
-            lr_kds_internal=_LR_KDS_INTERNAL,
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            **lr_kds_internal_context(),
+            **lr_skip_capacity_context(),
         ).write(
             {"lr_kds_event": "partial_cancel", "qty": 2}
         )
@@ -116,6 +118,64 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self.assertEqual(sorted(initials.mapped("seq")), [0, 1])
         self.assertAlmostEqual(line.lr_consumed_qty, 2.0)
         self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 4000.0)
+
+    # Fase 3: inventario desacoplado del KDS ---------------------------------
+    def _standard(self, kds_enabled):
+        standard = self.env["lr.pos.standard"].create(
+            {"name": f"QA KDS {'on' if kds_enabled else 'off'}", "kds_enabled": kds_enabled}
+        )
+        self.pos_config_usd.lr_standard_id = standard
+        return standard
+
+    def test_sale_consumes_with_kds_off(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        self._standard(False)
+        order = self._create_order(self.beer, 1)
+        line = order.lines
+        self.assertFalse(line.kds_sent_at)
+        order.write({"state": "paid"})
+        line.invalidate_recordset()
+        self.assertAlmostEqual(line.lr_consumed_qty, 1.0)
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 4500.0)
+        self.assertEqual(len(self._events(line, "initial")), 1)
+
+    def test_kds_on_prepare_and_pay_does_not_double_consume(self):
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        self._standard(True)
+        order, line = self._prepare(self.beer, 1)
+        self.env.flush_all()
+        line.invalidate_recordset()
+        self.assertAlmostEqual(line.lr_consumed_qty, 1.0)
+        order.write({"state": "paid"})
+        line.invalidate_recordset()
+        self.assertAlmostEqual(line.lr_consumed_qty, 1.0)
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 4500.0)
+        self.assertEqual(len(self._events(line, "initial")), 1)
+
+    def test_kds_set_rejected_when_kds_off_does_not_consume(self):
+        from odoo.addons.la_recaida_kds.controllers.kds import KdsController
+
+        self._beer_recipe()
+        self._set_on_hand(self.beer_keg, 5000.0)
+        self._standard(False)
+        order = self._create_order(self.beer, 1)
+        line = order.lines
+        fake_request = mock.Mock()
+        fake_request.env = self.env
+        with mock.patch(
+            "odoo.addons.la_recaida_kds.controllers.kds.request", fake_request
+        ):
+            allowed = KdsController().kds_set(
+                line_ids=[line.id], state="preparing", station="bar"
+            )
+        self.assertFalse(allowed)
+        line.invalidate_recordset()
+        self.assertEqual(line.kds_state, "new")
+        self.assertAlmostEqual(line.lr_consumed_qty, 0.0)
+        self.assertFalse(self._events(line))
+        self.assertAlmostEqual(self._quant(self.beer_keg).quantity, 5000.0)
 
     # T11 ----------------------------------------------------------------
     def test_t11_refund_does_not_restore_ingredients(self):

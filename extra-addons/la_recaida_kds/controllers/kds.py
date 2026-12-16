@@ -539,6 +539,7 @@ class KdsController(http.Controller):
             .filtered(
                 lambda line: line.kds_station == station
                 and line.order_id.state != "cancel"
+                and line.order_id.config_id._lr_kds_allowed()
             )
         )
         if not lines:

@@ -397,6 +397,10 @@ class LrConsumeEvent(models.Model):
                 }
             )
             self.consumed_after = new_consumed
+            # El write se hace en un entorno `sudo`; forzar el flush de ese
+            # entorno garantiza que `lr_consumed_qty` quede en la base antes
+            # de que otro entorno relea la línea o el evento se marque applied.
+            line.sudo().flush_recordset()
             self._lr_refresh_86()
         if moves:
             _logger.info(

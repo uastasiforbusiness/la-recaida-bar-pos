@@ -1,7 +1,9 @@
 from unittest import mock
 
-from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
-from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
+from odoo.addons.la_recaida_employees.models._security import (
+    lr_skip_capacity_context,
+)
+from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tests import tagged
 
@@ -138,7 +140,7 @@ class TestKdsRoutingAndEvents(CommonPosTest):
             }
         )
         removed.with_context(
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY
+            **lr_skip_capacity_context()
         ).unlink()
         self.assertEqual(keep.lr_kds_event, "partial_cancel")
 
@@ -146,7 +148,7 @@ class TestKdsRoutingAndEvents(CommonPosTest):
         order = self._order(qty=1)
         line = order.lines
         order.with_context(
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY
+            **lr_skip_capacity_context()
         ).write({"state": "cancel"})
         self.assertEqual(line.lr_kds_event, "cancel")
         self.assertFalse(line.lr_kds_confirmed_at)
@@ -156,8 +158,8 @@ class TestKdsRoutingAndEvents(CommonPosTest):
     def test_board_keeps_the_event_of_the_line(self):
         order = self._order(qty=1)
         order.lines.with_context(
-            lr_kds_internal=_LR_KDS_INTERNAL,
-            lr_skip_capacity_check=_LR_SKIP_CAPACITY,
+            **lr_kds_internal_context(),
+            **lr_skip_capacity_context(),
         ).write({"lr_kds_event": "modified"})
         self.assertIn(order.lines, self.env["pos.order.line"]._kds_board_lines("bar"))
         self.assertEqual(order.lines.lr_kds_event, "modified")

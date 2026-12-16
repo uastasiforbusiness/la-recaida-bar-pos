@@ -1,6 +1,7 @@
 from . import auditlog_rule
 from . import lr_recipe
 from . import product_product
+from . import product_template
 from . import lr_consume_event
 from . import lr_waste
 from . import lr_inventory_count

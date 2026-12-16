@@ -129,16 +129,20 @@ class PosOrderLine(models.Model):
     def _lr_consume_current_qty_one(self, reason):
         self.ensure_one()
         config = self._lr_consume_config()
-        if not config or not self.kds_station:
+        if not config:
+            return
+        if reason == "prep" and not self.kds_station:
             return
         if self.order_id.is_refund or self.qty <= 0:
             # Un reembolso no repone ingredientes (I3): la línea de reembolso
             # nunca se prepara ni descuenta.
             return
-        # El consumo nace al preparar (R2); una edición de cantidad antes de
-        # eso no descuenta nada. Después sí importa: es un delta real.
+        # Al preparar se exige la transición del KDS; al vender (paid/done)
+        # la receta se consume aunque el KDS esté apagado. Una edición de
+        # cantidad antes de preparar sigue sin descontar nada.
         if (
-            self.kds_state not in ("preparing", "ready", "done")
+            reason != "sale"
+            and self.kds_state not in ("preparing", "ready", "done")
             and not self.lr_consumed_qty
         ):
             return

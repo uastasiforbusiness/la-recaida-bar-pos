@@ -14,6 +14,7 @@
         "la_recaida_employees",
         "la_recaida_pos_ops",
         "la_recaida_pos_admin",
+        "la_recaida_inventory",
     ],
     "data": [
         "security/la_recaida_pos_standard_security.xml",

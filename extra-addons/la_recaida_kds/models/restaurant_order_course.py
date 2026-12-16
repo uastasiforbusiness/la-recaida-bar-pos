@@ -1,6 +1,12 @@
-from odoo import fields, models
+import time
 
-from .pos_order_line import _LR_KDS_INTERNAL
+from odoo import fields, models
+from odoo.exceptions import LockError, UserError
+
+from .pos_order_line import lr_kds_internal_context
+
+COURSE_LOCK_RETRIES = 8
+COURSE_LOCK_DELAY = 0.05
 
 
 class RestaurantOrderCourse(models.Model):
@@ -11,15 +17,25 @@ class RestaurantOrderCourse(models.Model):
 
         El filtro `not fired` se evalua antes del UPDATE; sin bloqueo, dos
         requests concurrentes ven `fired=False` y ambos imprimen la comanda.
+        Se usa `lock_for_update` de Odoo 20 con reintentos cortos.
         """
         if not self.ids:
             return
         self.flush_recordset(["fired"])
-        self.env.cr.execute(
-            "SELECT id FROM restaurant_order_course WHERE id IN %s FOR UPDATE",
-            (tuple(self.ids),),
-        )
-        self.invalidate_recordset(["fired"])
+        for attempt in range(COURSE_LOCK_RETRIES):
+            try:
+                self.lock_for_update()
+                self.invalidate_recordset(["fired"])
+                return
+            except LockError:
+                if attempt + 1 >= COURSE_LOCK_RETRIES:
+                    raise UserError(
+                        self.env._(
+                            "Los cursos están siendo modificados por otra operación. "
+                            "Intenta de nuevo."
+                        )
+                    ) from None
+                time.sleep(COURSE_LOCK_DELAY)
 
     def write(self, vals):
         # Solo los cursos que pasan de sin disparar a disparados envían
@@ -37,7 +53,7 @@ class RestaurantOrderCourse(models.Model):
             pending = to_fire.mapped("line_ids").filtered(
                 lambda line: line.kds_state != "done" and not line.kds_sent_at
             )
-            pending.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            pending.with_context(**lr_kds_internal_context()).write(
                 {"kds_sent_at": fields.Datetime.now()}
             )
             pending._kds_visible_lines()._kds_print()

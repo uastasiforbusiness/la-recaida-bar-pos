@@ -6,7 +6,9 @@ from odoo import Command, api, models
 from odoo.exceptions import UserError
 from odoo.tools.binary import BinaryBytes
 
-from .pos_config_admin import CHECK_PARAMS
+from odoo.addons.la_recaida_pos_config.models.res_config_settings import (
+    lr_check_params_by_key,
+)
 
 
 class PosConfig(models.Model):
@@ -349,7 +351,7 @@ class PosConfig(models.Model):
         checklist = vals.get("checklist")
         if isinstance(checklist, dict):
             params = self.env["ir.config_parameter"].sudo()
-            for key, param in CHECK_PARAMS.items():
+            for key, param in lr_check_params_by_key().items():
                 if key in checklist:
                     params.set_bool(f"{param}.{config.id}", bool(checklist[key]))
         return True

@@ -5,8 +5,7 @@ Recetas, consumo de ingredientes, mermas, conteos y disponibilidad 86 para el in
 ## Dependencias
 
 Requiere `stock`, `la_recaida_base`, `la_recaida_kds` y `la_recaida_pos_ops`. Es dueño
-del campo `pos.config.lr_auto_86`, su cron y la pantalla de inventario del POS
-(`LrInventoryScreen`). La consola de `la_recaida_pos_admin` solo la enlaza.
+de los campos `product.template.lr_min_stock`, `lr_86_manual`, `lr_86_reason`, de `pos.config.lr_auto_86`, su cron y la pantalla de inventario del POS (`LrInventoryScreen`). La consola de `la_recaida_pos_admin` solo la enlaza. El consumo se dispara al preparar (KDS) y al pasar la orden a `paid`/`done`; el delta por `lr_consumed_qty` evita duplicados, y con KDS apagado el cobro sigue descontando recetas.
 
 ## Configuración
 

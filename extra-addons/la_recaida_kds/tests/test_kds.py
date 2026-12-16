@@ -1,10 +1,12 @@
 from unittest import mock
 
-from odoo.addons.la_recaida_employees.models._security import _LR_SKIP_CAPACITY
+from odoo.addons.la_recaida_employees.models._security import (
+    lr_skip_capacity_context,
+)
 from odoo.addons.la_recaida_kds.controllers.kds import KdsController
 from odoo.addons.la_recaida_kds.models import kds_print_job
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
-from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
+from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tools.binary import BinaryBytes
 from odoo.exceptions import AccessError, ValidationError
@@ -64,7 +66,7 @@ class TestKdsComandas(CommonPosTest):
     def test_ticket_html_renders_and_escapes_notes(self):
         order = self._create_order()
         line = order.lines
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        line.with_context(**lr_kds_internal_context()).write(
             {"customer_note": "<b>sin cebolla</b>"}
         )
         order.write({"general_customer_note": "<script>alert(1)</script>"})
@@ -82,7 +84,7 @@ class TestKdsComandas(CommonPosTest):
         with self.assertRaises(AccessError):
             line.write({"kds_state": "done"})
         self.assertTrue(line.kds_sent_at)
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        line.with_context(**lr_kds_internal_context()).write(
             {"kds_sent_at": False}
         )
         self.assertFalse(line.kds_sent_at)
@@ -185,10 +187,10 @@ class TestKdsComandas(CommonPosTest):
     def test_cancel_does_not_mark_delivered_line(self):
         order = self._create_order()
         line = order.lines
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        line.with_context(**lr_kds_internal_context()).write(
             {"kds_state": "done", "lr_kds_event": "modified"}
         )
-        order.with_context(lr_skip_capacity_check=_LR_SKIP_CAPACITY).write(
+        order.with_context(**lr_skip_capacity_context()).write(
             {"state": "cancel"}
         )
         self.assertEqual(line.lr_kds_event, "modified")
@@ -343,7 +345,7 @@ class TestKdsComandas(CommonPosTest):
     def test_payment_does_not_send_unsent_line(self):
         order = self._create_order()
         line = order.lines
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
+        line.with_context(**lr_kds_internal_context()).kds_sent_at = False
         self.assertNotIn(line, self._board())
 
         order.write({"state": "paid"})
@@ -382,7 +384,7 @@ class TestKdsComandas(CommonPosTest):
 
     def test_qty_increase_on_unsent_line_does_not_print(self):
         line = self._create_order().lines
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
+        line.with_context(**lr_kds_internal_context()).kds_sent_at = False
         with mock.patch.object(KdsPrinter, "_queue_ticket", return_value=True) as queue:
             line.write({"qty": 5})
         queue.assert_not_called()
@@ -398,7 +400,7 @@ class TestKdsComandas(CommonPosTest):
         line.kds_set_state("done")
         self.assertTrue(line.kds_done_at)
         sent_at = line.kds_sent_at
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        line.with_context(**lr_kds_internal_context()).write(
             {
                 "lr_kds_event": "partial_cancel",
                 "lr_kds_confirmed_at": line.kds_done_at,

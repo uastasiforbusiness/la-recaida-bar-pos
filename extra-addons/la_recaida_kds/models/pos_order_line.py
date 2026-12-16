@@ -8,6 +8,18 @@ _logger = logging.getLogger(__name__)
 _LR_KDS_INTERNAL = object()
 
 
+def lr_kds_internal_context(**extra_context):
+    """Contexto público para escrituras internas del KDS."""
+    context = dict(extra_context)
+    context["lr_kds_internal"] = _LR_KDS_INTERNAL
+    return context
+
+
+def lr_is_kds_internal(context):
+    """True solo si el contexto trae el centinela interno del KDS."""
+    return context.get("lr_kds_internal") is _LR_KDS_INTERNAL
+
+
 class PosOrderLine(models.Model):
     _inherit = "pos.order.line"
 

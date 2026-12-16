@@ -12,6 +12,10 @@ class PosOrder(models.Model):
             self.lines._lr_waste_cancelled()
         if vals.get("state") in ("paid", "done"):
             for order in self:
+                # La venta consume aunque el KDS esté apagado o la línea no
+                # haya pasado por preparación. El delta por `lr_consumed_qty`
+                # evita duplicar lo ya descontado al preparar.
+                order.lines._lr_consume_current_qty("sale")
                 config = order.config_id
                 if not config.lr_auto_86:
                     continue
