@@ -61,6 +61,8 @@ class PosConfig(models.Model):
             )
             if not (code_ok or name_ok):
                 continue
+            if template.taxes_id:
+                continue
             valid.append((template, code_ok))
         if not valid:
             return self.env["product.product"]

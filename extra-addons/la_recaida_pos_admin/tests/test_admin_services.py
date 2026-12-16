@@ -431,8 +431,14 @@ class TestAdminServices(TransactionCase):
         )
         self.assertEqual(
             {item["value"]: item["label"] for item in selections["iface_tax_included"]},
-            {"subtotal": "Precio sin impuestos", "total": "Precio con impuestos"},
+            {"total": "Precio con impuestos"},
         )
+
+    def test_tax_included_subtotal_rejected_in_console(self):
+        with self.assertRaises(UserError):
+            self.config.lr_config_save(
+                self.config.id, {"iface_tax_included": "subtotal"}
+            )
 
     def test_tax_16_included(self):
         tax = self.config.company_id.account_sale_tax_id

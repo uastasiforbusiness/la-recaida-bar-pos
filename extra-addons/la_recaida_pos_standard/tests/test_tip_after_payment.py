@@ -16,19 +16,16 @@ class TestTipAfterPayment(CommonPosTest):
         super().setUpClass()
         cls.config = cls.pos_config_usd
 
-        tip_template = cls.env["product.template"].search(
-            [("default_code", "=", "TIPS")], limit=1
+        tip_template = cls.env["product.template"].create(
+            {
+                "name": "Propina QA despues del pago",
+                "default_code": "TIPS",
+                "available_in_pos": True,
+                "list_price": 0.0,
+                "company_id": cls.config.company_id.id,
+                "taxes_id": [(6, 0, [])],
+            }
         )
-        if not tip_template:
-            tip_template = cls.env["product.template"].create(
-                {
-                    "name": "Propina QA",
-                    "default_code": "TIPS",
-                    "available_in_pos": True,
-                    "list_price": 0.0,
-                    "taxes_id": [(5, 0)],
-                }
-            )
         cls.tip_product = tip_template.product_variant_id
 
         cls.standard = cls.env["lr.pos.standard"].create(

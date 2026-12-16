@@ -1,5 +1,5 @@
-from odoo import fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 # Campos de configuracion administrativa que solo un encargado puede modificar.
 # El grupo viewer implica point_of_sale.group_pos_user, que en Odoo 20 tiene
@@ -138,6 +138,35 @@ class PosConfig(models.Model):
         help="Muestra solo las categorías de los menús vigentes. Si no hay "
         "ningún menú vigente, la carta completa sigue disponible.",
     )
+
+    @api.constrains("iface_tax_included")
+    def _check_lr_iface_tax_included(self):
+        for config in self:
+            if config.iface_tax_included != "total":
+                raise ValidationError(
+                    self.env._(
+                        "El POS debe mostrar precios con IVA incluido (total)."
+                    )
+                )
+
+    @api.constrains("iface_tipproduct", "tip_product_id")
+    def _check_lr_tip_product(self):
+        for config in self:
+            if not config.iface_tipproduct:
+                continue
+            tip = config.tip_product_id
+            if not tip:
+                raise ValidationError(
+                    self.env._(
+                        "Activa la propina solo con un producto de propina."
+                    )
+                )
+            if tip.taxes_id:
+                raise ValidationError(
+                    self.env._(
+                        "El producto de propina no debe tener impuestos."
+                    )
+                )
 
     def _lr_pickup_action(self):
         """Acción que abre la pantalla de recogida con el token del POS."""

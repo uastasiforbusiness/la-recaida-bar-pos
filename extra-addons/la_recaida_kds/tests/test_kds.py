@@ -1,9 +1,10 @@
+from types import SimpleNamespace
 from unittest import mock
 
 from odoo.addons.la_recaida_employees.models._security import (
     lr_skip_capacity_context,
 )
-from odoo.addons.la_recaida_kds.controllers.kds import KdsController
+from odoo.addons.la_recaida_kds.controllers.kds import KdsController, _lr_tax_legend
 from odoo.addons.la_recaida_kds.models import kds_print_job
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
@@ -101,10 +102,11 @@ class TestKdsComandas(CommonPosTest):
         self.assertIn("QA Negocio SA", cuenta)
         self.assertIn("Precios con IVA incluido", cuenta)
 
-        config.write({"iface_tax_included": "subtotal"})
-        cuenta = KdsController()._kds_cuenta_html(order)
-        self.assertIn("Precios sin IVA incluido", cuenta)
-        self.assertNotIn("Precios con IVA incluido", cuenta)
+        subtotal_order = SimpleNamespace(
+            config_id=SimpleNamespace(iface_tax_included="subtotal")
+        )
+        self.assertIn("Precios sin IVA incluido", _lr_tax_legend(subtotal_order))
+        self.assertNotIn("Precios con IVA incluido", _lr_tax_legend(subtotal_order))
 
         ticket = KdsController()._kds_ticket_html(order, "bar")
         self.assertIn("QA Negocio SA", ticket)

@@ -1,4 +1,5 @@
 from odoo.exceptions import UserError
+from odoo.tools import mute_logger
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tests import tagged
 
@@ -82,6 +83,8 @@ class TestPosStandard(CommonPosTest):
                 "default_code": "TIPS",
                 "available_in_pos": True,
                 "list_price": 0.0,
+                "company_id": self.config.company_id.id,
+                "taxes_id": [(6, 0, [])],
             }
         )
         self.standard.tips = True
@@ -89,6 +92,48 @@ class TestPosStandard(CommonPosTest):
         self.assertEqual(self.config.tip_product_id, template.product_variant_id)
 
         self.standard.tips = False
+        self.assertFalse(self.config.iface_tipproduct)
+
+    def _clear_active_tips_products(self):
+        company = self.config.company_id
+        products = self.env["product.template"].search(
+            [
+                ("active", "=", True),
+                ("company_id", "in", [company.id, False]),
+                "|",
+                ("default_code", "=", "TIPS"),
+                ("name", "ilike", "Tips"),
+            ]
+        )
+        products.write({"active": False})
+
+    def _create_tips_product(self, name, taxed=False):
+        vals = {
+            "name": name,
+            "default_code": "TIPS",
+            "available_in_pos": True,
+            "list_price": 0.0,
+            "company_id": self.config.company_id.id,
+            "taxes_id": [(6, 0, [self.tax_fiften_incl.id])]
+            if taxed
+            else [(6, 0, [])],
+        }
+        return self.env["product.template"].create(vals)
+
+    def test_tips_resolution_skips_taxed_products(self):
+        self._clear_active_tips_products()
+        taxed = self._create_tips_product("Propina QA gravada", taxed=True)
+        clean = self._create_tips_product("Propina QA limpia")
+        self.standard.tips = True
+        self.assertTrue(self.config.iface_tipproduct)
+        self.assertEqual(self.config.tip_product_id, clean.product_variant_id)
+        self.assertNotEqual(self.config.tip_product_id, taxed.product_variant_id)
+
+    def test_standard_turns_tips_off_without_clean_tip_product(self):
+        self._clear_active_tips_products()
+        self._create_tips_product("Propina QA gravada", taxed=True)
+        with mute_logger("odoo.addons.la_recaida_pos_standard.models.pos_config"):
+            self.standard.tips = True
         self.assertFalse(self.config.iface_tipproduct)
 
     def test_config_without_standard_keeps_native_behavior(self):
@@ -104,8 +149,11 @@ class TestPosStandard(CommonPosTest):
                 "default_code": "TIPS",
                 "available_in_pos": True,
                 "list_price": 0.0,
+                "company_id": self.config.company_id.id,
+                "taxes_id": [(6, 0, [])],
             }
         )
+        shared.write({"company_id": False})
         specific = self.env["product.template"].create(
             {
                 "name": "Propina empresa QA",
@@ -113,6 +161,7 @@ class TestPosStandard(CommonPosTest):
                 "available_in_pos": True,
                 "list_price": 0.0,
                 "company_id": self.config.company_id.id,
+                "taxes_id": [(6, 0, [])],
             }
         )
         name_only = self.env["product.template"].create(
@@ -121,6 +170,7 @@ class TestPosStandard(CommonPosTest):
                 "available_in_pos": True,
                 "list_price": 0.0,
                 "company_id": self.config.company_id.id,
+                "taxes_id": [(6, 0, [])],
             }
         )
         self.standard.tips = True

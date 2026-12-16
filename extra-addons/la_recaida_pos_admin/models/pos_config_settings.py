@@ -26,7 +26,6 @@ class PosConfig(models.Model):
         labels = {
             "session_closing_mode": {"daily": "Diario", "closing": "Al cierre"},
             "iface_tax_included": {
-                "subtotal": "Precio sin impuestos",
                 "total": "Precio con impuestos",
             },
             "lr_theme": {"dark": "Oscuro", "light": "Claro"},
@@ -35,13 +34,16 @@ class PosConfig(models.Model):
                 "grid": "Cuadrícula",
             },
         }
-        return [
+        options = [
             {
                 "value": value,
                 "label": labels.get(field_name, {}).get(value, label),
             }
             for value, label in (selection or [])
         ]
+        if field_name == "iface_tax_included":
+            options = [item for item in options if item["value"] == "total"]
+        return options
 
     @api.model
     def lr_config_data(self, config_id):
@@ -174,7 +176,7 @@ class PosConfig(models.Model):
 
         selections = {
             "session_closing_mode": ("daily", "closing"),
-            "iface_tax_included": ("subtotal", "total"),
+            "iface_tax_included": ("total",),
             "lr_theme": ("dark", "light"),
             "lr_floor_view": ("kanban", "grid"),
         }

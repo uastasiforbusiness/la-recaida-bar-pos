@@ -542,7 +542,7 @@
                                 <dl class="lr-admin-rows">
                                     <div><dt>Ventas</dt><dd t-out="this.state.data.config.journal || '—'"/></div>
                                     <div><dt>Cierre</dt><dd t-out="this.state.data.config.closing_journal || '—'"/></div>
-                                    <div><dt>Impuestos</dt><dd t-out="this.state.data.config.iface_tax_included === 'total' ? 'Incluidos en el precio' : 'No incluidos'"/></div>
+                                    <div><dt>Impuestos</dt><dd>Incluidos en el precio</dd></div>
                                 </dl>
                             </article>
                         </div>
