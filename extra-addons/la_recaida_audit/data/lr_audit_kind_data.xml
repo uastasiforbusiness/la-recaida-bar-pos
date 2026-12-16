@@ -222,5 +222,90 @@
             <field name="requires_approver" eval="True"/>
             <field name="sequence">282</field>
         </record>
+        <!-- Operaciones de sala, cursos e inventario que antes no tenían tipo -->
+        <record id="kind_reservation_create" model="lr.audit.kind">
+            <field name="code">reservation_create</field>
+            <field name="name">Reserva creada</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">290</field>
+        </record>
+        <record id="kind_reservation_cancel" model="lr.audit.kind">
+            <field name="code">reservation_cancel</field>
+            <field name="name">Reserva cancelada</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">291</field>
+        </record>
+        <record id="kind_reservation_no_show" model="lr.audit.kind">
+            <field name="code">reservation_no_show</field>
+            <field name="name">Reserva no presentada</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">292</field>
+        </record>
+        <record id="kind_reservation_seat" model="lr.audit.kind">
+            <field name="code">reservation_seat</field>
+            <field name="name">Reserva sentada</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">293</field>
+        </record>
+        <record id="kind_fire_course" model="lr.audit.kind">
+            <field name="code">fire_course</field>
+            <field name="name">Curso disparado a cocina</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">294</field>
+        </record>
+        <record id="kind_table_check_requested" model="lr.audit.kind">
+            <field name="code">table_check_requested</field>
+            <field name="name">Cuenta pedida</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">295</field>
+        </record>
+        <record id="kind_table_cleaning" model="lr.audit.kind">
+            <field name="code">table_cleaning</field>
+            <field name="name">Mesa por limpiar</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">296</field>
+        </record>
+        <record id="kind_table_blocked" model="lr.audit.kind">
+            <field name="code">table_blocked</field>
+            <field name="name">Mesa bloqueada</field>
+            <field name="severity">warn</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">297</field>
+        </record>
+        <record id="kind_table_state_clear" model="lr.audit.kind">
+            <field name="code">table_state_clear</field>
+            <field name="name">Mesa liberada</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">298</field>
+        </record>
+        <record id="kind_inventory_split_rebalance" model="lr.audit.kind">
+            <field name="code">inventory_split_rebalance</field>
+            <field name="name">Consumo rebalanceado por división</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">299</field>
+        </record>
+        <record id="kind_inventory_reversal" model="lr.audit.kind">
+            <field name="code">inventory_reversal</field>
+            <field name="name">Consumo revertido</field>
+            <field name="severity">warn</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">300</field>
+        </record>
+        <record id="kind_inventory_count" model="lr.audit.kind">
+            <field name="code">inventory_count</field>
+            <field name="name">Conteo de inventario aplicado</field>
+            <field name="severity">info</field>
+            <field name="requires_reason" eval="False"/>
+            <field name="sequence">301</field>
+        </record>
     </data>
 </odoo>

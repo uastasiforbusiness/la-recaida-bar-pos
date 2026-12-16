@@ -2,22 +2,35 @@ from odoo import api, models
 
 # Tipo de operación del POS -> tipo de evento de auditoría.
 KIND_BY_OPERATION = {
+    "reservation_create": "reservation_create",
+    "reservation_cancel": "reservation_cancel",
+    "reservation_no_show": "reservation_no_show",
+    "reservation_seat": "reservation_seat",
     "void": "void",
     "delete_sent_line": "line_deleted_sent",
     "discount_override": "discount_override",
+    "comp": "comp",
     "price_override": "price_override",
     "refund_override": "refund_override",
     "cancel_override": "cancel_order",
     "cash_override": "cash_out",
     "preset_override": "preset_override",
-    "table_transfer": "table_transfer",
+    "transfer_table": "table_transfer",
     "split_check": "check_split",
     "combine_check": "check_merge",
     "undo_split": "undo_split",
     "move_item": "move_item",
     "split_item": "split_item",
     "transfer_server": "transfer_server",
+    "fire_course": "fire_course",
+    "table_check_requested": "table_check_requested",
+    "table_cleaning": "table_cleaning",
+    "table_blocked": "table_blocked",
+    "table_state_clear": "table_state_clear",
     "table_abandoned": "abandoned_order",
+    "inventory_split_rebalance": "inventory_split_rebalance",
+    "inventory_reversal": "inventory_reversal",
+    "inventory_count": "inventory_count",
 }
 
 PAID_STATES = ("paid", "done", "invoiced")
@@ -50,9 +63,22 @@ class LrPosOperation(models.Model):
             kind_code = "void_after_payment"
         amount = 0.0
         if operation.line_ids:
-            amount = sum(
-                operation.line_ids.mapped("price_subtotal_incl")
-            )
+            if operation.operation_type == "comp":
+                # La cortesía deja la línea en 0; el importe es el valor de
+                # lista antes del descuento (precio x cantidad con impuestos).
+                for line in operation.line_ids:
+                    line_order = line.order_id
+                    taxes = line_order.fiscal_position_id.map_tax(line.tax_ids)
+                    computed = taxes.compute_all(
+                        line.price_unit,
+                        line_order.currency_id,
+                        abs(line.qty),
+                        product=line.product_id,
+                        partner=line_order.partner_id,
+                    )
+                    amount += computed["total_included"]
+            else:
+                amount = sum(operation.line_ids.mapped("price_subtotal_incl"))
         self.env["lr.audit.event"]._lr_log(
             kind_code,
             occurred_at=operation.create_date,
@@ -63,7 +89,8 @@ class LrPosOperation(models.Model):
             config_id=order.config_id.id if order else False,
             order_id=order.id if order else False,
             line_id=operation.line_ids[:1].id if operation.line_ids else False,
-            table_id=operation.table_id.id,
+            table_id=operation.table_id.id
+            or (order.table_id.id if order else False),
             amount=amount,
             currency_id=operation.company_id.currency_id.id,
             reason_note=operation.reason,

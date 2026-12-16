@@ -1,12 +1,18 @@
 import hashlib
+import logging
+import time
 
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, LockError
 
 GENESIS_HASH = "0" * 64
 MIN_RETENTION_YEARS = 5
+SEAL_LOCK_RETRIES = 40
+SEAL_LOCK_DELAY = 0.05
+
+_logger = logging.getLogger(__name__)
 
 
 class LrAuditEvent(models.Model):
@@ -95,6 +101,11 @@ class LrAuditEvent(models.Model):
         "res.company", default=lambda self: self.env.company, required=True, index=True
     )
 
+    _lr_name_company_uniq = models.Constraint(
+        "UNIQUE(company_id, name)",
+        "El número de evento de auditoría debe ser único por compañía.",
+    )
+
     @api.depends("kind_id", "reason_id", "reason_note", "approver_id", "employee_id")
     def _compute_is_compliant(self):
         for event in self:
@@ -173,23 +184,44 @@ class LrAuditEvent(models.Model):
             ]
         )
 
-    def _lr_seal(self):
-        """Sella el evento con la cabeza de la cadena de su compañía.
+    def _lr_lock_company(self, company):
+        """Toma el bloqueo de fila de la compañía antes de leer su cadena.
 
-        El contador de la compañía se escribe antes de leer la cabeza: esa
-        escritura bloquea la fila y serializa a los que sellan a la vez, sin
-        SQL propio (I20).
+        `lock_for_update` usa SKIP LOCKED en Odoo 20; ante contención se
+        reintenta con espera corta para serializar el sello sin SQL propio
+        (I20). El llamador de negocio nunca se bloquea: `_lr_log` aísla el
+        fallo en un savepoint.
         """
+        for attempt in range(SEAL_LOCK_RETRIES):
+            try:
+                company.lock_for_update()
+                return
+            except LockError:
+                if attempt + 1 >= SEAL_LOCK_RETRIES:
+                    raise
+                time.sleep(SEAL_LOCK_DELAY)
+
+    def _lr_seal(self):
+        """Sella el evento con la cabeza de la cadena de su compañía."""
         for event in self.sudo():
             company = event.company_id.sudo()
-            company.write({"lr_audit_seq": company.lr_audit_seq + 1})
+            self._lr_lock_company(company)
+            company.invalidate_recordset(
+                ["lr_audit_seq", "lr_audit_head_hash"]
+            )
+            seq = company.lr_audit_seq or 0
             prev_hash = company.lr_audit_head_hash or GENESIS_HASH
             payload = f"{prev_hash}|{event._lr_payload()}"
             digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
             models.Model.write(
                 event, {"hash_prev": prev_hash, "hash_self": digest}
             )
-            company.write({"lr_audit_head_hash": digest})
+            company.write(
+                {
+                    "lr_audit_seq": seq + 1,
+                    "lr_audit_head_hash": digest,
+                }
+            )
 
     @api.model
     def _lr_verify(self, domain):
@@ -233,20 +265,30 @@ class LrAuditEvent(models.Model):
     def _lr_log(self, kind_code, **vals):
         """Registra un evento de negocio. Nunca bloquea el flujo que lo llama.
 
-        Si el catálogo no tiene el tipo pedido se devuelve vacío: un catálogo
-        incompleto no puede tumbar el cobro ni el cierre de caja.
+        Si el catálogo no tiene el tipo pedido se devuelve vacío. Cualquier
+        fallo al crear o sellar revierte solo el savepoint del evento y se
+        registra en el log: un fallo de auditoría no puede tumbar el cobro
+        ni el cierre de caja.
         """
         company = self.env.company
-        kind = self.search_kind(kind_code, company=company)
-        if not kind:
+        try:
+            with self.env.cr.savepoint():
+                kind = self.search_kind(kind_code, company=company)
+                if not kind:
+                    return self.browse()
+                vals["kind_id"] = kind.id
+                vals.setdefault("company_id", company.id)
+                vals.setdefault("occurred_at", fields.Datetime.now())
+                vals.setdefault("user_id", self.env.user.id)
+                if not vals.get("currency_id"):
+                    vals["currency_id"] = company.currency_id.id
+                return self.sudo().create(vals)
+        except Exception:
+            _logger.exception(
+                "Auditoría: no se pudo registrar el evento %s; el flujo sigue.",
+                kind_code,
+            )
             return self.browse()
-        vals["kind_id"] = kind.id
-        vals.setdefault("company_id", company.id)
-        vals.setdefault("occurred_at", fields.Datetime.now())
-        vals.setdefault("user_id", self.env.user.id)
-        if not vals.get("currency_id"):
-            vals["currency_id"] = company.currency_id.id
-        return self.sudo().create(vals)
 
     @api.model
     def search_kind(self, code, company=None):

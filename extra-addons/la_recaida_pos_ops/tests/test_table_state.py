@@ -1,5 +1,7 @@
+from unittest import mock
+
 from odoo import fields
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, LockError, UserError
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tests import new_test_user, tagged
 
@@ -127,6 +129,43 @@ class TestTableState(CommonPosTest):
                     "duration": 60,
                 },
             )
+
+    def test_lock_retries_and_logs_once(self):
+        with mock.patch.object(
+            type(self.table),
+            "lock_for_update",
+            side_effect=[LockError("ocupada"), True],
+        ):
+            self._set_state("cleaning")
+        self.assertEqual(self.table.lr_floor_state, "cleaning")
+        ops = self.env["lr.pos.operation"].search(
+            [
+                ("operation_type", "=", "table_cleaning"),
+                ("table_id", "=", self.table.id),
+            ]
+        )
+        self.assertEqual(len(ops), 1)
+        # Repetir el mismo estado es idempotente: no duplica el evento.
+        self._set_state("cleaning")
+        self.assertEqual(
+            self.env["lr.pos.operation"].search_count(
+                [
+                    ("operation_type", "=", "table_cleaning"),
+                    ("table_id", "=", self.table.id),
+                ]
+            ),
+            1,
+        )
+
+    def test_lock_exhausted_raises_clear_user_error(self):
+        with mock.patch.object(
+            type(self.table),
+            "lock_for_update",
+            side_effect=LockError("ocupada"),
+        ):
+            with self.assertRaises(UserError):
+                self._set_state("cleaning")
+        self.assertFalse(self.table.lr_floor_state)
 
     def test_state_is_exposed_to_pos(self):
         self._order()

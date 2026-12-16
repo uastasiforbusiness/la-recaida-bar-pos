@@ -10,6 +10,16 @@ Execution (the Odoo ``shell`` command injects ``env``)::
         -d <base> --db-filter='^<base>$' --no-http < scripts/lr_cash_preinstall_align.py
 """
 
+import os
+
+CONFIRMED = os.environ.get("CONFIRM_DESTRUCTIVE") == "1"
+DRY_RUN = os.environ.get("DRY_RUN") == "1"
+
+if not (CONFIRMED or DRY_RUN):
+    raise SystemExit(
+        "Solo lectura: pasa CONFIRM_DESTRUCTIVE=1 para alinear, o DRY_RUN=1 para inspeccionar."
+    )
+
 CASH_XMLIDS = (
     "access_lr_pos_cash_drawer_pos_user",
     "access_lr_pos_cash_drawer_manager",
@@ -23,7 +33,7 @@ CASH_XMLIDS = (
 )
 
 
-def align(env):
+def align(env, apply=True):
     data = env["ir.model.data"].sudo()
     legacy = data.search(
         [
@@ -40,15 +50,18 @@ def align(env):
             ],
             limit=1,
         )
-        if duplicate:
-            row.unlink()
-        else:
-            row.write({"module": "la_recaida_cash"})
+        if apply:
+            if duplicate:
+                row.unlink()
+            else:
+                row.write({"module": "la_recaida_cash"})
         moved += 1
     return moved
 
 
 env = env  # noqa: F821  # type: ignore  # noqa: PLW0127 (odoo shell inyecta `env`)
-count = align(env)  # noqa: F821
-print("LR_CASH_PREINSTALL_ALIGN moved=%s" % count)
-env.cr.commit()  # noqa: F821
+apply_changes = CONFIRMED and not DRY_RUN
+count = align(env, apply=apply_changes)  # noqa: F821
+print("LR_CASH_PREINSTALL_ALIGN moved=%s apply=%s" % (count, apply_changes))
+if apply_changes:
+    env.cr.commit()  # noqa: F821

@@ -19,6 +19,10 @@ Comportamiento:
 import os
 from typing import Any, cast
 
+from odoo.addons.la_recaida_employees.models._security import (
+    lr_skip_capacity_context,
+)
+
 env = cast(Any, globals().get("env"))
 
 CONFIRMED = os.environ.get("CONFIRM_DESTRUCTIVE") == "1"
@@ -53,7 +57,7 @@ if not CONFIRMED:
     print("Solo lectura: pasa CONFIRM_DESTRUCTIVE=1 para ejecutar el cierre.")
     raise SystemExit(0)
 
-ctx = dict(env.context, lr_skip_capacity_check=True)
+ctx = lr_skip_capacity_context(**env.context)
 for order in drafts:
     order.with_context(ctx).write(
         {"state": "cancel", "internal_note": "Cancelada al cerrar la sesión (operador)."}

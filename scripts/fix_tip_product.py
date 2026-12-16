@@ -29,34 +29,81 @@ if not (DRY_RUN or CONFIRMED):
         "para inspeccionar sin cambiar nada."
     )
 
-from tip_product_utils import pick_template  # noqa: E402
+try:  # noqa: E402
+    import tip_product_utils  # noqa: E402
+except ModuleNotFoundError:
+    tip_product_utils = None  # type: ignore[assignment]
+
+if tip_product_utils is not None:
+    jsonb_names_match = tip_product_utils.jsonb_names_match
+    pick_template = tip_product_utils.pick_template
+else:
+    # `odoo shell` dentro del contenedor no monta scripts/; se replican las
+    # reglas puras de scripts/tip_product_utils.py (cubiertas por
+    # scripts/test_tip_product_utils.py).
+    def jsonb_names_match(names: Any, target: str) -> bool:
+        if isinstance(names, dict):
+            values = names.values()
+        elif isinstance(names, str):
+            values = (names,)
+        else:
+            return False
+
+        def norm(value: Any) -> str:
+            return " ".join(str(value).lower().split())
+
+        return norm(target) in {norm(value) for value in values}
+
+    def pick_template(candidates: list[dict[str, Any]]) -> int | None:
+        valid = [
+            c
+            for c in candidates
+            if c.get("id") is not None
+            and c.get("active")
+            and (
+                str(c.get("default_code") or "").strip().upper() == "TIPS"
+                or jsonb_names_match(c.get("names"), "tips")
+            )
+        ]
+        if not valid:
+            return None
+
+        def sort_key(c: dict[str, Any]) -> tuple[int, int, int]:
+            return (
+                0 if c.get("company_id") else 1,
+                0 if str(c.get("default_code") or "").strip().upper() == "TIPS" else 1,
+                int(c["id"]),
+            )
+
+        return min(valid, key=sort_key)["id"]
 
 company = env["res.company"].search([("name", "=", COMPANY_NAME)], limit=1)
 if not company:
     raise SystemExit(f"Empresa {COMPANY_NAME!r} no encontrada")
 
-# ---- 1. plantilla Tips activa (nombre JSONB multilingüe o default_code)
-rows = env.cr.execute(
-    """
-    SELECT t.id, t.active, t.default_code, t.name, t.company_id
-      FROM product_template t
-     WHERE t.active
-       AND (t.default_code = 'TIPS'
-            OR EXISTS (SELECT 1 FROM jsonb_each_text(t.name) n
-                        WHERE lower(n.value) = 'tips'))
-    """
-) or []
-template_id = pick_template(
-    [
-        {
-            "id": row[0],
-            "active": row[1],
-            "default_code": row[2],
-            "names": row[3],
-            "company_id": row[4],
-        }
-        for row in rows
-    ]
+# ---- 1. plantilla Tips activa (nombre traducido o default_code)
+lang_codes = env["res.lang"].search([]).mapped("code") or ["en_US"]
+templates = env["product.template"].search(
+    ["|", ("default_code", "=", "TIPS"), ("name", "ilike", "tips")],
+    order="id",
+)
+candidates = [
+    {
+        "id": template.id,
+        "active": template.active,
+        "default_code": template.default_code,
+        "names": {
+            code: template.with_context(lang=code).name for code in lang_codes
+        },
+        "company_id": template.company_id.id or False,
+    }
+    for template in templates
+]
+template_id = pick_template(candidates)
+duplicate_ids = sorted(
+    cast(int, candidate["id"])
+    for candidate in candidates
+    if template_id and cast(int, candidate["id"]) != template_id
 )
 if not template_id:
     # Sin plantilla no hay propina posible: se crea una idempotente con el
@@ -129,6 +176,14 @@ if wrong and CONFIRMED and not DRY_RUN:
     print(f"Corregidos configs: {[c[0] for c in wrong]} -> variante {variant.id}")
 elif not wrong:
     print("Nada que corregir: todos los configs ya apuntan a la variante.")
+
+if duplicate_ids:
+    print(f"Plantillas TIPS duplicadas activas a archivar: {duplicate_ids}")
+    if CONFIRMED and not DRY_RUN:
+        env["product.template"].browse(duplicate_ids).write({"active": False})
+        print(f"Archivadas plantillas duplicadas: {duplicate_ids}")
+else:
+    print("Sin plantillas TIPS duplicadas activas.")
 
 if CONFIRMED and not DRY_RUN:
     env.cr.commit()

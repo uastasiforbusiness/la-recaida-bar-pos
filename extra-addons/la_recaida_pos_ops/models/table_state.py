@@ -1,5 +1,10 @@
+import time
+
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import AccessError, LockError, UserError
+
+TABLE_LOCK_RETRIES = 8
+TABLE_LOCK_DELAY = 0.05
 
 LR_TABLE_STATES = [
     ("check_requested", "Cuenta pedida"),
@@ -94,6 +99,32 @@ class PosConfig(models.Model):
         return fields_list + ["lr_can_manage_tables"]
 
     @api.model
+    def _lr_lock_table(self, table):
+        """Serializa cambios de estado de una mesa y falla claro si sigue ocupada."""
+        for attempt in range(TABLE_LOCK_RETRIES):
+            try:
+                table.lock_for_update()
+                table.invalidate_recordset(
+                    [
+                        "lr_floor_state",
+                        "lr_floor_state_since",
+                        "lr_floor_state_user_id",
+                        "lr_floor_state_note",
+                        "active",
+                        "floor_id",
+                    ]
+                )
+                return
+            except LockError:
+                if attempt + 1 >= TABLE_LOCK_RETRIES:
+                    raise UserError(
+                        self.env._(
+                            "La mesa está siendo modificada por otra operación. Intenta de nuevo."
+                        )
+                    ) from None
+                time.sleep(TABLE_LOCK_DELAY)
+
+    @api.model
     def lr_table_mark_abandoned(self, config_id, table_id, reason=False):
         """Cierra las cuentas de una mesa que se fue sin pagar.
 
@@ -118,6 +149,7 @@ class PosConfig(models.Model):
                     "como abandonada."
                 )
             )
+        self._lr_lock_table(table)
         orders = self.env["pos.order"].search(
             [("table_id", "=", table.id), ("state", "=", "draft")]
         )
@@ -150,6 +182,52 @@ class PosConfig(models.Model):
         return True
 
     @api.model
+    def lr_log_table_transfer(self, config_id, source_table_id, dest_table_id, source_order_uuid=False):
+        """Deja traza cuando el core transfiere una cuenta a otra mesa ocupada.
+
+        El movimiento directo a mesa vacía lo registra `pos.order.write` al
+        cambiar `table_id`; el merge lo hace el POS y avisa por aquí. Nunca
+        bloquea la transferencia: el cliente ignora el error del RPC.
+        """
+        config = self._lr_reservation_config(config_id)
+        if not (
+            self.env.user.has_group("point_of_sale.group_pos_user")
+            or self.env.user.lr_is_pos_manager()
+        ):
+            raise AccessError(self.env._("No tienes acceso al punto de venta."))
+        source_id = self._lr_reservation_id(source_table_id, "la mesa origen")
+        dest_id = self._lr_reservation_id(dest_table_id, "la mesa destino")
+        if source_id == dest_id:
+            return True
+        Table = self.env["restaurant.table"]
+        source = Table.browse(source_id).exists()
+        dest = Table.browse(dest_id).exists()
+        for table in (source, dest):
+            if (
+                not table
+                or not table.active
+                or not table.floor_id.active
+                or table.floor_id not in config.floor_ids
+            ):
+                raise UserError(self.env._("La mesa no pertenece a este POS."))
+        order = self.env["pos.order"]
+        if isinstance(source_order_uuid, str) and source_order_uuid:
+            order = order.search(
+                [
+                    ("uuid", "=", source_order_uuid),
+                    ("config_id", "=", config.id),
+                ],
+                limit=1,
+            )
+        self.env["lr.pos.operation"].log(
+            "transfer_table",
+            source_order_id=order.id if order else False,
+            table_id=dest.id,
+            payload=f"Mesa {source.table_number} -> Mesa {dest.table_number}",
+        )
+        return True
+
+    @api.model
     def lr_table_set_state(self, config_id, table_id, state, reason=False):
         config = self._lr_reservation_config(config_id)
         table_id = self._lr_reservation_id(table_id, "la mesa")
@@ -157,6 +235,13 @@ class PosConfig(models.Model):
         if (
             not table
             or not table.active
+            or not table.floor_id.active
+            or table.floor_id not in config.floor_ids
+        ):
+            raise UserError(self.env._("La mesa no pertenece a este POS."))
+        self._lr_lock_table(table)
+        if (
+            not table.active
             or not table.floor_id.active
             or table.floor_id not in config.floor_ids
         ):

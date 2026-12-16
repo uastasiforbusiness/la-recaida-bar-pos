@@ -24,6 +24,7 @@ class LrPosOperation(models.Model):
             ("void", "Anular"),
             ("delete_sent_line", "Borrar línea enviada"),
             ("discount_override", "Descuento autorizado"),
+            ("comp", "Cortesía"),
             ("refund_override", "Reembolso autorizado"),
             ("price_override", "Precio autorizado"),
             ("cancel_override", "Cancelación autorizada"),

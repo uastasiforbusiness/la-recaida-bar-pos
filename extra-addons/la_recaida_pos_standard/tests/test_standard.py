@@ -96,3 +96,48 @@ class TestPosStandard(CommonPosTest):
         self.assertTrue(self.config._lr_standard_flag("kds_enabled"))
         order = self._order()
         self.assertTrue(order.lines.kds_sent_at)
+
+    def test_tips_resolution_prefers_company_specific_then_lowest_id(self):
+        shared = self.env["product.template"].create(
+            {
+                "name": "Propina compartida QA",
+                "default_code": "TIPS",
+                "available_in_pos": True,
+                "list_price": 0.0,
+            }
+        )
+        specific = self.env["product.template"].create(
+            {
+                "name": "Propina empresa QA",
+                "default_code": "TIPS",
+                "available_in_pos": True,
+                "list_price": 0.0,
+                "company_id": self.config.company_id.id,
+            }
+        )
+        name_only = self.env["product.template"].create(
+            {
+                "name": "Tips",
+                "available_in_pos": True,
+                "list_price": 0.0,
+                "company_id": self.config.company_id.id,
+            }
+        )
+        self.standard.tips = True
+        self.assertEqual(self.config.tip_product_id, specific.product_variant_id)
+        specific.active = False
+        self.standard.tips = False
+        self.standard.tips = True
+        # Misma prioridad que scripts/tip_product_utils.py: la específica de
+        # la compañía gana sobre la compartida aunque no tenga default_code.
+        self.assertEqual(self.config.tip_product_id, name_only.product_variant_id)
+        name_only.active = False
+        self.standard.tips = False
+        self.standard.tips = True
+        self.assertEqual(self.config.tip_product_id, shared.product_variant_id)
+
+    def test_kds_hook_follows_standard_flag(self):
+        self.standard.kds_enabled = False
+        self.assertFalse(self.config._lr_kds_allowed())
+        self.standard.kds_enabled = True
+        self.assertTrue(self.config._lr_kds_allowed())

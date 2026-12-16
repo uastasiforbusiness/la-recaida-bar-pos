@@ -25,9 +25,52 @@ class PosConfig(models.Model):
             return default
         return bool(standard[flag])
 
+    def _lr_kds_allowed(self):
+        self.ensure_one()
+        return self._lr_standard_flag("kds_enabled")
+
     def _lr_resolve_tip_product(self):
-        template = self.env["product.template"].search(
-            [("default_code", "=", "TIPS")], limit=1
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        candidates = self.env["product.template"].search(
+            [
+                "|",
+                ("default_code", "=", "TIPS"),
+                ("name", "ilike", "Tips"),
+                ("active", "=", True),
+                ("company_id", "in", [company.id, False]),
+            ],
+            order="id asc",
+        )
+        installed = ["en_US", "es_MX"]
+        try:
+            installed += [
+                code
+                for code in self.env["res.lang"].search([]).mapped("code")
+                if isinstance(code, str)
+            ]
+        except Exception:
+            pass
+        valid = []
+        for template in candidates:
+            code_ok = (template.default_code or "").strip().upper() == "TIPS"
+            name_ok = any(
+                (template.with_context(lang=lang).name or "").strip().lower()
+                == "tips"
+                for lang in dict.fromkeys(installed)
+            )
+            if not (code_ok or name_ok):
+                continue
+            valid.append((template, code_ok))
+        if not valid:
+            return self.env["product.product"]
+        template, _code_ok = min(
+            valid,
+            key=lambda item: (
+                0 if item[0].company_id.id == company.id else 1,
+                0 if item[1] else 1,
+                item[0].id,
+            ),
         )
         return template.product_variant_id
 

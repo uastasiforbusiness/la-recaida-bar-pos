@@ -84,9 +84,34 @@ class PosOrder(models.Model):
             if protected:
                 vals = dict(vals)
                 vals.pop("state", None)
+        transfer_tables = (
+            {order.id: order.table_id for order in self if order.state == "draft"}
+            if "table_id" in vals
+            and not self.env.context.get("lr_skip_pos_write")
+            else {}
+        )
         if self.env.context.get("lr_skip_pos_write"):
             return super().write(vals)
         res = super().write(vals)
+        for order in self:
+            if order.id not in transfer_tables:
+                continue
+            old_table = transfer_tables[order.id]
+            new_table = order.table_id
+            if old_table == new_table:
+                continue
+            old_label = (
+                f"Mesa {old_table.table_number}" if old_table else "Barra"
+            )
+            new_label = (
+                f"Mesa {new_table.table_number}" if new_table else "Barra"
+            )
+            self.env["lr.pos.operation"].log(
+                "transfer_table",
+                source_order_id=order.id,
+                table_id=new_table.id if new_table else False,
+                payload=f"{old_label} -> {new_label}",
+            )
         if any(order.state in ("paid", "done", "cancel") for order in self):
             # La primera salida de borrador fija el cierre: un cobro o una
             # cancelacion posterior no reinicia el reloj de la mesa.

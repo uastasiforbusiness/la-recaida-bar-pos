@@ -1,7 +1,7 @@
 from unittest import mock
 
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
-from odoo.addons.la_recaida_kds.models.pos_order_line import _LR_KDS_INTERNAL
+from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -270,7 +270,7 @@ class TestSplitCheck(CommonPosTest):
             {"order_id": root.id, "name": "Fuerte", "fired": False}
         )
         root.lines.course_id = course
-        root.lines.with_context(lr_kds_internal=_LR_KDS_INTERNAL).kds_sent_at = False
+        root.lines.with_context(**lr_kds_internal_context()).kds_sent_at = False
         total_before = root.amount_total
 
         result = self._split(root, root.lines, 1, label="Cuenta B")
@@ -333,7 +333,7 @@ class TestSplitCheck(CommonPosTest):
         self.assertTrue(second.lines)
 
         moved = first.lines
-        moved.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        moved.with_context(**lr_kds_internal_context()).write(
             {"lr_kds_event": "modified"}
         )
         self.config.lr_checks_combine(self.config.id, first.id, root.id)
@@ -406,7 +406,7 @@ class TestSplitCheck(CommonPosTest):
         order = self._create_kds_order(qty=2)
         line = order.lines
         line.kds_set_state("preparing")
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        line.with_context(**lr_kds_internal_context()).write(
             {"lr_kds_event": "modified"}
         )
         total_before = order.amount_total
@@ -457,7 +457,7 @@ class TestSplitCheck(CommonPosTest):
         )
         line = order.lines
         line.course_id = course
-        line.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        line.with_context(**lr_kds_internal_context()).write(
             {"kds_sent_at": False, "kds_state": "new"}
         )
         self.assertFalse(line.kds_sent_at)

@@ -80,11 +80,10 @@ class PosOrderLine(models.Model):
             return 0.0
         return round((end - start).total_seconds() / 60.0, 2)
 
-    @api.depends(
-        "product_id",
-        "order_id.config_id.tip_product_id",
-        "order_id.config_id.iface_tipproduct",
-    )
+    # Solo depende del producto de la línea: el flag se fija al crear la línea
+    # y no cambia cuando se modifica la config de propina del POS. Así una venta
+    # histórica no se reclasifica al cambiar tip_product_id o iface_tipproduct.
+    @api.depends("product_id")
     def _compute_lr_is_tip(self):
         for line in self:
             config = line.order_id.config_id
@@ -94,8 +93,52 @@ class PosOrderLine(models.Model):
                 and line.product_id == config.tip_product_id
             )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        for line in lines:
+            if (line.discount or 0.0) >= 100.0 - 1e-6:
+                self._lr_log_comp(line)
+        return lines
+
+    def _lr_log_comp(self, line):
+        """Registra una cortesía (descuento del 100 %)."""
+        order = line.order_id
+        config = order.config_id
+        actor = self.env["hr.employee"]._lr_actor_employee(config)
+        reason = (self.env.context.get("lr_approval_reason") or "").strip()
+        approver = self.env["hr.employee"]
+        pin = self.env.context.get("lr_approver_pin")
+        if actor:
+            if pin and reason:
+                approver = self.env["hr.employee"]._lr_approver_from_pin(
+                    str(pin), "lr_can_discount", config
+                )
+            if not approver and actor._lr_has_capability(
+                "lr_can_discount", config=config
+            ):
+                approver = actor
+        self.env["lr.pos.operation"].log(
+            "comp",
+            source_order_id=order.id,
+            line_ids=[(6, 0, [line.id])],
+            requester_id=actor.id if actor else False,
+            approver_id=approver.id if approver else False,
+            reason=(reason or "Cortesía")[:255],
+            payload=(
+                f"line={line.id} discount={line.discount} "
+                f"product={line.product_id.display_name} qty={line.qty}"
+            ),
+        )
+
     def write(self, vals):
         tracked = bool({"price_unit", "qty"} & set(vals))
+        discount_tracked = "discount" in vals
+        discount_before = (
+            {line.id: line.discount or 0.0 for line in self}
+            if discount_tracked
+            else {}
+        )
         before = (
             {
                 line.id: (
@@ -110,6 +153,12 @@ class PosOrderLine(models.Model):
             else {}
         )
         result = super().write(vals)
+        if discount_tracked:
+            for line in self:
+                was = discount_before.get(line.id, 0.0)
+                now = line.discount or 0.0
+                if now >= 100.0 - 1e-6 and was < 100.0 - 1e-6:
+                    self._lr_log_comp(line)
         if tracked:
             for line in self:
                 values = before.get(line.id)
