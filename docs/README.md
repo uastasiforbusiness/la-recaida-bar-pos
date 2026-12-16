@@ -1,6 +1,6 @@
 # Documentación La Recaída
 
-Documentación derivada **solo del código** del repositorio. No se usó la documentación anterior: está archivada en `docs/_legacy/` y no es fuente de verdad.
+Documentación derivada **solo del código** del repositorio. No se usó la documentación anterior; se eliminó y su historial queda en git.
 
 ## Estado
 
@@ -19,7 +19,6 @@ Documentación derivada **solo del código** del repositorio. No se usó la docu
 
 - Reglas operativas vigentes: `docs/pos-invariantes.md` (catálogo I1–I23 con SQL de comprobación;
   se conserva porque `AGENTS.md` lo referencia y `invariantes.md` lo mapea contra el código).
-- Documentación anterior: `docs/_legacy/`, solo consulta, no fuente de verdad.
 - Instrucciones del proyecto: `AGENTS.md`.
 
 ## Verificación

@@ -1,6 +1,6 @@
 # RPC y endpoints HTTP
 
-> Derivado de los dos controllers del repo el 2026-12-16. No se usó la documentación anterior (archivada en `docs/_legacy/`).
+> Derivado de los dos controllers del repo el 2026-12-16. No se usó la documentación anterior.
 
 Solo dos módulos propios exponen rutas HTTP:
 

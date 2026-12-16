@@ -1,6 +1,6 @@
 # la_recaida_audit
 
-Ficha derivada del código el 2026-12-16. No se usó la documentación anterior (`docs/_legacy/`).
+Ficha derivada del código el 2026-12-16. No se usó la documentación anterior.
 
 ## 1. Identidad
 

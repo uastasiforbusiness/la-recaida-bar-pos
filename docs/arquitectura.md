@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Derivada del código el 2026-12-16 (manifiestos, `security/`, controllers y assets). La documentación anterior está archivada en `docs/_legacy/` y no se usó como fuente.
+> Derivada del código el 2026-12-16 (manifiestos, `security/`, controllers y assets). No se usó la documentación anterior como fuente.
 
 ## 1. Stack
 

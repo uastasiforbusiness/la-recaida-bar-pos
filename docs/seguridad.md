@@ -1,6 +1,6 @@
 # Seguridad
 
-> Derivada de los archivos `security/` el 2026-12-16. No se usó la documentación anterior (archivada en `docs/_legacy/`).
+> Derivada de los archivos `security/` el 2026-12-16. No se usó la documentación anterior.
 
 ## 1. Modelo de acceso en Odoo 20
 
