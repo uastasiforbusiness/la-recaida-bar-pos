@@ -17,9 +17,9 @@
         <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
     </record>
 
-    <!-- El encargado del POS ve la auditoría de su turno; el gerente la gestiona. -->
-    <record id="point_of_sale.group_pos_manager" model="res.groups">
-        <field name="implied_ids" eval="[Command.link(ref('group_lr_audit_viewer'))]"/>
+    <!-- La auditoría se asigna por grupo; el gerente del sistema la gestiona. -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_lr_audit_manager'))]"/>
     </record>
 
 </odoo>

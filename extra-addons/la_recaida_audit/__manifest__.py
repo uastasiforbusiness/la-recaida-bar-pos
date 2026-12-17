@@ -1,6 +1,6 @@
 {
     "name": "La Recaida Auditoria",
-    "version": "20.0.5.0.0",
+    "version": "20.0.5.1.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
