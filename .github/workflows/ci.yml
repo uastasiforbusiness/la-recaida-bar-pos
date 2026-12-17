@@ -21,11 +21,9 @@ jobs:
         with:
           node-version: 22
       - run: npx --yes oxlint extra-addons/la_recaida_*/static/src/js
-        continue-on-error: true # Known legacy JS debt; non-blocking until isolated.
 
   tests:
     runs-on: ubuntu-latest
-    continue-on-error: true # Known baseline failure: test_tips_maps_product.
     services:
       postgres:
         image: postgres:16
@@ -53,4 +51,225 @@ jobs:
           --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons
           --test-tags /la_recaida_pos_standard --stop-after-init --without-demo=all
 
-  # qa-smoke intentionally omitted: Playwright needs a running POS and prepared data.
+  qa-smoke:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      QA_BASE: http://127.0.0.1:8070
+      QA_DB: odoo_pos_staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear base staging limpia
+        run: >-
+          docker run --rm --network host
+          -e PGHOST=127.0.0.1
+          -v "$GITHUB_WORKSPACE/extra-addons:/mnt/extra-addons:ro"
+          odoo:20.0 odoo
+          -d odoo_pos_staging -i la_recaida_pos_standard
+          --db_host 127.0.0.1 --db_port 5432
+          --db_user odoo --db_password odoo
+          --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons
+          --without-demo=all --stop-after-init --no-http
+      - name: Sembrar staging para QA
+        run: |
+          set -euo pipefail
+          mkdir -p qa-logs
+          odoo_shell() {
+            docker run --rm -i --network host \
+              -e PGHOST=127.0.0.1 \
+              -e CONFIRM_DESTRUCTIVE=1 \
+              -v "$GITHUB_WORKSPACE/extra-addons:/mnt/extra-addons:ro" \
+              odoo:20.0 odoo shell -d odoo_pos_staging \
+              --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
+              --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons \
+              --no-http
+          }
+          {
+            odoo_shell < scripts/qa_seed_staging.py
+            odoo_shell < scripts/la_recaida_setup.py
+            odoo_shell < scripts/la_recaida_setup_floors.py
+            odoo_shell < scripts/setup_pos_kiosk_access.py
+            odoo_shell < scripts/qa_seed_smoke.py
+          } 2>&1 | tee qa-logs/siembra.log
+      - name: Levantar Odoo staging
+        run: |
+          docker run -d --name odoo-staging --network host \
+            -e PGHOST=127.0.0.1 \
+            -v "$GITHUB_WORKSPACE/extra-addons:/mnt/extra-addons:ro" \
+            odoo:20.0 odoo -d odoo_pos_staging \
+            --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
+            --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons \
+            --db-filter=^odoo_pos_staging$ --http-port=8070 \
+            --workers=0 --max-cron-threads=0
+      - name: Healthcheck de Odoo
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:8070/web/login?db=odoo_pos_staging" >/dev/null; then
+              echo "Odoo staging responde en el intento $attempt"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs odoo-staging || true
+          echo "ERROR: Odoo staging no respondio en 180 segundos" >&2
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: qa/package-lock.json
+      - name: Instalar dependencias QA
+        working-directory: qa
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Ejecutar specs QA contra staging
+        working-directory: qa
+        run: npm test
+      - name: Guardar logs de Odoo staging
+        if: always()
+        run: |
+          mkdir -p qa-logs
+          if docker ps -a --format '{{.Names}}' | grep -qx odoo-staging; then
+            docker logs odoo-staging > qa-logs/odoo-staging.log 2>&1 || true
+          else
+            echo "El contenedor odoo-staging no existe o no se inició" > qa-logs/odoo-staging.log
+          fi
+      - name: Subir logs de diagnostico de QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-smoke-logs
+          path: qa-logs/
+          if-no-files-found: warning
+          retention-days: 7
+      - name: Subir artefactos de QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-smoke-artifacts
+          path: |
+            qa/playwright-report/
+            qa/test-results/
+          if-no-files-found: warning
+          retention-days: 7
+      - name: Logs de Odoo staging en fallo
+        if: failure()
+        run: docker logs odoo-staging || true
+      - name: Detener Odoo staging
+        if: always()
+        run: docker rm -f odoo-staging || true
+
+  qa-writes:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      QA_BASE: http://127.0.0.1:8071
+      QA_DB: odoo_pos_qa_writes
+      QA_ALLOW_WRITES: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear base desechable para QA de escritura
+        run: >-
+          docker run --rm --network host
+          -e PGHOST=127.0.0.1
+          -v "$GITHUB_WORKSPACE/extra-addons:/mnt/extra-addons:ro"
+          odoo:20.0 odoo
+          -d odoo_pos_qa_writes -i la_recaida_pos_standard
+          --db_host 127.0.0.1 --db_port 5432
+          --db_user odoo --db_password odoo
+          --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons
+          --without-demo=all --stop-after-init --no-http
+      - name: Sembrar datos para QA de escritura
+        run: |
+          set -euo pipefail
+          odoo_shell() {
+            docker run --rm -i --network host \
+              -e PGHOST=127.0.0.1 \
+              -e CONFIRM_DESTRUCTIVE=1 \
+              -v "$GITHUB_WORKSPACE/extra-addons:/mnt/extra-addons:ro" \
+              odoo:20.0 odoo shell -d odoo_pos_qa_writes \
+              --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
+              --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons \
+              --no-http
+          }
+          odoo_shell < scripts/qa_seed_staging.py
+          odoo_shell < scripts/la_recaida_setup.py
+          odoo_shell < scripts/la_recaida_setup_floors.py
+          odoo_shell < scripts/setup_pos_kiosk_access.py
+          odoo_shell < scripts/qa_seed_writes.py
+      - name: Levantar Odoo para QA de escritura
+        run: |
+          docker run -d --name odoo-qa-writes --network host \
+            -e PGHOST=127.0.0.1 \
+            -v "$GITHUB_WORKSPACE/extra-addons:/mnt/extra-addons:ro" \
+            odoo:20.0 odoo -d odoo_pos_qa_writes \
+            --db_host 127.0.0.1 --db_port 5432 --db_user odoo --db_password odoo \
+            --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons \
+            --db-filter=^odoo_pos_qa_writes$ --http-port=8071 \
+            --workers=0 --max-cron-threads=0
+      - name: Healthcheck de Odoo para QA de escritura
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS "http://127.0.0.1:8071/web/login?db=odoo_pos_qa_writes" >/dev/null; then
+              echo "Odoo de QA de escritura responde en el intento $attempt"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs odoo-qa-writes || true
+          echo "ERROR: Odoo de QA de escritura no respondio en 180 segundos" >&2
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: qa/package-lock.json
+      - name: Instalar dependencias QA
+        working-directory: qa
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Ejecutar specs de escritura (cobro, división y reembolso)
+        working-directory: qa
+        run: npm run test:writes
+      - name: Subir artefactos de QA de escritura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-writes-artifacts
+          path: |
+            qa/playwright-report/
+            qa/test-results/
+          if-no-files-found: warning
+          retention-days: 7
+      - name: Logs de Odoo de QA de escritura en fallo
+        if: failure()
+        run: docker logs odoo-qa-writes || true
+      - name: Detener Odoo de QA de escritura
+        if: always()
+        run: docker rm -f odoo-qa-writes || true

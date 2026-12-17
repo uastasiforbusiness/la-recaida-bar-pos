@@ -47,6 +47,14 @@ Variables de entorno (todas opcionales):
 | `QA_CASHIER` | `Administrator` | Empleado a seleccionar |
 | `QA_ALLOW_WRITES` | — | `1` habilita specs que crean pedidos y pagos |
 
+## CI
+
+El job `qa-writes` de `.github/workflows/ci.yml` levanta una base desechable
+`odoo_pos_qa_writes` sembrada con `scripts/qa_seed_writes.py` y ejecuta
+`npm run test:writes` con `QA_ALLOW_WRITES=1` (cobro, división y reembolso).
+El job `qa-smoke` usa `odoo_pos_staging` limpia, sembrada con
+`scripts/qa_seed_smoke.py`, y ejecuta solo los specs de lectura.
+
 ## Reglas
 
 - Apunta a **staging** por defecto. Contra producción (`QA_BASE=https://127.0.0.1:8443`)

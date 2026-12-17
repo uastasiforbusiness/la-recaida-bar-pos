@@ -1,6 +1,5 @@
 import importlib.util
 import ast
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,11 +7,17 @@ from pathlib import Path
 SCRIPT = Path(__file__).with_name("check_module_boundaries.py")
 
 
+def _load_checker():
+    spec = importlib.util.spec_from_file_location("boundary_check", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class TestModuleBoundaryChecker(unittest.TestCase):
     def test_private_import_map_contains_public_replacements(self):
-        spec = importlib.util.spec_from_file_location("boundary_check", SCRIPT)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = _load_checker()
 
         self.assertEqual(
             module.PRIVATE_IMPORTS[
@@ -22,26 +27,20 @@ class TestModuleBoundaryChecker(unittest.TestCase):
         )
 
     def test_addon_name_is_derived_from_extra_addons_path(self):
-        spec = importlib.util.spec_from_file_location("boundary_check", SCRIPT)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = _load_checker()
 
         path = module.ADDONS / "la_recaida_cash" / "models" / "pos_order.py"
         self.assertEqual(module.addon_name(path), "la_recaida_cash")
 
     def test_phase_one_baseline_is_explicit(self):
-        spec = importlib.util.spec_from_file_location("boundary_check", SCRIPT)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = _load_checker()
 
         self.assertNotIn("la_recaida_cash/models/pos_order.py", module.BASELINE_IMPORTS)
         self.assertNotIn("la_recaida_pos_ops/models/split_check.py", module.BASELINE_IMPORTS)
         self.assertNotIn("la_recaida_cash/models/new_consumer.py", module.BASELINE_IMPORTS)
 
     def test_isolated_fixture_exposes_private_import(self):
-        spec = importlib.util.spec_from_file_location("boundary_check", SCRIPT)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = _load_checker()
 
         tree = ast.parse(
             "from odoo.addons.la_recaida_kds.models.pos_order_line import "

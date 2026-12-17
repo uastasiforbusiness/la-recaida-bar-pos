@@ -50,15 +50,15 @@ services:
     # clears the image CMD ("odoo") and leaves the container without a command.
     command: ["odoo"]
 
-    # Impresora termica USB de Caja (pos.printer lr_usb_escpos usa
-    # /dev/usb/lp0; kds.printer USB usaria el mismo nodo): el nodo debe
-    # existir en el host; group_add da permiso de escritura (root:lp 660).
-    # Si no hay impresora USB conectada, quita el mapeo o el contenedor no
-    # arranca.
-    devices:
-      - /dev/usb/lp0:/dev/usb/lp0
-    group_add:
-      - lp
+    # Impresora termica USB opcional: no se mapea /dev/usb/lp0 por defecto
+    # para que Odoo arranque aunque no haya impresora conectada. Si usas
+    # impresion USB, crea un docker-compose.override.yml con:
+    #   services:
+    #     odoo:
+    #       devices:
+    #         - /dev/usb/lp0:/dev/usb/lp0
+    #       group_add:
+    #         - lp
 
     volumes:
       - odoo-web-data:/var/lib/odoo
@@ -148,10 +148,12 @@ services:
     networks:
       - odoo-net
 
-  # Emuladores temporales: panel :9100, Barra :9101, Cocina :9102, Caja ePOS :9103.
+  # Emuladores de QA/desarrollo: panel :9100, Barra :9101, Cocina :9102, Caja ePOS :9103.
+  # Solo se levantan con: docker compose --profile dev up -d virtual-printers
   virtual-printers:
     image: odoo:20.0
     container_name: uastasi-odoo20-virtual-printers
+    profiles: ["dev"]
     restart: unless-stopped
     user: "0:0"
     entrypoint: ["python3", "/scripts/virtual_printers.py"]
@@ -159,10 +161,10 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       TICKET_DIR: /data
     ports:
-      - "0.0.0.0:9100:9100"
-      - "0.0.0.0:9101:9101"
-      - "0.0.0.0:9102:9102"
-      - "0.0.0.0:9103:9103"
+      - "127.0.0.1:9100:9100"
+      - "127.0.0.1:9101:9101"
+      - "127.0.0.1:9102:9102"
+      - "127.0.0.1:9103:9103"
     volumes:
       - ./scripts/virtual_printers.py:/scripts/virtual_printers.py:ro
       - virtual-printer-data:/data
