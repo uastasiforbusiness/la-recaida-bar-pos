@@ -4,10 +4,7 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError
 from odoo.tools.binary import BinaryBytes
 
-from odoo.addons.la_recaida_pos_config.contracts import (
-    CHECK_PARAMS,
-    lr_check_params_by_key,
-)
+from odoo.addons.la_recaida_pos_config.contracts import CHECK_PARAMS
 
 EXPORT_CONFIG_FIELDS = [
     "name",
