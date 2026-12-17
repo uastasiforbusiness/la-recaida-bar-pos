@@ -1,7 +1,7 @@
 import json
 
 from odoo import api, fields, models
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools.binary import BinaryBytes
 
 CHECK_PARAMS = {
@@ -256,9 +256,14 @@ class ResConfigSettings(models.TransientModel):
 
     def action_lr_open_pos_standard(self):
         self.ensure_one()
-        return self.env["ir.actions.actions"]._for_xml_id(
-            "la_recaida_pos_standard.lr_pos_standard_action"
-        )
+        # pos_standard depende de pos_config: declararlo aquí sería un ciclo.
+        # Si no está instalado, el botón debe explicarlo, no reventar por xmlid.
+        xmlid = "la_recaida_pos_standard.lr_pos_standard_action"
+        if not self.env.ref(xmlid, raise_if_not_found=False):
+            raise UserError(
+                self.env._("El estándar operativo del POS no está instalado.")
+            )
+        return self.env["ir.actions.actions"]._for_xml_id(xmlid)
 
     def action_lr_export(self):
         self.ensure_one()

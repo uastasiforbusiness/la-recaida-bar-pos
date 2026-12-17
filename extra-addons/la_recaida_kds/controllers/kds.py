@@ -131,6 +131,7 @@ button.primary:hover{background:var(--lr-sand);border-color:var(--lr-sand)}
 </div>
 <script>
 const STATION = "__LR_STATION__";
+const CAN_MANAGE = __LR_CAN_MANAGE__;
 const H = { "new": "Por preparar", "preparing": "En preparación", "ready": "Listo" };
 const NEXT = { "new": "preparing", "preparing": "ready", "ready": "done" };
 const LABEL = { "new": "Empezar", "preparing": "Listo", "ready": "Entregar" };
@@ -230,13 +231,13 @@ function card(t) {
     });
     load();
   };
-  actions.appendChild(recall);
+  if (CAN_MANAGE) actions.appendChild(recall);
   const p = document.createElement("button");
   p.textContent = "Imprimir";
   p.style.flex = "0 0 auto";
   p.title = "Reimprime la comanda de la mesa y curso";
   p.onclick = () => window.open("/kds/ticket?order_id=" + t.order_id + "&station=" + STATION, "_blank", "width=380,height=640");
-  actions.appendChild(p);
+  if (CAN_MANAGE) actions.appendChild(p);
   const c = document.createElement("button");
   c.textContent = "Cuenta";
   c.style.flex = "0 0 auto";
@@ -410,8 +411,16 @@ hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
 
 class KdsController(http.Controller):
 
-    def _check(self):
-        if not request.env.user.has_group("point_of_sale.group_pos_user"):
+    def _check(self, manage=False):
+        """Autoriza la ruta por grupo KDS, no por el grupo POS general.
+
+        `manage` exige el grupo de gestion: recall y reimpresion cambian el
+        flujo que barra/cocina ya trabajo.
+        """
+        user = request.env.user
+        if not user._lr_can_use_kds():
+            raise request.not_found()
+        if manage and not user._lr_can_manage_kds():
             raise request.not_found()
 
     @http.route("/kds", auth="user", type="http")
@@ -424,6 +433,9 @@ class KdsController(http.Controller):
             {
                 "__LR_TITLE__": escape("KDS " + STATIONS[station]),
                 "__LR_STATION__": escape(station),
+                "__LR_CAN_MANAGE__": (
+                    "true" if request.env.user._lr_can_manage_kds() else "false"
+                ),
             },
         )
         return request.make_response(
@@ -435,7 +447,14 @@ class KdsController(http.Controller):
         self._check()
         if station not in STATIONS:
             station = "bar"
-        lines = request.env["pos.order.line"]._kds_board_lines(station)
+        lines = (
+            request.env["pos.order.line"]
+            ._kds_board_lines(station)
+            .filtered(
+                lambda line: line.order_id.config_id._lr_kds_allowed()
+                and line.order_id.company_id in request.env.companies
+            )
+        )
         now = fields.Datetime.now()
         order_state = {"new": 0, "preparing": 1, "ready": 2}
         tickets = {}
@@ -558,6 +577,7 @@ class KdsController(http.Controller):
             station not in STATIONS
             or not line_ids
             or state not in ("new", "preparing", "ready", "done")
+            or (state == "new" and not request.env.user._lr_can_manage_kds())
         ):
             return False
         lines = (
@@ -567,6 +587,7 @@ class KdsController(http.Controller):
             .filtered(
                 lambda line: line.kds_station == station
                 and line.order_id.state != "cancel"
+                and line.order_id.company_id in request.env.companies
                 and line.order_id.config_id._lr_kds_allowed()
             )
         )
@@ -592,10 +613,14 @@ class KdsController(http.Controller):
 
     @http.route("/kds/ticket", auth="user", type="http")
     def kds_ticket(self, order_id=None, station="bar", **kw):
-        self._check()
+        self._check(manage=True)
         oid = _int_or_none(order_id)
         order = request.env["pos.order"].browse(oid or 0).exists()
-        if not order or not order.has_access("read"):
+        if (
+            not order
+            or order.company_id not in request.env.companies
+            or not order.has_access("read")
+        ):
             return request.not_found()
         station = station if station in STATIONS else "bar"
         html = self._kds_ticket_html(order, station)
@@ -670,7 +695,11 @@ class KdsController(http.Controller):
         self._check()
         oid = _int_or_none(order_id)
         order = request.env["pos.order"].browse(oid or 0).exists()
-        if not order or not order.has_access("read"):
+        if (
+            not order
+            or order.company_id not in request.env.companies
+            or not order.has_access("read")
+        ):
             return request.not_found()
         return request.make_response(
             self._kds_cuenta_html(order),
