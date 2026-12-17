@@ -103,6 +103,7 @@ class HrEmployee(models.Model):
             config = self.env["pos.config"].search(
                 [
                     ("module_pos_hr", "=", True),
+                    ("company_id", "in", self.env.companies.ids),
                     "|",
                     "|",
                     "|",
@@ -115,7 +116,11 @@ class HrEmployee(models.Model):
             )
             if not config:
                 config = self.env["pos.config"].search(
-                    [("module_pos_hr", "=", True)], limit=1
+                    [
+                        ("module_pos_hr", "=", True),
+                        ("company_id", "in", self.env.companies.ids),
+                    ],
+                    limit=1,
                 )
         if not config:
             return False

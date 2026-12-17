@@ -23,14 +23,7 @@ export const LR_TOOL_SOURCES = {
     inventario: {
         title: "Control de Stock",
         hint: "Existencias por ubicación interna de la compañía.",
-        model: "stock.quant",
-        fields: ["product_id", "location_id", "quantity", "reserved_quantity"],
-        domain: [
-            ["product_id", "!=", false],
-            ["location_id.usage", "=", "internal"],
-        ],
-        order: "id desc",
-        limit: 300,
+        rpc: "lr_tools_stock",
         empty:
             "Sin existencias registradas. Activa el seguimiento de inventario en los productos para ver stock aquí.",
         columns: ["Producto", "Ubicación", "Cantidad", "Reservado", "Disponible"],
@@ -49,9 +42,7 @@ export const LR_TOOL_SOURCES = {
     personal: {
         title: "Empleados",
         hint: "Personal de la compañía con su puesto y contacto.",
-        model: "hr.employee.public",
-        fields: ["name", "job_id", "department_id", "work_phone", "active"],
-        order: "name",
+        rpc: "lr_tools_employees",
         empty: "No hay empleados registrados en la compañía.",
         columns: ["Empleado", "Puesto", "Departamento", "Teléfono"],
         row: (record) => ({
@@ -128,10 +119,7 @@ export class LrToolsScreen extends Component {
         this.state.error = "";
         try {
             const records = await this.keepLast.add(
-                this.orm.searchRead(source.model, source.domain || [], source.fields, {
-                    order: source.order,
-                    limit: source.limit || 200,
-                })
+                this.orm.call("pos.config", source.rpc, [])
             );
             this.state.rows = records.map(source.row);
         } catch (error) {

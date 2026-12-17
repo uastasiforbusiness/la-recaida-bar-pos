@@ -139,9 +139,15 @@ class LrConfigImport(models.TransientModel):
                         id=row["id"],
                     )
                 )
-            if printer.company_id and printer.company_id not in self.env.companies:
+            if not printer.company_id:
+                raise AccessError(
+                    self.env._(
+                        "La impresora compartida no se puede cambiar desde la importacion."
+                    )
+                )
+            if printer.company_id not in self.env.companies:
                 raise AccessError(self.env._("La impresora pertenece a otra compania."))
-            if printer.company_id and printer.company_id != config.company_id:
+            if printer.company_id != config.company_id:
                 raise AccessError(
                     self.env._("La impresora no pertenece a este punto de venta.")
                 )

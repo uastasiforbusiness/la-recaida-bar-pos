@@ -118,9 +118,16 @@ class PosSession(models.Model):
             return data
         cash = data.get("default_cash_details")
         if cash:
-            cash.pop("amount", None)
-            cash.pop("opening", None)
-            cash.pop("payment_amount", None)
+            # `moves` se conserva: son los movimientos que el cajero ya
+            # registró y la pantalla de cierre los necesita para operar.
+            for key in (
+                "amount",
+                "opening",
+                "payment_amount",
+                "amount_per_employee",
+                "moves_per_employee",
+            ):
+                cash.pop(key, None)
             cash["blind"] = True
         return data
 

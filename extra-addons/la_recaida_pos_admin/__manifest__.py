@@ -1,6 +1,6 @@
 {
     "name": "La Recaída POS Admin",
-    "version": "20.0.6.0.0",
+    "version": "20.0.6.1.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",

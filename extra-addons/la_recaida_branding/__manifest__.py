@@ -1,6 +1,6 @@
 {
     "name": "La Recaída Branding",
-    "version": "20.0.3.0.0",
+    "version": "20.0.3.1.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
@@ -9,7 +9,6 @@
     "data": [
         "views/lr_actions.xml",
         "views/pos_title_views.xml",
-        "views/pos_receipt_views.xml",
     ],
     "assets": {
         "web.assets_backend": [

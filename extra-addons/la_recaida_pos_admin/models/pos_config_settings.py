@@ -3,7 +3,7 @@ import json
 from typing import Any
 
 from odoo import Command, api, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools.binary import BinaryBytes
 
 from odoo.addons.la_recaida_pos_config.models.res_config_settings import (
@@ -122,7 +122,12 @@ class PosConfig(models.Model):
             },
             "options": {
                 "payment_methods": self.env["pos.payment.method"].search_read(
-                    [("active", "=", True)], ["name"], order="name, id"
+                    [
+                        ("active", "=", True),
+                        ("company_id", "in", (config.company_id.id, False)),
+                    ],
+                    ["name"],
+                    order="name, id",
                 ),
                 "journals": self.env["account.journal"].search_read(
                     [("company_id", "=", config.company_id.id), ("type", "in", ("sale", "cash", "bank"))],
@@ -135,7 +140,11 @@ class PosConfig(models.Model):
                     order="name, id",
                 ),
                 "tip_products": self.env["product.product"].search_read(
-                    [("active", "=", True), ("sale_ok", "=", True)],
+                    [
+                        ("active", "=", True),
+                        ("sale_ok", "=", True),
+                        ("company_id", "in", (config.company_id.id, False)),
+                    ],
                     ["name"],
                     order="name, id",
                     limit=300,
@@ -291,6 +300,15 @@ class PosConfig(models.Model):
                 record = self.env[model_name]
             if not record:
                 raise UserError(self.env._("La opción seleccionada no existe."))
+            if model_name == "account.journal":
+                if record.company_id != config.company_id:
+                    raise AccessError(
+                        self.env._("El diario pertenece a otra compañía.")
+                    )
+            elif record.company_id and record.company_id != config.company_id:
+                raise AccessError(
+                    self.env._("La opción seleccionada pertenece a otra compañía.")
+                )
             clean[field_name] = record.id
 
         for field_name, model_name in (
@@ -303,6 +321,15 @@ class PosConfig(models.Model):
             records = self.env[model_name].browse(ids).exists()
             if len(records) != len(ids):
                 raise UserError(self.env._("Una opción seleccionada no existe."))
+            if "company_id" in records._fields:
+                bad = records.filtered(
+                    lambda rec: rec.company_id
+                    and rec.company_id != config.company_id
+                )
+                if bad:
+                    raise AccessError(
+                        self.env._("Una opción seleccionada pertenece a otra compañía.")
+                    )
             clean[field_name] = ids
 
         # Las listas de rol las escribe solo employees (autoridad unica,

@@ -1,7 +1,9 @@
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
+
+from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 
 from .lr_audit_event import MIN_RETENTION_YEARS
 
@@ -66,9 +68,8 @@ class PosConfigAudit(models.Model):
             start_date = today.replace(day=1)
         else:
             start_date = today
-        return (
-            datetime.combine(start_date, time.min),
-            datetime.combine(today, time.max),
+        return lr_day_bounds(
+            self.env.user.tz, start_date, today + timedelta(days=1)
         )
 
     @api.model
@@ -109,7 +110,7 @@ class PosConfigAudit(models.Model):
                 ("company_id", "=", config.company_id.id),
                 ("config_id", "=", config.id),
                 ("occurred_at", ">=", start),
-                ("occurred_at", "<=", end),
+                ("occurred_at", "<", end),
             ],
             order="occurred_at asc, id asc",
         )
@@ -127,7 +128,7 @@ class PosConfigAudit(models.Model):
             ("company_id", "=", config.company_id.id),
             ("config_id", "=", config.id),
             ("occurred_at", ">=", start),
-            ("occurred_at", "<=", end),
+            ("occurred_at", "<", end),
         ]
         events = Event.search(event_domain, order="occurred_at desc, id desc")
         kind_groups = Event._read_group(
@@ -147,7 +148,7 @@ class PosConfigAudit(models.Model):
                 ("company_id", "=", config.company_id.id),
                 ("config_id", "=", config.id),
                 ("date_order", ">=", start),
-                ("date_order", "<=", end),
+                ("date_order", "<", end),
                 ("state", "in", ("paid", "done", "invoiced")),
             ],
             company=config.company_id,
@@ -161,7 +162,7 @@ class PosConfigAudit(models.Model):
                 ("config_id", "=", config.id),
                 ("state", "=", "closed"),
                 ("closed_at", ">=", start),
-                ("closed_at", "<=", end),
+                ("closed_at", "<", end),
             ],
             [],
             ["difference_amount:sum"],
@@ -307,6 +308,18 @@ class PosConfigAudit(models.Model):
         if not config or config.company_id not in self.env.companies:
             return False
         session = config.current_session_id
+        # Anti-abuso: como máximo un evento pin_failed por minuto y por
+        # usuario+POS. El cliente ignora la respuesta, así que nunca bloquea.
+        th_key = f"la_recaida.audit.pin_failed.{self.env.user.id}.{config.id}"
+        params = self.env["ir.config_parameter"].sudo()
+        try:
+            last = params.get_float(th_key, 0.0)
+        except (TypeError, ValueError):
+            last = 0.0
+        now = fields.Datetime.now().timestamp()
+        if now - last < 60.0:
+            return False
+        params.set_float(th_key, now)
         self.env["lr.audit.event"]._lr_log(
             "pin_failed",
             config_id=config.id,

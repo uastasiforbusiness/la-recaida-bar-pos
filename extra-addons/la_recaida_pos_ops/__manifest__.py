@@ -1,6 +1,6 @@
 {
     "name": "La Recaída POS Ops",
-    "version": "20.0.2.0.0",
+    "version": "20.0.3.0.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",
@@ -20,6 +20,7 @@
         "data/notice_data.xml",
         "views/notice_views.xml",
         "views/report_views.xml",
+        "views/pos_receipt_views.xml",
     ],
     "assets": {
         "point_of_sale._assets_pos": [

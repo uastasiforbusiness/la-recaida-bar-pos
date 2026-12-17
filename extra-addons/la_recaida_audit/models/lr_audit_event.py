@@ -86,6 +86,13 @@ class LrAuditEvent(models.Model):
     origin = fields.Char(help="Terminal o IP de origen, cuando el servidor la conoce.")
     hash_prev = fields.Char(size=64, readonly=True, copy=False)
     hash_self = fields.Char(size=64, readonly=True, copy=False)
+    payload_version = fields.Integer(
+        string="Versión del payload",
+        default=1,
+        readonly=True,
+        copy=False,
+        help="1: eventos históricos; 2: incluye vínculos y valores antes/después.",
+    )
     is_compliant = fields.Boolean(
         compute="_compute_is_compliant",
         string="Con motivo y aprobador",
@@ -134,6 +141,7 @@ class LrAuditEvent(models.Model):
         now = fields.Datetime.now()
         for vals in vals_list:
             vals.setdefault("occurred_at", now)
+            vals.setdefault("payload_version", 2)
             if isinstance(vals["occurred_at"], str):
                 vals["occurred_at"] = fields.Datetime.to_datetime(vals["occurred_at"])
             if not vals.get("retention_until"):
@@ -164,25 +172,37 @@ class LrAuditEvent(models.Model):
     # ------------------------------------------------------------------
     # Cadena de hash
     # ------------------------------------------------------------------
-    def _lr_payload(self):
+    def _lr_payload(self, version=None):
         """Representación canónica y estable del evento (sin campos volátiles)."""
         self.ensure_one()
+        version = version or self.payload_version or 1
         amount = f"{self.currency_id.round(self.amount or 0.0):.2f}"
-        return "|".join(
-            [
-                self.name or "",
-                self.kind_id.code or "",
-                fields.Datetime.to_string(self.occurred_at or fields.Datetime.now()),
-                str(self.user_id.id or 0),
-                str(self.employee_id.id or 0),
-                str(self.approver_id.id or 0),
-                str(self.session_id.id or 0),
-                str(self.order_id.id or 0),
-                str(self.reason_id.id or 0),
-                amount,
-                (self.reason_note or "").replace("\n", " "),
+        values = [
+            self.name or "",
+            self.kind_id.code or "",
+            fields.Datetime.to_string(self.occurred_at or fields.Datetime.now()),
+            str(self.user_id.id or 0),
+            str(self.employee_id.id or 0),
+            str(self.approver_id.id or 0),
+            str(self.session_id.id or 0),
+            str(self.order_id.id or 0),
+            str(self.reason_id.id or 0),
+            amount,
+            (self.reason_note or "").replace("\n", " "),
+        ]
+        if version >= 2:
+            values += [
+                str(self.config_id.id or 0),
+                str(self.line_id.id or 0),
+                str(self.payment_id.id or 0),
+                str(self.table_id.id or 0),
+                str(self.company_id.id or 0),
+                str(self.currency_id.id or 0),
+                (self.prev_value or "").replace("\n", " "),
+                (self.new_value or "").replace("\n", " "),
+                (self.origin or "").replace("\n", " "),
             ]
-        )
+        return "|".join(values)
 
     def _lr_lock_company(self, company):
         """Toma el bloqueo de fila de la compañía antes de leer su cadena.
@@ -224,13 +244,16 @@ class LrAuditEvent(models.Model):
             )
 
     @api.model
-    def _lr_verify(self, domain):
-        """Recalcula la cadena del dominio dado, en orden de id.
+    def _lr_verify(self, domain, company=None):
+        """Verifica la cadena del dominio y su anclaje con la compañía.
 
-        El primer evento del dominio aporta su enlace previo, así un reporte de
-        un mes no fracasa por no empezar en el génesis. Los eventos siguientes
-        deben encadenarse uno a uno: si se borra un evento de en medio, el
-        enlace se rompe y la verificación falla.
+        Además de recalcular cada eslabón, valida:
+        - el eslabón anterior al primer evento del rango (o el génesis);
+        - el eslabón siguiente al último evento del rango (o la cabeza de la
+          compañía cuando el rango llega al final);
+        - el conteo de la compañía contra `lr_audit_seq` cuando el rango
+          cubre toda la cadena.
+        Así se detectan borrados al inicio, en medio y al final.
         """
         events = self.sudo().search(domain, order="id asc")
         if not events:
@@ -240,10 +263,36 @@ class LrAuditEvent(models.Model):
                 "head_hash": GENESIS_HASH,
                 "first_bad_id": False,
             }
-        expected_prev = events[0].hash_prev or GENESIS_HASH
+
+        def fail(event_id, count, head):
+            return {
+                "ok": False,
+                "count": count,
+                "head_hash": head,
+                "first_bad_id": event_id,
+            }
+
+        first = events[0]
+        last = events[-1]
+        event_company = (company or first.company_id).sudo()
+        previous = self.sudo().search(
+            [("company_id", "=", event_company.id), ("id", "<", first.id)],
+            order="id desc",
+            limit=1,
+        )
+        if previous:
+            if first.hash_prev != previous.hash_self:
+                return fail(first.id, len(events), first.hash_prev or GENESIS_HASH)
+        elif first.hash_prev != GENESIS_HASH:
+            return fail(first.id, len(events), GENESIS_HASH)
+
+        expected_prev = first.hash_prev or GENESIS_HASH
         first_bad = False
         head = expected_prev
         for event in events:
+            if event.company_id != first.company_id:
+                first_bad = event.id
+                break
             payload = f"{event.hash_prev}|{event._lr_payload()}"
             expected_self = hashlib.sha256(payload.encode("utf-8")).hexdigest()
             if event.hash_prev != expected_prev or event.hash_self != expected_self:
@@ -251,11 +300,35 @@ class LrAuditEvent(models.Model):
                 break
             expected_prev = expected_self
             head = expected_self
+        if first_bad:
+            return fail(first_bad, len(events), head)
+
+        last_company = last.company_id.sudo()
+        next_event = self.sudo().search(
+            [("company_id", "=", last_company.id), ("id", ">", last.id)],
+            order="id asc",
+            limit=1,
+        )
+        if next_event:
+            if next_event.hash_prev != last.hash_self:
+                return fail(next_event.id, len(events), head)
+        else:
+            if last.hash_self != (last_company.lr_audit_head_hash or GENESIS_HASH):
+                return fail(last.id, len(events), head)
+            first_company_event = self.sudo().search(
+                [("company_id", "=", last_company.id)], order="id asc", limit=1
+            )
+            if first_company_event and first_company_event.id == first.id:
+                total = self.sudo().search_count(
+                    [("company_id", "=", last_company.id)]
+                )
+                if total != (last_company.lr_audit_seq or 0):
+                    return fail(last.id, len(events), head)
         return {
-            "ok": not first_bad,
+            "ok": True,
             "count": len(events),
             "head_hash": head,
-            "first_bad_id": first_bad,
+            "first_bad_id": False,
         }
 
     # ------------------------------------------------------------------
@@ -282,6 +355,7 @@ class LrAuditEvent(models.Model):
                 vals.setdefault("user_id", self.env.user.id)
                 if not vals.get("currency_id"):
                     vals["currency_id"] = company.currency_id.id
+                vals.setdefault("payload_version", 2)
                 return self.sudo().create(vals)
         except Exception:
             _logger.exception(

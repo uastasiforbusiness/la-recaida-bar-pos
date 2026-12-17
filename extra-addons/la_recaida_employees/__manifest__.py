@@ -1,6 +1,6 @@
 {
     "name": "La Recaida Empleados",
-    "version": "20.0.3.1.0",
+    "version": "20.0.3.2.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaida Bar",

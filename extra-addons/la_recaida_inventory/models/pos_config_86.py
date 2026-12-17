@@ -99,7 +99,13 @@ class PosConfig(models.Model):
         )
         cause_model = self.env["lr.inventory.86"]
         for dependent in dependents:
-            cause_model._lr_mark(dependent, "cascade", source=template, reason=note)
+            cause_model._lr_mark(
+                dependent,
+                "cascade",
+                source=template,
+                reason=note,
+                company=config.company_id,
+            )
         return {"updated": len(dependents), "names": dependents.mapped("name")}
 
     # ------------------------------------------------------------------
@@ -153,7 +159,7 @@ class PosConfig(models.Model):
             )
             if others:
                 continue
-            open_causes = cause_model._lr_open_for(product)
+            open_causes = cause_model._lr_open_for(product, company=config.company_id)
             if not open_causes:
                 releasable |= product
                 continue
@@ -181,7 +187,7 @@ class PosConfig(models.Model):
         cause_model = self.env["lr.inventory.86"]
         rows = []
         for product in self._lr_86_releasable(config, template):
-            causes = cause_model._lr_open_for(product)
+            causes = cause_model._lr_open_for(product, company=config.company_id)
             rows.append(
                 {
                     "id": product.id,
@@ -212,7 +218,7 @@ class PosConfig(models.Model):
         cause_model = self.env["lr.inventory.86"]
         released = self.env["product.template"]
         for product in releasable:
-            causes = cause_model._lr_open_for(product)
+            causes = cause_model._lr_open_for(product, company=config.company_id)
             closable = causes.filtered(
                 lambda cause: cause.source_tmpl_id.id == template.id
                 or (
@@ -223,7 +229,7 @@ class PosConfig(models.Model):
             )
             if closable:
                 closable.write({"released_at": fields.Datetime.now()})
-            if not cause_model._lr_open_for(product):
+            if not cause_model._lr_open_for(product, company=config.company_id):
                 released |= product
         if not released:
             return {"updated": 0, "names": []}
@@ -347,10 +353,13 @@ class PosConfig(models.Model):
             cause_model = self.env["lr.inventory.86"]
             if vals.get("is_86"):
                 cause_model._lr_mark(
-                    template, "manual", reason=self.env._("Marcado en el POS")
+                    template,
+                    "manual",
+                    reason=self.env._("Marcado en el POS"),
+                    company=config.company_id,
                 )
             else:
-                open_causes = cause_model._lr_open_for(template)
+                open_causes = cause_model._lr_open_for(template, company=config.company_id)
                 if open_causes:
                     open_causes.write({"released_at": fields.Datetime.now()})
         return True

@@ -1,7 +1,9 @@
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+
+from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 
 
 class LrAuditReview(models.Model):
@@ -58,9 +60,9 @@ class LrAuditReview(models.Model):
 
     def _lr_bounds(self):
         self.ensure_one()
-        start = datetime.combine(self.date, time.min)
-        end = datetime.combine(self.date, time.max)
-        return start, end
+        return lr_day_bounds(
+            self.env.user.tz, self.date, self.date + timedelta(days=1)
+        )
 
     def _lr_pending_events(self):
         """Eventos de excepción del día que todavía no están en otra revisión."""
@@ -72,7 +74,7 @@ class LrAuditReview(models.Model):
             ("company_id", "=", self.company_id.id),
             ("config_id", "=", self.config_id.id),
             ("occurred_at", ">=", start),
-            ("occurred_at", "<=", end),
+            ("occurred_at", "<", end),
             ("severity", "in", ("warn", "critical")),
             ("id", "not in", used),
         ]

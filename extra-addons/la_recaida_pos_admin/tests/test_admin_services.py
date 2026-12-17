@@ -144,6 +144,12 @@ class TestAdminServices(TransactionCase):
                 "logged_employee_ids": [(6, 0, [cashier.id])],
             }
         )
+        self.env["hr.attendance"].create(
+            {
+                "employee_id": cashier.id,
+                "check_in": session.start_at or session.create_date,
+            }
+        )
         self.env["pos.order"].create(
             {
                 "session_id": session.id,
@@ -153,12 +159,6 @@ class TestAdminServices(TransactionCase):
                 "amount_paid": 0,
                 "amount_return": 0,
                 "state": "draft",
-            }
-        )
-        self.env["hr.attendance"].create(
-            {
-                "employee_id": cashier.id,
-                "check_in": session.start_at or session.create_date,
             }
         )
         manager_config = config.with_user(self.manager)

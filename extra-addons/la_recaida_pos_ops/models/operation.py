@@ -106,11 +106,14 @@ class LrPosOperation(models.Model):
         order = self.env["pos.order"].browse(order_id).exists()
         if not order or order.state != "draft":
             raise ValidationError(_("La cuenta ya no existe o está cerrada."))
+        if order.company_id not in self.env.companies:
+            raise AccessError(_("No tienes acceso a la compañía de esta cuenta."))
         record = self.log(
             "preset_override",
             source_order_id=order.id,
             reason=reason,
             payload=f"preset anterior: {order.preset_id.name or '-'}",
+            company_id=order.company_id.id,
         )
         return record.id
 
@@ -121,5 +124,5 @@ class LrPosOperation(models.Model):
         # El autor y la compañía son siempre el entorno actual: un llamador RPC
         # no puede atribuir la operación a otro usuario ni a otra compañía.
         vals["user_id"] = self.env.user.id
-        vals["company_id"] = self.env.company.id
+        vals["company_id"] = vals.get("company_id") or self.env.company.id
         return self.sudo().create(vals)

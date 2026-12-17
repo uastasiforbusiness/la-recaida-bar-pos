@@ -94,7 +94,11 @@ class HrEmployee(models.Model):
                 raise UserError(self.env._("El archivo contiene un empleado inválido."))
             name = row["name"].strip()
             employee = self.sudo().search(
-                [("name", "=", name), ("company_id", "=", config.company_id.id)],
+                [
+                    ("name", "=", name),
+                    ("company_id", "in", (config.company_id.id, False)),
+                ],
+                order="company_id desc, id",
                 limit=1,
             )
             values = {

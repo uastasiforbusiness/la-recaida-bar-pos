@@ -1,6 +1,6 @@
 {
     "name": "La Recaída Base",
-    "version": "20.0.3.0.0",
+    "version": "20.0.3.1.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Technical",
     "author": "La Recaída Bar",

@@ -145,9 +145,18 @@ class TestUsbPrinterModel(TransactionCase):
                 "use_type": "receipt",
             }
         )
+        journal = self.env["account.journal"].create(
+            {
+                "name": "USB prueba Journal",
+                "code": "USBT",
+                "type": "sale",
+                "company_id": company.id,
+            }
+        )
         config = self.env["pos.config"].create(
             {
                 "name": "USB prueba POS",
+                "closing_journal_id": journal.id,
                 "receipt_printer_ids": [Command.link(printer.id)],
             }
         )

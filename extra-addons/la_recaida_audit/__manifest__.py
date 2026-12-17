@@ -1,6 +1,6 @@
 {
     "name": "La Recaida Auditoria",
-    "version": "20.0.4.0.0",
+    "version": "20.0.5.0.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaida Bar",
@@ -8,15 +8,20 @@
     "depends": [
         "point_of_sale",
         "pos_hr",
+        "hr_attendance",
         "auditlog",
         "la_recaida_base",
         "la_recaida_branding",
+        "la_recaida_pos_config",
         "la_recaida_pos_ops",
         "la_recaida_employees",
         "la_recaida_cash",
         "la_recaida_kds",
         "la_recaida_inventory",
     ],
+    "external_dependencies": {
+        "python": ["reportlab"],
+    },
     "data": [
         "security/la_recaida_audit_security.xml",
         "security/ir.access.csv",

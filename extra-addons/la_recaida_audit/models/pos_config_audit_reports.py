@@ -1,6 +1,7 @@
 import base64
 import csv
 import io
+from xml.sax.saxutils import escape as xml_escape
 
 from odoo import api, fields, models
 
@@ -126,7 +127,7 @@ class PosConfigAuditReports(models.Model):
         story = [
             Paragraph("La Recaida Bar - Auditoria del turno", styles["Title"]),
             Paragraph(
-                f"Punto de venta: {config.name} - Periodo: {PERIOD_LABELS[period]} "
+                f"Punto de venta: {xml_escape(config.name or '')} - Periodo: {PERIOD_LABELS[period]} "
                 f"({fields.Datetime.context_timestamp(self, start):%Y-%m-%d %H:%M} a "
                 f"{fields.Datetime.context_timestamp(self, end):%Y-%m-%d %H:%M})",
                 styles["Normal"],
@@ -149,12 +150,12 @@ class PosConfigAuditReports(models.Model):
             data.append(
                 [
                     row["moment"],
-                    Paragraph(row["kind"], styles["Normal"]),
+                    Paragraph(xml_escape(row["kind"] or ""), styles["Normal"]),
                     row["severity"],
                     row["employee"] or "-",
                     row["approver"] or "-",
                     row["order"] or "-",
-                    Paragraph(row["reason"] or "-", styles["Normal"]),
+                    Paragraph(xml_escape(row["reason"] or "-"), styles["Normal"]),
                     f"{symbol}{row['amount']:.2f}",
                 ]
             )

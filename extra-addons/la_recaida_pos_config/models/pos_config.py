@@ -195,6 +195,11 @@ class PosConfig(models.Model):
             "target": "new",
         }
 
+    def _lr_pos_is_viewer(self):
+        return super()._lr_pos_is_viewer() or self.env.user.has_group(
+            "la_recaida_pos_config.group_lr_config_viewer"
+        )
+
     def write(self, vals):
         # A-3: rechazar escritura de campos administrativos de pos.config a
         # viewers que no sean encargados. El grupo viewer implica

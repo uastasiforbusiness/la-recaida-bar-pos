@@ -1,5 +1,6 @@
 import csv
 import io
+from xml.sax.saxutils import escape as xml_escape
 
 from odoo import api, models
 from odoo.tools.binary import BinaryBytes
@@ -271,7 +272,7 @@ class LrAuditReport(models.TransientModel):
             Paragraph("La Recaída Bar — Resumen de auditoría", styles["Title"]),
             Paragraph(
                 f"Periodo: {self.date_from} a {self.date_to} · "
-                f"POS: {self.config_id.name or 'Todos'} · "
+                f"POS: {xml_escape(self.config_id.name or 'Todos')} · "
                 f"Moneda: {self.currency_id.name}",
                 styles["Normal"],
             ),
@@ -341,7 +342,7 @@ class LrAuditReport(models.TransientModel):
         for row in data["rows"]:
             body.append(
                 [
-                    Paragraph(row["name"], styles["Normal"]),
+                    Paragraph(xml_escape(row["name"] or ""), styles["Normal"]),
                     f"{row['revenue']:.2f}",
                     f"{row['tax']:.2f}",
                     f"{row['base']:.2f}",
@@ -366,7 +367,7 @@ class LrAuditReport(models.TransientModel):
                     [["Empleado", "Horas", "Cuentas", "Ctas/h", "Venta sin propina/h", "Propina/h"]]
                     + [
                         [
-                            Paragraph(row["name"], styles["Normal"]),
+                            Paragraph(xml_escape(row["name"] or ""), styles["Normal"]),
                             f"{row['hours']:.2f}",
                             row["orders"],
                             f"{row['orders_per_hour']:.2f}",
@@ -424,8 +425,8 @@ class LrAuditReport(models.TransientModel):
                     ]
                     + [
                         [
-                            Paragraph(str(row["name"]), styles["Normal"]),
-                            Paragraph(str(row["floor"]), styles["Normal"]),
+                            Paragraph(xml_escape(str(row["name"])), styles["Normal"]),
+                            Paragraph(xml_escape(str(row["floor"])), styles["Normal"]),
                             row["orders"],
                             row["guests"],
                             f"{row['revenue']:.2f}",
@@ -485,7 +486,7 @@ class LrAuditReport(models.TransientModel):
                     ]
                     + [
                         [
-                            Paragraph(str(row["name"]), styles["Normal"]),
+                            Paragraph(xml_escape(str(row["name"])), styles["Normal"]),
                             row["uom"],
                             f"{row['theoretical']:.2f}",
                             f"{row['waste']:.2f}",

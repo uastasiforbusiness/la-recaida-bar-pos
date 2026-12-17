@@ -78,9 +78,10 @@ class PosPrinter(models.Model):
             printer_id = int(printer_id)
         except (TypeError, ValueError):
             raise UserError(self.env._("Impresora no vinculada"))
-        printer = self.sudo().browse(printer_id).exists()
+        printer = self.browse(printer_id).exists()
         if not printer or not printer._lr_user_can_use_receipt_printer():
             raise UserError(self.env._("Impresora no vinculada"))
+        printer = printer.sudo()
         if printer.printer_type != "lr_usb_escpos":
             raise UserError(self.env._("La impresora no es USB ESC/POS"))
         if not isinstance(payload_b64, str):
