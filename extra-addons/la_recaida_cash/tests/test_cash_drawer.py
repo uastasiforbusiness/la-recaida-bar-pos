@@ -1,9 +1,7 @@
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, tagged
 
-from odoo.addons.la_recaida_employees.models._security import (
-    lr_skip_capacity_context,
-)
+from odoo.addons.la_recaida_employees.contracts import lr_capacity_context
 
 
 @tagged("post_install", "-at_install")
@@ -317,7 +315,7 @@ class TestCashDrawer(TransactionCase):
                 current_cashier_id=False
             )._lr_check_cash_pay_capability(payload)
         self.order.with_context(
-            **lr_skip_capacity_context()
+            **lr_capacity_context()
         )._lr_check_cash_pay_capability(payload)
 
     def test_write_payment_blocked_does_not_persist(self):
