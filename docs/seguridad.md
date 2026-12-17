@@ -18,7 +18,7 @@ Está documentado en el propio código: `extra-addons/la_recaida_inventory/secur
 | `la_recaida_audit.group_lr_audit_viewer` | La Recaída / Auditoría (lectura) | `base.group_user` | no (se asigna por grupo/rol) | `extra-addons/la_recaida_audit/security/la_recaida_audit_security.xml:3-7` |
 | `la_recaida_audit.group_lr_audit_manager` | La Recaída / Auditoría (gestión) | `group_lr_audit_viewer` | sí | `…/la_recaida_audit_security.xml:9-13` |
 | `la_recaida_audit.group_lr_audit_external` | La Recaída / Auditoría externa | `base.group_user` | no | `…/la_recaida_audit_security.xml:15-18` |
-| `la_recaida_employees.group_employee_viewer` | La Recaida / Empleados (lectura) | `point_of_sale.group_pos_user` | sí | `extra-addons/la_recaida_employees/security/la_recaida_employees_security.xml:3-7` |
+| `la_recaida_employees.group_employee_viewer` | La Recaida / Empleados (lectura) | `base.group_user` | sí | `extra-addons/la_recaida_employees/security/la_recaida_employees_security.xml:3-7` |
 | `la_recaida_employees.group_employee_manager` | La Recaida / Empleados (gestion) | `group_employee_viewer` | sí | `…/la_recaida_employees_security.xml:9-13` |
 | `la_recaida_inventory.group_lr_recipe_manager` | La Recaida / Recetas de inventario | `point_of_sale.group_pos_manager` | sí | `extra-addons/la_recaida_inventory/security/la_recaida_inventory_security.xml:3-7` |
 | `la_recaida_pos_config.group_lr_config_viewer` | La Recaida / Configuracion POS (lectura) | `point_of_sale.group_pos_user` | sí | `extra-addons/la_recaida_pos_config/security/la_recaida_pos_config_security.xml:3-7` |

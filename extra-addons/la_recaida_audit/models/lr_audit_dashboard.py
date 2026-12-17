@@ -1,7 +1,9 @@
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
+
+from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 
 OWNER = "owner"
 MANAGER = "manager"
@@ -37,12 +39,10 @@ class LrAuditDashboard(models.TransientModel):
             start_date = today.replace(month=((today.month - 1) // 3) * 3 + 1, day=1)
         else:
             start_date = today
-        return (
-            datetime.combine(start_date, time.min),
-            datetime.combine(today, time.max),
-            start_date,
-            today,
+        start, end = lr_day_bounds(
+            self.env.user.tz, start_date, today + timedelta(days=1)
         )
+        return start, end, start_date, today
 
     @api.model
     def _lr_scope(self, role):
@@ -83,6 +83,7 @@ class LrAuditDashboard(models.TransientModel):
                             "|",
                             ("cashier_employee_ids", "in", employee.id),
                             ("manager_employee_ids", "in", employee.id),
+                            ("company_id", "in", self.env.companies.ids),
                         ],
                         limit=1,
                     )
@@ -116,7 +117,7 @@ class LrAuditDashboard(models.TransientModel):
         order_domain = [
             ("company_id", "=", company.id),
             ("date_order", ">=", start),
-            ("date_order", "<=", end),
+            ("date_order", "<", end),
             ("state", "in", ("paid", "done", "invoiced")),
         ]
         if scoped_config:
@@ -136,7 +137,7 @@ class LrAuditDashboard(models.TransientModel):
         event_domain = [
             ("company_id", "=", company.id),
             ("occurred_at", ">=", start),
-            ("occurred_at", "<=", end),
+            ("occurred_at", "<", end),
         ]
         if scoped_config:
             event_domain.append(("config_id", "=", scoped_config.id))
@@ -155,7 +156,7 @@ class LrAuditDashboard(models.TransientModel):
             ("session_id.company_id", "=", company.id),
             ("state", "=", "closed"),
             ("closed_at", ">=", start),
-            ("closed_at", "<=", end),
+            ("closed_at", "<", end),
         ]
         if scoped_config:
             drawer_domain.append(("config_id", "=", scoped_config.id))
@@ -165,22 +166,33 @@ class LrAuditDashboard(models.TransientModel):
             .mapped("difference_amount")
         )
 
-        waste = self.env["lr.waste"].search(
-            [
-                ("company_id", "=", company.id),
-                ("date", ">=", start),
-                ("date", "<=", end),
+        waste_domain = [
+            ("company_id", "=", company.id),
+            ("date", ">=", start),
+            ("date", "<", end),
+        ]
+        if scoped_config:
+            waste_domain = [
+                *waste_domain,
+                "|",
+                ("source", "=", "manual"),
+                ("order_id.config_id", "=", scoped_config.id),
             ]
-        )
+        waste = self.env["lr.waste"].search(waste_domain)
         consume_domain = [
             ("company_id", "=", company.id),
             ("create_date", ">=", start),
-            ("create_date", "<=", end),
+            ("create_date", "<", end),
         ]
+        review_domain = [
+            ("company_id", "=", company.id),
+            ("date", ">=", start_date),
+        ]
+        if scoped_config:
+            consume_domain.append(("session_id.config_id", "=", scoped_config.id))
+            review_domain.append(("config_id", "=", scoped_config.id))
         consume = self.env["lr.consume.event"].search(consume_domain)
-        reviews = self.env["lr.audit.review"].search(
-            [("company_id", "=", company.id), ("date", ">=", start_date)]
-        )
+        reviews = self.env["lr.audit.review"].search(review_domain)
 
         top_kinds = []
         for kind, count, amount in Event._read_group(

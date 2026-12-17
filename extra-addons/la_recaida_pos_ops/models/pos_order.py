@@ -206,6 +206,7 @@ class PosOrder(models.Model):
             reservation = self.env["lr.table.reservation"].search(
                 [
                     ("table_id", "=", order.table_id.id),
+                    ("company_id", "=", order.company_id.id),
                     ("state", "=", "reserved"),
                     ("order_id", "=", False),
                     ("start_at", "<=", now + LR_RESERVATION_WINDOW),
@@ -216,10 +217,10 @@ class PosOrder(models.Model):
             )
             if not reservation:
                 continue
-            if not order.customer_count:
-                order.customer_count = reservation.party_size
             if reservation.company_id and reservation.company_id != order.company_id:
                 continue
+            if not order.customer_count:
+                order.customer_count = reservation.party_size
             # El cajero que sincroniza solo tiene lectura sobre reservas; el
             # asiento ya se validó contra la mesa y compañía de la orden, se
             # eleva únicamente esta escritura.

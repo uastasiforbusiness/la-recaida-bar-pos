@@ -167,7 +167,7 @@ class LrInventoryCount(models.Model):
                     }
                 )
             result = quant.action_apply_inventory()
-            if isinstance(result, dict) and result.get("res_model") == "stock.inventory_conflict":
+            if isinstance(result, dict) and result.get("res_model") == "stock.inventory.conflict":
                 raise UserError(
                     self.env._(
                         "El recuento está desactualizado: resuelve el conflicto "

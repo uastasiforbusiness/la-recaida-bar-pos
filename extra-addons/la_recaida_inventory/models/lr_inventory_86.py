@@ -63,28 +63,35 @@ class LrInventory86(models.Model):
     released_at = fields.Datetime(string="Reactivado", index=True)
 
     @api.model
-    def _lr_open_for(self, template):
+    def _lr_company_for(self, template, company=None):
+        """Compañía efectiva: la del producto o la del POS que pregunta."""
+        return company or template.company_id or self.env.company
+
+    @api.model
+    def _lr_open_for(self, template, company=None):
         """Causas abiertas de un platillo, filtradas por compañía."""
         if not template:
             return self.browse()
+        company = self._lr_company_for(template, company)
         return self.sudo().search(
             [
                 ("product_tmpl_id", "=", template.id),
                 ("released_at", "=", False),
-                ("company_id", "=", template.company_id.id or False),
+                ("company_id", "=", company.id),
             ]
         )
 
     @api.model
-    def _lr_mark(self, template, kind, source=None, reason=None):
+    def _lr_mark(self, template, kind, source=None, reason=None, company=None):
         """Abre una causa. Idempotente por (platillo, tipo, insumo)."""
         self = self.sudo()
+        company = self._lr_company_for(template, company)
         domain = [
             ("product_tmpl_id", "=", template.id),
             ("kind", "=", kind),
             ("source_tmpl_id", "=", source.id if source else False),
             ("released_at", "=", False),
-            ("company_id", "=", template.company_id.id or False),
+            ("company_id", "=", company.id),
         ]
         existing = self.search(domain, limit=1)
         if existing:
@@ -97,6 +104,6 @@ class LrInventory86(models.Model):
                 "source_tmpl_id": source.id if source else False,
                 "kind": kind,
                 "reason": reason,
-                "company_id": template.company_id.id or self.env.company.id,
+                "company_id": company.id,
             }
         )

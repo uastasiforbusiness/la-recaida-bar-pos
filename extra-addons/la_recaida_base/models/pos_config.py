@@ -12,10 +12,8 @@ class PosConfig(models.Model):
             )
 
     def _lr_pos_is_viewer(self):
-        return (
-            self.env.user.lr_is_pos_manager()
-            or self.env.user.has_group("la_recaida_pos_config.group_lr_config_viewer")
-        )
+        # La consola de configuracion extiende este metodo con su grupo.
+        return self.env.user.lr_is_pos_manager()
 
     def _lr_pos_require_viewer(self):
         if not self._lr_pos_is_viewer():

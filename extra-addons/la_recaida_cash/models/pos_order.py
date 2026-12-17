@@ -20,13 +20,8 @@ class PosOrder(models.Model):
                 )
             if not actor._lr_has_open_attendance():
                 raise AccessError(self.env._(MSG_NO_SHIFT))
-        method_ids = [
-            command[2].get("payment_method_id")
-            for command in payments
-            if command[0] in (0, 1) and isinstance(command[2], dict)
-        ]
         methods = self.env["pos.payment.method"].browse(
-            [method_id for method_id in method_ids if method_id]
+            self._lr_cash_implicated_method_ids(payments)
         )
         if not methods.filtered(lambda method: method.type == "cash"):
             return
@@ -125,7 +120,7 @@ class PosOrder(models.Model):
         # Pre-guards: sin gaveta abierta ni capability, el pago no se aplica.
         if vals.get("payment_ids"):
             for order in self:
-                self._lr_check_open_drawer(
+                order._lr_check_open_drawer(
                     order.config_id, order.session_id, vals["payment_ids"]
                 )
         self._lr_check_cash_pay_capability(vals)

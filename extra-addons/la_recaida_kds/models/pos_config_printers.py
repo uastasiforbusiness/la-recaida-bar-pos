@@ -1,7 +1,7 @@
 import ipaddress
 
 from odoo import api, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.la_recaida_base.models.lr_print_transport import USB_DEVICE_RE
 
@@ -22,6 +22,8 @@ class PosConfig(models.Model):
         printer = self.env["kds.printer"].browse(printer_id).exists()
         if not printer:
             raise UserError(self.env._("La impresora no existe."))
+        if printer.company_id and printer.company_id not in self.env.companies:
+            raise AccessError(self.env._("La impresora pertenece a otra compañía."))
         printer.print_test()
         return True
 
@@ -40,6 +42,10 @@ class PosConfig(models.Model):
             printer = printer.browse(printer_id).exists()
             if not printer:
                 raise UserError(self.env._("La impresora no existe."))
+            if printer.company_id and printer.company_id not in self.env.companies:
+                raise AccessError(
+                    self.env._("La impresora pertenece a otra compañía.")
+                )
 
         name = (vals.get("name") or "").strip()
         if not name:
@@ -53,7 +59,6 @@ class PosConfig(models.Model):
 
         clean = {
             "name": name,
-            "company_id": self.env.company.id,
             "station": station,
             "conn_type": conn_type,
             "auto_print": bool(vals.get("auto_print", True)),
@@ -83,8 +88,11 @@ class PosConfig(models.Model):
                 raise UserError(self.env._("El puerto debe estar entre 1 y 65535."))
             clean.update({"ip": ip, "port": port, "usb_path": False})
         if printer:
+            if not printer.company_id:
+                clean["company_id"] = self.env.company.id
             printer.write(clean)
         else:
+            clean["company_id"] = self.env.company.id
             printer = printer.create(clean)
         return printer.id
 
@@ -98,6 +106,8 @@ class PosConfig(models.Model):
         printer = self.env["kds.printer"].browse(printer_id).exists()
         if not printer:
             raise UserError(self.env._("La impresora no existe."))
+        if printer.company_id and printer.company_id not in self.env.companies:
+            raise AccessError(self.env._("La impresora pertenece a otra compañía."))
         printer.unlink()
         return True
 

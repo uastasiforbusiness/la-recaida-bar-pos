@@ -213,6 +213,9 @@ class PosConfig(models.Model):
 
         if "available_in_pos" in vals:
             clean["available_in_pos"] = bool(vals.get("available_in_pos"))
+            if clean["available_in_pos"]:
+                clean["lr_86_manual"] = False
+                clean["lr_86_reason"] = False
 
         if "image_1920" in vals:
             image = vals.get("image_1920")
@@ -297,6 +300,7 @@ class PosConfig(models.Model):
                 [
                     ("product_id.product_tmpl_id", "=", product.id),
                     ("order_id.state", "=", "draft"),
+                    ("order_id.company_id", "=", config.company_id.id),
                 ]
             )
             if open_lines:

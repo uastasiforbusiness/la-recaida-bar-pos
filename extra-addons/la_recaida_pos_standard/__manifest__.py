@@ -1,6 +1,6 @@
 {
     "name": "La Recaída POS Standard",
-    "version": "20.0.2.0.1",
+    "version": "20.0.2.0.2",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",

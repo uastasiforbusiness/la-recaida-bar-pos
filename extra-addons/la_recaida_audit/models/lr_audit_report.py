@@ -1,8 +1,10 @@
-from datetime import datetime, time
+from datetime import datetime, timedelta
 from typing import cast
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
+
+from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
 
 VOID_KINDS = ("void", "void_after_payment", "line_deleted_sent")
 DISCOUNT_KINDS = ("discount_override", "price_override")
@@ -104,9 +106,9 @@ class LrAuditReport(models.TransientModel):
         self._lr_validate_scope()
         if self.date_to < self.date_from:
             raise UserError(self.env._("La fecha final no puede ser anterior a la inicial."))
-        start = datetime.combine(self.date_from, time.min)
-        end = datetime.combine(self.date_to, time.max)
-        return start, end
+        return lr_day_bounds(
+            self.env.user.tz, self.date_from, self.date_to + timedelta(days=1)
+        )
 
     def _lr_order_domain(self):
         self.ensure_one()
@@ -114,7 +116,7 @@ class LrAuditReport(models.TransientModel):
         domain = [
             ("company_id", "=", self.company_id.id),
             ("date_order", ">=", start),
-            ("date_order", "<=", end),
+            ("date_order", "<", end),
             ("state", "in", ("paid", "done", "invoiced")),
         ]
         if self.config_id:
@@ -127,7 +129,7 @@ class LrAuditReport(models.TransientModel):
         domain = [
             ("company_id", "=", self.company_id.id),
             ("occurred_at", ">=", start),
-            ("occurred_at", "<=", end),
+            ("occurred_at", "<", end),
         ]
         if self.config_id:
             domain.append(("config_id", "=", self.config_id.id))
@@ -328,11 +330,11 @@ class LrAuditReport(models.TransientModel):
         registros. Un turno abierto se recorta a ahora, no se toma como cero.
         """
         Attendance = self.env["hr.attendance"].sudo()
-        start = datetime.combine(self.date_from, time.min, tzinfo=None)
-        end = datetime.combine(self.date_to, time.max, tzinfo=None)
+        start, end = self._lr_bounds()
         now = fields.Datetime.now()
         domain = [
-            ("check_in", "<=", end),
+            ("employee_id.company_id", "in", (self.company_id.id, False)),
+            ("check_in", "<", end),
             "|",
             ("check_out", "=", False),
             ("check_out", ">=", start),

@@ -1,6 +1,7 @@
 import base64
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 from typing import cast
+from xml.sax.saxutils import escape as xml_escape
 
 from odoo import api, fields, models
 
@@ -132,9 +133,9 @@ class LrAuditReport(models.TransientModel):
         Las cantidades se convierten a la UoM del producto: las recetas pueden
         guardar gramos o litros y el producto otro.
         """
-        start = datetime.combine(self.date_from, time.min)
-        end = datetime.combine(self.date_to, time.max)
+        start, end = self._lr_bounds()
         company = self.company_id or self.env.company
+        config = self.config_id
         rows = {}
 
         def bucket(product):
@@ -159,28 +160,37 @@ class LrAuditReport(models.TransientModel):
                 return qty
             return uom._compute_quantity(qty, product.uom_id, round=False)
 
-        moves = self.env["stock.move"].search(
-            [
-                ("lr_consume_event_id", "!=", False),
-                ("state", "=", "done"),
-                ("company_id", "=", company.id),
-                ("date", ">=", start),
-                ("date", "<=", end),
-            ]
-        )
+        move_domain = [
+            ("lr_consume_event_id", "!=", False),
+            ("state", "=", "done"),
+            ("company_id", "=", company.id),
+            ("date", ">=", start),
+            ("date", "<", end),
+        ]
+        if config:
+            move_domain.append(
+                ("lr_consume_event_id.session_id.config_id", "=", config.id)
+            )
+        moves = self.env["stock.move"].search(move_domain)
         for move in moves:
             product = move.product_id
             bucket(product)["theoretical"] += to_product_uom(
                 product, move.product_uom_qty, move.uom_id
             )
 
-        wastes = self.env["lr.waste"].search(
-            [
-                ("company_id", "=", company.id),
-                ("date", ">=", start),
-                ("date", "<=", end),
+        waste_domain = [
+            ("company_id", "=", company.id),
+            ("date", ">=", start),
+            ("date", "<", end),
+        ]
+        if config:
+            waste_domain = [
+                *waste_domain,
+                "|",
+                ("source", "=", "manual"),
+                ("order_id.config_id", "=", config.id),
             ]
-        )
+        wastes = self.env["lr.waste"].search(waste_domain)
         for waste in wastes:
             product = waste.product_id
             bucket(product)["waste"] += to_product_uom(
@@ -192,7 +202,7 @@ class LrAuditReport(models.TransientModel):
                 ("company_id", "=", company.id),
                 ("count_id.state", "=", "applied"),
                 ("count_id.applied_at", ">=", start),
-                ("count_id.applied_at", "<=", end),
+                ("count_id.applied_at", "<", end),
                 ("is_counted", "=", True),
             ]
         )
@@ -346,7 +356,7 @@ class LrAuditReport(models.TransientModel):
                     "subject": f"Auditoría {company.name}: {date_from} → {date_to}",
                     "email_to": ",".join(emails),
                     "body_html": (
-                        f"<p>Resumen de auditoría de <b>{company.name}</b> "
+                        f"<p>Resumen de auditoría de <b>{xml_escape(company.name or '')}</b> "
                         f"del {date_from} al {date_to}.</p>"
                         "<p>Adjuntos: CSV con el detalle y PDF con el resumen.</p>"
                     ),

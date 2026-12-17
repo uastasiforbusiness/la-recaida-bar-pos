@@ -287,8 +287,15 @@ class PosConfig(models.Model):
             product_id = int(vals.get("product_id") or 0)
             location_id = int(vals.get("location_id") or 0)
             qty = float(vals.get("qty") or 0.0)
+            employee_id = int(vals.get("employee_id") or 0)
         except (TypeError, ValueError):
             raise UserError(self.env._("El producto, la ubicación o la cantidad no son válidos."))
+        if employee_id:
+            employee = self.env["hr.employee"].sudo().browse(employee_id).exists()
+            if not employee:
+                raise UserError(self.env._("El empleado no existe."))
+            if employee.company_id and employee.company_id != config.company_id:
+                raise AccessError(self.env._("El empleado pertenece a otra compañía."))
         if qty <= 0:
             raise UserError(self.env._("La cantidad de la merma debe ser mayor que cero."))
         product = self.env["product.product"].sudo().browse(product_id).exists()
@@ -320,7 +327,7 @@ class PosConfig(models.Model):
                     "reason": reason,
                     "reason_text": (vals.get("reason_text") or "").strip() or False,
                     "note": vals.get("note") or False,
-                    "employee_id": int(vals["employee_id"]) if vals.get("employee_id") else False,
+                    "employee_id": employee_id or False,
                     "source": "manual",
                     "user_id": self.env.user.id,
                     "company_id": config.company_id.id,
@@ -328,6 +335,26 @@ class PosConfig(models.Model):
             )
         )
         return {"id": waste.id, "name": waste.name}
+
+    @api.model
+    def lr_tools_stock(self):
+        """Lectura para la pantalla de herramientas del POS (solo su compañía)."""
+        if not (
+            self.env.user.has_group("point_of_sale.group_pos_user")
+            or self.env.user.has_group("point_of_sale.group_pos_manager")
+            or self.env.user.has_group("base.group_system")
+        ):
+            raise AccessError(self.env._("No tienes permisos para ver el inventario."))
+        return self.env["stock.quant"].search_read(
+            [
+                ("product_id", "!=", False),
+                ("location_id.usage", "=", "internal"),
+                ("company_id", "in", self.env.companies.ids),
+            ],
+            ["product_id", "location_id", "quantity", "reserved_quantity"],
+            order="id desc",
+            limit=300,
+        )
 
     # ------------------------------------------------------------------
     # Conteos

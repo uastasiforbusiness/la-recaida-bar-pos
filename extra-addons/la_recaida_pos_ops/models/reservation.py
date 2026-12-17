@@ -90,6 +90,13 @@ class LrTableReservation(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            company = self.env["res.company"].browse(
+                vals.get("company_id") or self.env.company.id
+            )
+            if company not in self.env.companies:
+                raise AccessError(self.env._("No tienes acceso a esa compañía."))
+            if "company_id" in vals:
+                vals["company_id"] = company.id
             table = self.env["restaurant.table"].browse(vals.get("table_id"))
             if not table.exists():
                 raise UserError(self.env._("La mesa no existe."))
@@ -101,6 +108,7 @@ class LrTableReservation(models.Model):
                 [
                     ("table_id", "=", table.id),
                     ("state", "=", "draft"),
+                    ("company_id", "=", company.id),
                 ],
                 limit=1,
             )

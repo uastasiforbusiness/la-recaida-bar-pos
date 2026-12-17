@@ -193,11 +193,18 @@ class LrPosCashDrawer(models.Model):
             )
         if not employee._lr_has_open_attendance():
             raise AccessError(self.env._(MSG_NO_SHIFT))
-        if not employee._lr_has_capability(
-            "lr_can_close_session", config=session.config_id
+        if not (
+            employee._lr_has_capability(
+                "lr_can_cash_in_out", config=session.config_id
+            )
+            or employee._lr_has_capability(
+                "lr_can_close_session", config=session.config_id
+            )
         ):
             raise AccessError(
-                self.env._("Este empleado no puede cerrar gaveta en este POS.")
+                self.env._(
+                    "Este empleado no puede operar la gaveta en este POS."
+                )
             )
         active = self._lr_active_for_session(session)
         if active:

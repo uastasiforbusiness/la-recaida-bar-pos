@@ -1,3 +1,4 @@
+import base64
 import csv
 import hashlib
 import io
@@ -5,11 +6,26 @@ import json
 import zipfile
 from datetime import timedelta
 
-from odoo import fields, models
-from odoo.exceptions import UserError
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
 from odoo.tools.binary import BinaryBytes
 
+from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
+
 from .lr_audit_event import GENESIS_HASH
+
+LR_PACK_PROTECTED_FIELDS = frozenset(
+    {
+        "state",
+        "event_count",
+        "head_hash",
+        "zip_file",
+        "sha256",
+        "generated_by_id",
+        "generated_at",
+        "verified_at",
+    }
+)
 
 
 class LrAuditPack(models.Model):
@@ -51,10 +67,34 @@ class LrAuditPack(models.Model):
         "res.company", default=lambda self: self.env.company, required=True, index=True
     )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            for vals in vals_list:
+                if LR_PACK_PROTECTED_FIELDS & set(vals):
+                    raise AccessError(
+                        self.env._(
+                            "El estado y la evidencia de un paquete solo los "
+                            "genera el servidor."
+                        )
+                    )
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if not self.env.su and LR_PACK_PROTECTED_FIELDS & set(vals):
+            raise AccessError(
+                self.env._(
+                    "El estado y la evidencia de un paquete solo los "
+                    "gestiona el servidor."
+                )
+            )
+        return super().write(vals)
+
     def _lr_domain(self):
         self.ensure_one()
-        date_from = fields.Datetime.to_datetime(self.date_from)
-        date_to = fields.Datetime.to_datetime(self.date_to) + timedelta(days=1)
+        date_from, date_to = lr_day_bounds(
+            self.env.user.tz, self.date_from, self.date_to + timedelta(days=1)
+        )
         domain = [
             ("company_id", "=", self.company_id.id),
             ("occurred_at", ">=", date_from),
@@ -63,6 +103,32 @@ class LrAuditPack(models.Model):
         if self.config_id:
             domain.append(("config_id", "=", self.config_id.id))
         return domain
+
+    def _lr_zip_ok(self, verification):
+        """Comprueba que el ZIP guardado sigue intacto y cuadra con la cadena."""
+        self.ensure_one()
+        if not self.zip_file:
+            return False
+        raw = self.zip_file
+        if isinstance(raw, str):
+            raw = base64.b64decode(raw)
+        if self.sha256 and hashlib.sha256(raw).hexdigest() != self.sha256:
+            return False
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
+                names = bundle.namelist()
+                if "eventos.csv" not in names or "manifiesto.json" not in names:
+                    return False
+                manifest = json.loads(
+                    bundle.read("manifiesto.json").decode("utf-8")
+                )
+        except (zipfile.BadZipFile, KeyError, ValueError, UnicodeError):
+            return False
+        return bool(
+            manifest.get("chain_ok")
+            and manifest.get("events") == verification["count"]
+            and manifest.get("head_hash") == verification["head_hash"]
+        )
 
     @staticmethod
     def _lr_csv_cell(value):
@@ -154,7 +220,7 @@ class LrAuditPack(models.Model):
                     ).encode("utf-8"),
                 )
             content = buffer.getvalue()
-            pack.write(
+            pack.sudo().write(
                 {
                     "state": "generated",
                     "event_count": len(events),
@@ -173,8 +239,9 @@ class LrAuditPack(models.Model):
             if not pack.zip_file:
                 raise UserError(self.env._("Genera el paquete antes de verificarlo."))
             verification = self.env["lr.audit.event"]._lr_verify(pack._lr_domain())
-            state = "verified" if verification["ok"] else "failed"
-            pack.write(
+            zip_ok = verification["ok"] and pack._lr_zip_ok(verification)
+            state = "verified" if zip_ok else "failed"
+            pack.sudo().write(
                 {
                     "state": state,
                     "event_count": verification["count"],
@@ -182,17 +249,26 @@ class LrAuditPack(models.Model):
                     "verified_at": fields.Datetime.now(),
                 }
             )
-            if not verification["ok"]:
+            if not zip_ok:
+                if not verification["ok"]:
+                    title = self.env._("La cadena no cuadra")
+                    message = self.env._(
+                        "Falla desde el evento id %(bad)s. No entregues este "
+                        "paquete: conserva el original y revisa la base.",
+                        bad=verification["first_bad_id"],
+                    )
+                else:
+                    title = self.env._("El archivo del paquete no cuadra")
+                    message = self.env._(
+                        "El ZIP guardado cambió o no coincide con la cadena. "
+                        "Genera un paquete nuevo y no entregues este."
+                    )
                 return {
                     "type": "ir.actions.client",
                     "tag": "display_notification",
                     "params": {
-                        "title": self.env._("La cadena no cuadra"),
-                        "message": self.env._(
-                            "Falla desde el evento id %(bad)s. No entregues este "
-                            "paquete: conserva el original y revisa la base.",
-                            bad=verification["first_bad_id"],
-                        ),
+                        "title": title,
+                        "message": message,
                         "type": "danger",
                         "sticky": True,
                     },

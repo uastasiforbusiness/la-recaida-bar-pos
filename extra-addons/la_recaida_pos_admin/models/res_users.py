@@ -15,7 +15,9 @@ class ResUsers(models.Model):
         return self.sudo().filtered(lambda user: user.login in PROTECTED_LOGINS)
 
     def _lr_check_password_change_allowed(self):
-        if self.env.context.get("lr_allow_password_change"):
+        # La bandera solo vale dentro de codigo de servidor (sudo). Un RPC
+        # puede enviar contexto, pero no ejecutar con env.su=True.
+        if self.env.su and self.env.context.get("lr_allow_password_change"):
             return
         if self._lr_protected_password_users():
             raise UserError(self.env._(PASSWORD_LOCK_ERROR))
