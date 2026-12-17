@@ -1,5 +1,6 @@
 from unittest import mock
 
+from odoo import fields
 from odoo.addons.la_recaida_kds.models.kds_printer import KdsPrinter
 from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
@@ -340,6 +341,82 @@ class TestSplitCheck(CommonPosTest):
         self.assertEqual(first.state, "cancel")
         self.assertTrue(root.lines)
         self.assertEqual(moved.lr_kds_event, "modified")
+
+    def test_combine_is_idempotent_per_operation(self):
+        root, first, _second = self._create_two_children()
+        operation_uuid = "qa-combine-op-0001"
+        moved = first.lines
+
+        result = self.config.lr_checks_combine(
+            self.config.id, first.id, root.id, operation_uuid
+        )
+        self.assertEqual(result["moved"], len(moved))
+        self.assertEqual(first.state, "cancel")
+        root_lines = len(root.lines)
+
+        replay = self.config.lr_checks_combine(
+            self.config.id, first.id, root.id, operation_uuid
+        )
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(replay["source"], first.id)
+        self.assertEqual(replay["target"], root.id)
+        self.assertEqual(len(root.lines), root_lines)
+        self.assertEqual(
+            self.env["lr.pos.operation"].search_count(
+                [
+                    ("operation_type", "=", "combine_check"),
+                    ("payload", "=", operation_uuid),
+                ]
+            ),
+            1,
+        )
+
+    def test_undo_is_idempotent_per_operation(self):
+        root, first, second = self._create_two_children()
+        operation_uuid = "qa-undo-op-0001"
+        root_lines_before = len(root.lines)
+
+        result = self.config.lr_checks_undo(
+            self.config.id, root.id, operation_uuid
+        )
+        self.assertEqual(result["root"], root.id)
+        self.assertGreater(result["moved"], 0)
+        restored_lines = len(root.lines)
+        self.assertGreater(restored_lines, root_lines_before)
+
+        replay = self.config.lr_checks_undo(
+            self.config.id, root.id, operation_uuid
+        )
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(replay["root"], root.id)
+        self.assertEqual(replay["moved"], result["moved"])
+        self.assertEqual(len(root.lines), restored_lines)
+        self.assertEqual(first.state, "cancel")
+        self.assertEqual(second.state, "cancel")
+        self.assertEqual(
+            self.env["lr.pos.operation"].search_count(
+                [
+                    ("operation_type", "=", "undo_split"),
+                    ("payload", "=", operation_uuid),
+                ]
+            ),
+            1,
+        )
+
+    def test_split_partial_preserves_kds_confirmed_at(self):
+        order = self._create_kds_order(qty=2)
+        line = order.lines
+        confirmed = fields.Datetime.now()
+        line.with_context(**lr_kds_internal_context()).write(
+            {"lr_kds_confirmed_at": confirmed}
+        )
+
+        result = self._split(order, line, 1)
+        child = self.env["pos.order"].browse(result["child_id"])
+        copy = child.lines
+        self.assertEqual(line.qty, 1.0)
+        self.assertEqual(copy.qty, 1.0)
+        self.assertEqual(copy.lr_kds_confirmed_at, confirmed)
 
     def test_split_preserves_cents_across_three_checks(self):
         """$260.01 en 3 cuentas: 86.67 + 86.67 + 86.67, sin perder centavos.

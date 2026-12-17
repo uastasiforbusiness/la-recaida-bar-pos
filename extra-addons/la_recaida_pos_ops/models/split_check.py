@@ -46,20 +46,26 @@ class PosConfig(models.Model):
             raise UserError(self.env._("El identificador de la operación no es válido."))
         return value.strip()
 
-    def _lr_split_replay(self, operation_uuid):
+    def _lr_operation_replay(self, operation_type, operation_uuid):
         if not operation_uuid:
-            return False
-        op = (
+            return self.env["lr.pos.operation"]
+        return (
             self.env["lr.pos.operation"]
             .sudo()
             .search(
                 [
-                    ("operation_type", "=", "split_check"),
+                    ("operation_type", "=", operation_type),
                     ("payload", "=", operation_uuid),
                 ],
                 limit=1,
+                order="id asc",
             )
         )
+
+    def _lr_split_replay(self, operation_uuid):
+        op = self._lr_operation_replay("split_check", operation_uuid)
+        if not op:
+            return False
         child = op.target_order_id
         if child and child.exists() and child.lr_is_split_child:
             return {
@@ -68,6 +74,42 @@ class PosConfig(models.Model):
                 "replayed": True,
             }
         return False
+
+    def _lr_combine_replay(self, config, operation_uuid):
+        op = self._lr_operation_replay("combine_check", operation_uuid)
+        if not op:
+            return False
+        source = op.source_order_id
+        target = op.target_order_id
+        if (
+            not source
+            or not target
+            or source.config_id != config
+            or target.config_id != config
+        ):
+            return False
+        return {
+            "source": source.id,
+            "target": target.id,
+            "moved": int(op.qty or 0),
+            "replayed": True,
+        }
+
+    def _lr_undo_replay(self, config, root, operation_uuid):
+        op = self._lr_operation_replay("undo_split", operation_uuid)
+        if not op:
+            return False
+        if op.target_order_id != root or root.config_id != config:
+            return False
+        children = self.env["pos.order"].search(
+            [("lr_split_root_id", "=", root.id), ("state", "=", "cancel")]
+        )
+        return {
+            "root": root.id,
+            "moved": int(op.qty or 0),
+            "children": children.ids,
+            "replayed": True,
+        }
 
     def _lr_lock_order(self, order):
         """Serializa operaciones sobre la misma cuenta origen.
@@ -91,6 +133,15 @@ class PosConfig(models.Model):
                         )
                     ) from None
                 time.sleep(SPLIT_LOCK_DELAY)
+
+    def _lr_lock_orders(self, *orders):
+        """Bloquea varias cuentas en orden de id para evitar deadlocks."""
+        unique_orders = self.env["pos.order"]
+        for order in orders:
+            if order and order not in unique_orders:
+                unique_orders |= order
+        for order in unique_orders.sorted(key=lambda record: record.id):
+            self._lr_lock_order(order)
 
     def _lr_split_label(self, label, source):
         if label is not None and not isinstance(label, str):
@@ -195,6 +246,15 @@ class PosConfig(models.Model):
         ).exists()
         if not source or not target or source == target:
             raise UserError(self.env._("Selecciona dos cuentas distintas."))
+        replay = self._lr_combine_replay(config, operation_uuid)
+        if replay:
+            return replay
+        self._lr_lock_orders(source, target)
+        # Otro request pudo completar la misma operación mientras esperaba
+        # el lock: se devuelve su resultado en vez de repetir el movimiento.
+        replay = self._lr_combine_replay(config, operation_uuid)
+        if replay:
+            return replay
         self._lr_split_validate(source, config)
         self._lr_split_validate(target, config)
         if source.table_id != target.table_id:
@@ -206,6 +266,7 @@ class PosConfig(models.Model):
         lines = source.lines
         if not lines:
             raise UserError(self.env._("La cuenta no tiene productos."))
+        moved = len(lines)
         # Operación estructural ya autorizada por encargado: no debe chocar
         # con los guards de capacidad de employees (B1).
         lines.with_context(**lr_capacity_context()).write(
@@ -220,8 +281,9 @@ class PosConfig(models.Model):
             source_order_id=source.id,
             target_order_id=target.id,
             payload=operation_uuid or "",
+            qty=float(moved),
         )
-        return {"source": source.id, "target": target.id, "moved": len(lines)}
+        return {"source": source.id, "target": target.id, "moved": moved}
 
     @api.model
     def lr_checks_undo(self, config_id, root_order_id, operation_uuid=None):
@@ -234,12 +296,22 @@ class PosConfig(models.Model):
         ).exists()
         if not root or root.config_id != config:
             raise UserError(self.env._("La cuenta raíz no existe."))
-        self._lr_split_validate(root, config)
-        if root.lr_is_split_child:
-            raise UserError(self.env._("Selecciona la cuenta raíz, no una cuenta hija."))
+        replay = self._lr_undo_replay(config, root, operation_uuid)
+        if replay:
+            return replay
+        self._lr_lock_order(root)
         children = self.env["pos.order"].search(
             [("lr_split_root_id", "=", root.id), ("state", "!=", "cancel")]
         )
+        self._lr_lock_orders(*children)
+        # Otro request pudo completar el mismo deshacer mientras esperaba
+        # el lock: se devuelve su resultado en vez de repetir el movimiento.
+        replay = self._lr_undo_replay(config, root, operation_uuid)
+        if replay:
+            return replay
+        self._lr_split_validate(root, config)
+        if root.lr_is_split_child:
+            raise UserError(self.env._("Selecciona la cuenta raíz, no una cuenta hija."))
         if not children:
             raise UserError(self.env._("No hay cuentas hijas para deshacer."))
         for child in children:
@@ -404,6 +476,7 @@ class PosConfig(models.Model):
                         "kds_ready_at",
                         "kds_done_at",
                         "lr_kds_event",
+                        "lr_kds_confirmed_at",
                     )
                 }
                 if line.kds_sent_at or line.kds_state in ("preparing", "ready"):
