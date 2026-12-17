@@ -137,9 +137,16 @@ class TestAuditPermissions(TransactionCase):
         self.assertEqual(data["kpis"]["voids_amount"], 10.0)
         self.assertEqual(data["kpis"]["voids_count"], 1)
 
-    def test_pos_manager_keeps_audit_viewer_group(self):
+    def test_pos_manager_does_not_inherit_audit_viewer(self):
         manager_group = self.env.ref("point_of_sale.group_pos_manager")
-        self.assertIn(
+        self.assertNotIn(
             self.env.ref("la_recaida_audit.group_lr_audit_viewer"),
             manager_group.implied_ids,
+        )
+
+    def test_system_manager_inherits_audit_manager(self):
+        system_group = self.env.ref("base.group_system")
+        self.assertIn(
+            self.env.ref("la_recaida_audit.group_lr_audit_manager"),
+            system_group.implied_ids,
         )

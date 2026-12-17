@@ -23,6 +23,13 @@ class TestAdminServices(TransactionCase):
         cls.manager = new_test_user(
             cls.env,
             login="qa_admin_manager_f9",
+            groups="base.group_user,la_recaida_pos_config.group_lr_config_manager",
+            company_id=cls.config.company_id.id,
+            company_ids=[(6, 0, [cls.config.company_id.id])],
+        )
+        cls.pos_manager = new_test_user(
+            cls.env,
+            login="qa_admin_pos_manager_f9",
             groups="base.group_user,point_of_sale.group_pos_manager",
             company_id=cls.config.company_id.id,
             company_ids=[(6, 0, [cls.config.company_id.id])],
@@ -36,6 +43,17 @@ class TestAdminServices(TransactionCase):
         self.assertIn("totals", config.lr_reports_data(config.id, "today"))
         self.assertIn("system", config.lr_system_data(config.id))
         self.assertIn("values", config.lr_config_data(config.id))
+
+    def test_plain_pos_manager_cannot_open_console(self):
+        self.assertFalse(
+            self.config.with_user(self.pos_manager).lr_admin_access(
+                self.config.id
+            )["can_access"]
+        )
+        with self.assertRaises(AccessError):
+            self.config.with_user(self.pos_manager).lr_admin_snapshot(
+                self.config.id
+            )
 
     def test_cashier_denied_on_manager_methods(self):
         config = self.config.with_user(self.cashier)

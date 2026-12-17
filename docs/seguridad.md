@@ -32,10 +32,10 @@ Está documentado en el propio código: `extra-addons/la_recaida_inventory/secur
 |---|---|---|
 | `point_of_sale.group_pos_user` | `la_recaida_employees.group_employee_viewer` | `extra-addons/la_recaida_employees/security/la_recaida_employees_security.xml:15-17` |
 | `point_of_sale.group_pos_manager` | `la_recaida_employees.group_employee_manager` | `…/la_recaida_employees_security.xml:19-21` |
-| `point_of_sale.group_pos_manager` | `la_recaida_audit.group_lr_audit_viewer` | `extra-addons/la_recaida_audit/security/la_recaida_audit_security.xml:21-23` |
+| `base.group_system` | `la_recaida_audit.group_lr_audit_manager` | `extra-addons/la_recaida_audit/security/la_recaida_audit_security.xml:21-24` |
 | `point_of_sale.group_pos_manager` | `la_recaida_kds.group_lr_kds_manager` | `extra-addons/la_recaida_kds/security/la_recaida_kds_security.xml:15-17` |
 
-Efecto: todo usuario POS tiene lectura de empleados; **no** toda cuenta POS ve auditoría (se retiró `viewer → group_pos_user`). Todo encargado POS gestiona empleados y conserva `group_pos_manager → group_lr_audit_viewer`.
+Efecto: todo usuario POS tiene lectura de empleados; **no** toda cuenta POS ve auditoría (se retiró `viewer → group_pos_user` y `group_pos_manager → group_lr_audit_viewer`). El encargado POS gestiona empleados y KDS; la auditoría se asigna por grupo y el gerente (`base.group_system`) la gestiona. La consola de configuración exige `group_lr_config_viewer`/`group_lr_config_manager` o `base.group_system`; `point_of_sale.group_pos_manager` por sí solo ya no entra ni administra la consola.
 
 ## 4. ACL por modelo
 
@@ -165,8 +165,8 @@ La entrada de la terminal (`/`, `/pos`) es `auth="none"` y abre sesión con la c
 
 ## 7. Observaciones (estado actual, sin corregir)
 
-1. **XML IDs duplicados** en `la_recaida_inventory_security.xml`: `access_rule_lr_consume_event_company` se define en `:21-26` y `:56-61`; `access_rule_lr_waste_company` en `:28-33` y `:63-68`. El segundo registro sobrescribe al primero; además, el registro de `:28-33` declara dos `<field name="domain">` y gana el último, así que el dominio por `recipe_id.company_id` se pierde.
-2. `lr.audit.report` tiene `cr` y `lr.audit.dashboard` `crud` para el grupo *viewer* (`extra-addons/la_recaida_audit/security/ir.access.csv:11`, `:16`): ya no lo hereda cualquier usuario POS; solo quien tenga el grupo viewer (asignado o vía `group_pos_manager`) y el modelo valida el alcance por POS/compañía.
+1. **XML IDs duplicados** en `la_recaida_inventory_security.xml`: ya corregidos; se conserva un solo registro por regla y cada dominio queda en su campo.
+2. `lr.audit.report` tiene `cr` y `lr.audit.dashboard` `crud` para el grupo *viewer* (`extra-addons/la_recaida_audit/security/ir.access.csv:11`, `:16`): ya no lo hereda cualquier usuario POS; solo quien tenga el grupo viewer asignado (o `base.group_system`/manager) y el modelo valida el alcance por POS/compañía.
 3. `lr.audit.event` es de solo lectura para *viewer* y *manager* (`:6-7`), consistente con ser append-only.
 4. `lr.pos.notice`: el usuario POS solo puede crear (`c`, `:6`); el encargado puede leer, editar y borrar (`rud`, `:5`) pero no crear. Como `group_pos_manager` normalmente implica `group_pos_user`, en la práctica el encargado también crea. Depende de esa herencia core, no está garantizada aquí.
 5. `hr.employee` se expone en lectura al grupo *viewer* de configuración (`la_recaida_pos_config/security/ir.access.csv:7`).

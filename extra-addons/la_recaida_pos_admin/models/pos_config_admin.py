@@ -39,14 +39,19 @@ class PosConfig(models.Model):
     # Permissions
     # ------------------------------------------------------------------
     def _lr_admin_is_manager(self):
-        # Autoridad compartida en la_recaida_base; ADMIN_MANAGER_GROUP no decide.
-        return self.env.user.lr_is_pos_manager()
+        # La consola se gobierna por el grupo de configuración o el gerente
+        # del sistema; ser encargado POS por sí solo no da acceso a configurar.
+        user = self.env.user
+        return user.has_group(ADMIN_MANAGER_GROUP) or user.has_group(
+            "base.group_system"
+        )
 
     def _lr_admin_is_viewer(self):
         user = self.env.user
         return (
             self._lr_admin_is_manager()
             or user.has_group(ADMIN_VIEWER_GROUP)
+            or user.has_group("base.group_system")
         )
 
     def _lr_admin_is_auditor(self):
