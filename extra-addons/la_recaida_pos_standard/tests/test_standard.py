@@ -77,6 +77,9 @@ class TestPosStandard(CommonPosTest):
             self.config.lr_reservation_create(self.config.id, 1, {})
 
     def test_tips_maps_product(self):
+        # Aislar de cualquier producto TIPS activo de la base (demo u otros
+        # tests): la resolucion prefiere el de menor id y podria ganar otro.
+        self._clear_active_tips_products()
         template = self.env["product.template"].create(
             {
                 "name": "Propina QA",
