@@ -1,7 +1,7 @@
 from odoo import models
 from odoo.exceptions import AccessError
 
-from odoo.addons.la_recaida_employees.models.pos_authorization import MSG_NO_SHIFT
+from odoo.addons.la_recaida_employees.contracts import MSG_NO_SHIFT
 
 
 class PosSession(models.Model):

@@ -3,21 +3,16 @@ import logging
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
 
+from odoo.addons.la_recaida_kds.contracts import (
+    lr_is_kds_context,
+    lr_kds_context,
+)
+
 _logger = logging.getLogger(__name__)
 
-_LR_KDS_INTERNAL = object()
-
-
-def lr_kds_internal_context(**extra_context):
-    """Contexto público para escrituras internas del KDS."""
-    context = dict(extra_context)
-    context["lr_kds_internal"] = _LR_KDS_INTERNAL
-    return context
-
-
-def lr_is_kds_internal(context):
-    """True solo si el contexto trae el centinela interno del KDS."""
-    return context.get("lr_kds_internal") is _LR_KDS_INTERNAL
+# Compatibility names kept until consumers migrate in Phase 2.
+lr_kds_internal_context = lr_kds_context
+lr_is_kds_internal = lr_is_kds_context
 
 
 class PosOrderLine(models.Model):
@@ -123,7 +118,7 @@ class PosOrderLine(models.Model):
     @api.private
     def kds_set_state(self, state):
         now = fields.Datetime.now()
-        internal = {"lr_kds_internal": _LR_KDS_INTERNAL}
+        internal = lr_kds_context()
         for line in self:
             line.with_context(**internal).write(
                 {
@@ -204,7 +199,7 @@ class PosOrderLine(models.Model):
             already_sent = bool(
                 (order.lines - order_pending).filtered(lambda l: l.kds_sent_at)
             )
-            order_pending.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+            order_pending.with_context(**lr_kds_context()).write(
                 {
                     "kds_sent_at": now,
                     "lr_kds_event": "modified" if already_sent else "new",
@@ -272,7 +267,7 @@ class PosOrderLine(models.Model):
         if (
             self.env.su
             or self.env.uid == 1
-            or self.env.context.get("lr_kds_internal") is _LR_KDS_INTERNAL
+            or lr_is_kds_context(self.env.context)
         ):
             return
         new_value = (
@@ -305,7 +300,7 @@ class PosOrderLine(models.Model):
                 ("kds_state", "!=", "done"),
             ]
         )
-        lines.with_context(lr_kds_internal=_LR_KDS_INTERNAL).write(
+        lines.with_context(**lr_kds_context()).write(
             {"lr_kds_event": "partial_cancel"}
         )
         return True
@@ -330,7 +325,7 @@ class PosOrderLine(models.Model):
         if (
             self.env.su
             or self.env.uid == 1
-            or self.env.context.get("lr_kds_internal") is _LR_KDS_INTERNAL
+            or lr_is_kds_context(self.env.context)
         ):
             return
         # La pantalla KDS cambia el estado por `kds_set_state`, nunca por
@@ -355,9 +350,9 @@ class PosOrderLine(models.Model):
                 and l.qty > previous_qty.get(l.id, l.qty)
             )
             if increased:
-                increased.with_context(
-                    lr_kds_internal=_LR_KDS_INTERNAL
-                ).write({"lr_kds_event": "modified"})
+                increased.with_context(**lr_kds_context()).write(
+                    {"lr_kds_event": "modified"}
+                )
                 if not self.env.context.get("lr_skip_kds_print"):
                     # Solo el delta: imprimir line.qty duplicaria lo ya enviado.
                     increased._kds_print(

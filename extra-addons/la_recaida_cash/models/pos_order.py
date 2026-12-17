@@ -1,8 +1,8 @@
 from odoo import api, models
 from odoo.exceptions import AccessError
 
-from odoo.addons.la_recaida_employees.models._security import lr_is_skip_capacity
-from odoo.addons.la_recaida_employees.models.pos_authorization import MSG_NO_SHIFT
+from odoo.addons.la_recaida_employees.contracts import lr_is_capacity_context
+from odoo.addons.la_recaida_employees.contracts import MSG_NO_SHIFT
 
 
 class PosOrder(models.Model):
@@ -63,7 +63,7 @@ class PosOrder(models.Model):
         return [method_id for method_id in method_ids if method_id]
 
     def _lr_check_cash_pay_capability(self, vals):
-        if lr_is_skip_capacity(self.env.context):
+        if lr_is_capacity_context(self.env.context):
             return
         payments = vals.get("payment_ids")
         if not payments or not any(
@@ -103,7 +103,7 @@ class PosOrder(models.Model):
         # abierta, la orden nunca se crea (mismo patrón que los guards de
         # `la_recaida_employees`). Antes corría post-create y dejaba la orden
         # persistida hasta el rollback explícito del llamante.
-        if not lr_is_skip_capacity(self.env.context):
+        if not lr_is_capacity_context(self.env.context):
             for vals in vals_list:
                 config = self.env["pos.config"].browse(vals.get("config_id"))
                 session = self.env["pos.session"].browse(vals.get("session_id"))

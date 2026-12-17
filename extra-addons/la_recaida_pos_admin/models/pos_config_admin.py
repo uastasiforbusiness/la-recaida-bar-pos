@@ -4,9 +4,7 @@ from odoo import api, fields, models, release
 from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.la_recaida_base.models.lr_dates import lr_day_bounds
-from odoo.addons.la_recaida_pos_config.models.res_config_settings import (
-    lr_check_params_by_key,
-)
+from odoo.addons.la_recaida_pos_config.contracts import lr_check_params_by_key
 
 ADMIN_VIEWER_GROUP = "la_recaida_pos_config.group_lr_config_viewer"
 ADMIN_MANAGER_GROUP = "la_recaida_pos_config.group_lr_config_manager"

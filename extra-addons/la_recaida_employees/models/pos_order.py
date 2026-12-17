@@ -1,7 +1,7 @@
 from odoo import api, models
 from odoo.exceptions import AccessError
 
-from ._security import _LR_SKIP_CAPACITY
+from odoo.addons.la_recaida_employees.contracts import lr_is_capacity_context
 
 
 class PosOrder(models.Model):
@@ -53,7 +53,7 @@ class PosOrder(models.Model):
         """
         if not self._lr_has_pay_write_commands(payments):
             return
-        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
+        if lr_is_capacity_context(self.env.context):
             return
         config = config or self.config_id
         if not config.module_pos_hr:
@@ -77,7 +77,7 @@ class PosOrder(models.Model):
         se bloquea aqui: el cobro es de `lr_can_pay` (branding) y la
         cancelacion de `lr_can_delete_order`.
         """
-        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
+        if lr_is_capacity_context(self.env.context):
             return
         if "lines" not in vals or not self:
             return
@@ -102,7 +102,7 @@ class PosOrder(models.Model):
             owner._lr_check_pos_authorization(config, "lr_can_take_orders")
 
     def _lr_check_cancel_actor(self):
-        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
+        if lr_is_capacity_context(self.env.context):
             return
         config = self.mapped("config_id")[:1]
         actor = self.env["hr.employee"]._lr_actor_employee(config)
@@ -126,7 +126,7 @@ class PosOrder(models.Model):
         Fail-closed: sin actor resoluble o con `lr_can_pay=False` el cobro
         se deniega, aunque el rol este en la lista de pago.
         """
-        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
+        if lr_is_capacity_context(self.env.context):
             return
         payments = vals.get("payment_ids")
         if not self._lr_has_pay_write_commands(payments):
@@ -149,7 +149,7 @@ class PosOrder(models.Model):
         # config del vals (el recordset de create viene vacio); B3: el
         # actor debe poder tomar ordenes. El POS se toma del payload (no
         # del primer config de la BD), con respaldo en la sesion.
-        skip = self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY
+        skip = lr_is_capacity_context(self.env.context)
         for vals in vals_list:
             config = (
                 self.env["pos.config"].browse(vals.get("config_id") or 0).exists()
@@ -207,7 +207,7 @@ class PosOrder(models.Model):
         el contexto para que el write interno de `state='cancel'` vea al
         mismo actor. Sin actor y con llamada del POS se deniega.
         """
-        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
+        if lr_is_capacity_context(self.env.context):
             return super().cancel_order_from_pos()
         config = self.mapped("config_id")[:1]
         if not config or not config.module_pos_hr:
@@ -232,7 +232,7 @@ class PosOrder(models.Model):
         ).cancel_order_from_pos()
 
     def unlink(self):
-        if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
+        if not lr_is_capacity_context(self.env.context):
             actor = self.env["hr.employee"]._lr_actor_employee()
             config = self.mapped("config_id")[:1]
             if actor and not actor._lr_has_capability(

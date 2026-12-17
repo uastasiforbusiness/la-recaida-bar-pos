@@ -1,10 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
 
-MSG_NO_SHIFT = (
-    "No puedes tomar órdenes porque no tienes un turno iniciado. "
-    "Registra tu entrada y vuelve a intentarlo."
-)
+from odoo.addons.la_recaida_employees.contracts import MSG_NO_SHIFT
+
 MSG_NEEDS_OVERRIDE = (
     "Para iniciar turno sin turno confirmado necesitas autorización de un encargado."
 )

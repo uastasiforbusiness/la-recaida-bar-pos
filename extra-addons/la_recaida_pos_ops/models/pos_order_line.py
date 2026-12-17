@@ -1,9 +1,9 @@
 from odoo import api, models
 from odoo.exceptions import AccessError, ValidationError
 
-from odoo.addons.la_recaida_employees.models._security import (
-    lr_is_skip_capacity,
-    lr_skip_capacity_context,
+from odoo.addons.la_recaida_employees.contracts import (
+    lr_capacity_context,
+    lr_is_capacity_context,
 )
 
 
@@ -20,7 +20,7 @@ class PosOrderLine(models.Model):
         operacion queda registrada con producto, cantidad, estado de KDS,
         solicitante, aprobador y motivo.
         """
-        if lr_is_skip_capacity(self.env.context):
+        if lr_is_capacity_context(self.env.context):
             return
         sent = self.filtered("kds_sent_at")
         if not sent:
@@ -136,7 +136,7 @@ class PosOrderLine(models.Model):
         }
         if sent:
             self.with_context(**context)._lr_log_sent_line_delete(sent)
-        lines.with_context(**context, **lr_skip_capacity_context()).unlink()
+        lines.with_context(**context, **lr_capacity_context()).unlink()
         return True
 
     @api.model_create_multi

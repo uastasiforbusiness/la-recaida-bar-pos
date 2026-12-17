@@ -1,8 +1,10 @@
 from odoo import api, models
 from odoo.exceptions import AccessError
 
-from ._security import _LR_SKIP_CAPACITY
-from .pos_authorization import MSG_NO_SHIFT
+from odoo.addons.la_recaida_employees.contracts import (
+    MSG_NO_SHIFT,
+    lr_is_capacity_context,
+)
 
 PRICE_EPSILON = 1e-6
 
@@ -18,7 +20,7 @@ class PosOrderLine(models.Model):
         sync interno) no se gobierna aqui: el cobro fail-closed vive en
         branding.
         """
-        if self.env.context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY:
+        if lr_is_capacity_context(self.env.context):
             return
         if lines:
             targets = [(line, line.order_id) for line in lines]
@@ -180,7 +182,7 @@ class PosOrderLine(models.Model):
         # R12: este guard solo exige el permiso de linea NO enviada; el caso
         # post-KDS lo gobierna la_recaida_pos_ops, que es quien conoce
         # `kds_sent_at` y registra la operacion auditada.
-        if self.env.context.get("lr_skip_capacity_check") is not _LR_SKIP_CAPACITY:
+        if not lr_is_capacity_context(self.env.context):
             config = self.mapped("order_id.config_id")[:1]
             actor = self.env["hr.employee"]._lr_actor_employee(config)
             if actor and not actor._lr_has_capability(

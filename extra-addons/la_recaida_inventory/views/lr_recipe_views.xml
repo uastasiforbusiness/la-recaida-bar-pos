@@ -123,15 +123,14 @@
         <field name="name">product.product.lr.cost.list</field>
         <field name="model">product.product</field>
         <field name="arch" type="xml">
-            <list create="0" edit="0" decoration-danger="lr_margin &lt; 0"
-                  decoration-warning="lr_cost_source == 'none'">
+            <list create="0" edit="0" decoration-warning="lr_cost_source == 'none'">
                 <field name="name"/>
                 <field name="lr_cost_source"/>
-                <field name="lr_cost_estimated" sum="1"/>
+                <field name="lr_cost_estimated" sum="1" groups="point_of_sale.group_pos_manager"/>
                 <field name="lst_price" string="Precio de carta" sum="1"/>
-                <field name="lr_price_net" sum="1"/>
-                <field name="lr_margin" sum="1"/>
-                <field name="lr_margin_pc"/>
+                <field name="lr_price_net" sum="1" groups="point_of_sale.group_pos_manager"/>
+                <field name="lr_margin" sum="1" groups="point_of_sale.group_pos_manager"/>
+                <field name="lr_margin_pc" groups="point_of_sale.group_pos_manager"/>
             </list>
         </field>
     </record>
@@ -142,10 +141,10 @@
         <field name="arch" type="xml">
             <pivot>
                 <field name="product_tmpl_id" type="row"/>
-                <field name="lr_cost_estimated" type="measure" string="Costo estimado"/>
+                <field name="lr_cost_estimated" type="measure" string="Costo estimado" groups="point_of_sale.group_pos_manager"/>
                 <field name="lst_price" type="measure" string="Precio de carta"/>
-                <field name="lr_price_net" type="measure" string="Precio sin IVA"/>
-                <field name="lr_margin" type="measure" string="Margen"/>
+                <field name="lr_price_net" type="measure" string="Precio sin IVA" groups="point_of_sale.group_pos_manager"/>
+                <field name="lr_margin" type="measure" string="Margen" groups="point_of_sale.group_pos_manager"/>
             </pivot>
         </field>
     </record>

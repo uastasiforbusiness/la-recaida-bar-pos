@@ -1,19 +1,24 @@
-"""Server-only values used to mark internal POS operations.
+"""Compatibility wrappers for the public employee contracts."""
 
-The client controls the JSON-RPC context. A boolean flag in that context is
-therefore not a trust boundary; only Python code can pass this object.
-"""
+from odoo.addons.la_recaida_employees.contracts import (
+    lr_capacity_context,
+    lr_is_capacity_context,
+)
 
-_LR_SKIP_CAPACITY = object()
+
+# The old internal models still read this key during Phase 1.  The value is
+# extracted from the public contract, so compatibility does not create a
+# second sentinel.
+_LR_SKIP_CAPACITY = lr_capacity_context()["lr_internal_capacity"]
 
 
-def lr_skip_capacity_context(**extra_context):
-    """Contexto público para operaciones internas que omiten capacidades."""
-    context = dict(extra_context)
+def lr_skip_capacity_context(**extra_context) -> dict:
+    context = lr_capacity_context(**extra_context)
     context["lr_skip_capacity_check"] = _LR_SKIP_CAPACITY
     return context
 
 
-def lr_is_skip_capacity(context):
-    """True solo si el contexto trae el centinela interno de servidor."""
-    return context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY
+def lr_is_skip_capacity(context) -> bool:
+    return lr_is_capacity_context(context) or (
+        context.get("lr_skip_capacity_check") is _LR_SKIP_CAPACITY
+    )

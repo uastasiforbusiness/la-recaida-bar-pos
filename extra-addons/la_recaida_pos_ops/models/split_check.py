@@ -4,10 +4,8 @@ import time
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, LockError, UserError
 
-from odoo.addons.la_recaida_employees.models._security import (
-    lr_skip_capacity_context,
-)
-from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
+from odoo.addons.la_recaida_employees.contracts import lr_capacity_context
+from odoo.addons.la_recaida_kds.contracts import lr_kds_context
 
 SPLIT_LOCK_RETRIES = 8
 SPLIT_LOCK_DELAY = 0.05
@@ -210,11 +208,11 @@ class PosConfig(models.Model):
             raise UserError(self.env._("La cuenta no tiene productos."))
         # Operación estructural ya autorizada por encargado: no debe chocar
         # con los guards de capacidad de employees (B1).
-        lines.with_context(**lr_skip_capacity_context()).write(
+        lines.with_context(**lr_capacity_context()).write(
             {"order_id": target.id}
         )
         source.with_context(
-            **lr_skip_capacity_context(), **lr_kds_internal_context()
+            **lr_capacity_context(), **lr_kds_context()
         ).write({"state": "cancel"})
         self._lr_split_recompute(source, target)
         self.env["lr.pos.operation"].log(
@@ -253,12 +251,12 @@ class PosConfig(models.Model):
         for child in children:
             lines = child.lines
             if lines:
-                lines.with_context(**lr_skip_capacity_context()).write(
+                lines.with_context(**lr_capacity_context()).write(
                     {"order_id": root.id}
                 )
                 moved += len(lines)
             child.with_context(
-                **lr_skip_capacity_context(), **lr_kds_internal_context()
+                **lr_capacity_context(), **lr_kds_context()
             ).write({"state": "cancel"})
         self._lr_split_recompute(root, *children)
         self.env["lr.pos.operation"].log(
@@ -392,7 +390,7 @@ class PosConfig(models.Model):
             qty = min(qty, line.qty)
             if qty <= 0:
                 continue
-            skip = lr_skip_capacity_context()
+            skip = lr_capacity_context()
             if qty >= line.qty:
                 line.with_context(**skip).write({"order_id": child.id})
             else:
@@ -415,7 +413,7 @@ class PosConfig(models.Model):
                     kds_values["kds_state"] = "done"
                 new_line = line.with_context(
                     lr_skip_kds_print=True,
-                    **lr_kds_internal_context(),
+                    **lr_kds_context(),
                     **skip,
                 ).copy({"order_id": child.id, "qty": qty, **kds_values})
                 new_line.with_context(**skip).write(
@@ -426,7 +424,7 @@ class PosConfig(models.Model):
                 )
             moved += qty
         if not moved:
-            child.with_context(**lr_skip_capacity_context()).unlink()
+            child.with_context(**lr_capacity_context()).unlink()
             raise UserError(self.env._("No se movió ningún producto."))
         self._lr_split_recompute(source, child)
         self.env["lr.pos.operation"].log(

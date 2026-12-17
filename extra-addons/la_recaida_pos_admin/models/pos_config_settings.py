@@ -6,9 +6,7 @@ from odoo import Command, api, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools.binary import BinaryBytes
 
-from odoo.addons.la_recaida_pos_config.models.res_config_settings import (
-    lr_check_params_by_key,
-)
+from odoo.addons.la_recaida_pos_config.contracts import lr_check_params_by_key
 
 
 class PosConfig(models.Model):
