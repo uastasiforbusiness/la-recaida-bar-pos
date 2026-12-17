@@ -22,15 +22,11 @@ PRIVATE_IMPORTS = {
         "odoo.addons.la_recaida_pos_config.contracts",
 }
 
-# Temporary Phase 1 baseline.  These consumers remain unchanged by design;
-# Phase 2 will migrate them to the public contracts.
+# Temporary baseline for consumers not yet migrated to public contracts.
 BASELINE_IMPORTS = {
     "la_recaida_cash/tests/test_cash_drawer.py",
-    "la_recaida_inventory/tests/test_kds_integration.py",
     "la_recaida_kds/tests/test_kds.py",
     "la_recaida_kds/tests/test_routing_events.py",
-    "la_recaida_pos_admin/models/pos_config_admin.py",
-    "la_recaida_pos_admin/models/pos_config_settings.py",
     "la_recaida_pos_ops/tests/test_delete_line_r12.py",
     "la_recaida_pos_ops/tests/test_split_check.py",
     "la_recaida_pos_standard/tests/test_payment_change.py",

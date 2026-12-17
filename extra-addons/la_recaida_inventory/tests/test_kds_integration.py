@@ -2,10 +2,8 @@ from unittest import mock
 
 from odoo.tests import tagged
 
-from odoo.addons.la_recaida_employees.models._security import (
-    lr_skip_capacity_context,
-)
-from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_context
+from odoo.addons.la_recaida_employees.contracts import lr_capacity_context
+from odoo.addons.la_recaida_kds.contracts import lr_kds_context
 
 from .common import LrInventoryCommon
 
@@ -24,8 +22,8 @@ class TestLrKdsIntegration(LrInventoryCommon):
         order = self._create_order(self.beer, 1)
         line = order.lines
         line.with_context(
-            **lr_kds_internal_context(),
-            **lr_skip_capacity_context(),
+            **lr_kds_context(),
+            **lr_capacity_context(),
         ).write(
             {"lr_kds_event": "cancel"}
         )
@@ -40,8 +38,8 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 2)
         line.with_context(
-            **lr_kds_internal_context(),
-            **lr_skip_capacity_context(),
+            **lr_kds_context(),
+            **lr_capacity_context(),
         ).write(
             {"lr_kds_event": "cancel"}
         )
@@ -62,14 +60,14 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 2)
         line.with_context(
-            **lr_kds_internal_context(),
-            **lr_skip_capacity_context(),
+            **lr_kds_context(),
+            **lr_capacity_context(),
         ).write(
             {"lr_kds_event": "cancel"}
         )
         line.with_context(
-            **lr_kds_internal_context(),
-            **lr_skip_capacity_context(),
+            **lr_kds_context(),
+            **lr_capacity_context(),
         ).write(
             {"lr_kds_event": "cancel"}
         )
@@ -81,8 +79,8 @@ class TestLrKdsIntegration(LrInventoryCommon):
         self._set_on_hand(self.beer_keg, 5000.0)
         _order, line = self._prepare(self.beer, 4)
         line.with_context(
-            **lr_kds_internal_context(),
-            **lr_skip_capacity_context(),
+            **lr_kds_context(),
+            **lr_capacity_context(),
         ).write(
             {"lr_kds_event": "partial_cancel", "qty": 2}
         )
