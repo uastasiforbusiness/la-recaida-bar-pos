@@ -11,7 +11,7 @@ from odoo.addons.la_recaida_kds.models.pos_order_line import lr_kds_internal_con
 from odoo.addons.point_of_sale.tests.common import CommonPosTest
 from odoo.tools.binary import BinaryBytes
 from odoo.exceptions import AccessError, ValidationError
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -33,6 +33,55 @@ class TestKdsComandas(CommonPosTest):
         cls.kds_product = template.product_variant_id
         cls.pos_config_usd.open_ui()
         cls.pos_config_usd.current_session_id.set_opening_control(0, None)
+
+    def test_kds_access_uses_dedicated_groups(self):
+        """El grupo POS general no basta: KDS exige sus propios grupos."""
+        company = self.env.company
+        common = {
+            "company_id": company.id,
+            "company_ids": [(6, 0, [company.id])],
+        }
+        pos_only = new_test_user(
+            self.env,
+            login="qa_kds_pos_only",
+            groups="base.group_user,point_of_sale.group_pos_user",
+            **common,
+        )
+        kds_only = new_test_user(
+            self.env,
+            login="qa_kds_only",
+            groups="base.group_user,la_recaida_kds.group_lr_kds_user",
+            **common,
+        )
+        kds_user = new_test_user(
+            self.env,
+            login="qa_kds_user",
+            groups="base.group_user,point_of_sale.group_pos_user,"
+            "la_recaida_kds.group_lr_kds_user",
+            **common,
+        )
+        kds_manager = new_test_user(
+            self.env,
+            login="qa_kds_manager",
+            groups="base.group_user,point_of_sale.group_pos_user,"
+            "la_recaida_kds.group_lr_kds_manager",
+            **common,
+        )
+        pos_manager = new_test_user(
+            self.env,
+            login="qa_kds_pos_manager",
+            groups="base.group_user,point_of_sale.group_pos_manager",
+            **common,
+        )
+        self.assertFalse(pos_only._lr_can_use_kds())
+        # El grupo KDS no sustituye las ACL del grupo POS base.
+        self.assertFalse(kds_only._lr_can_use_kds())
+        self.assertTrue(kds_user._lr_can_use_kds())
+        self.assertFalse(kds_user._lr_can_manage_kds())
+        self.assertTrue(kds_manager._lr_can_use_kds())
+        self.assertTrue(kds_manager._lr_can_manage_kds())
+        # El encargado POS conserva el KDS de gestión por herencia.
+        self.assertTrue(pos_manager._lr_can_manage_kds())
 
     def test_kds_sent_at_loaded_to_pos(self):
         """El frontend bloquea el cambio de tipo tras enviar (E3): necesita

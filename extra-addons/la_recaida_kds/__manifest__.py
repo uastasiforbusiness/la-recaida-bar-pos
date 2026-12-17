@@ -1,6 +1,6 @@
 {
     "name": "La Recaída KDS",
-    "version": "20.0.2.1.0",
+    "version": "20.0.2.2.0",
     "website": "https://github.com/uastasiforbusiness/la-recaida-bar-pos",
     "category": "Point of Sale",
     "author": "La Recaída Bar",

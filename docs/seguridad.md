@@ -21,6 +21,8 @@ Está documentado en el propio código: `extra-addons/la_recaida_inventory/secur
 | `la_recaida_employees.group_employee_viewer` | La Recaida / Empleados (lectura) | `base.group_user` | sí | `extra-addons/la_recaida_employees/security/la_recaida_employees_security.xml:3-7` |
 | `la_recaida_employees.group_employee_manager` | La Recaida / Empleados (gestion) | `group_employee_viewer` | sí | `…/la_recaida_employees_security.xml:9-13` |
 | `la_recaida_inventory.group_lr_recipe_manager` | La Recaida / Recetas de inventario | `point_of_sale.group_pos_manager` | sí | `extra-addons/la_recaida_inventory/security/la_recaida_inventory_security.xml:3-7` |
+| `la_recaida_kds.group_lr_kds_user` | La Recaida / KDS (operar) | `base.group_user` | sí | `extra-addons/la_recaida_kds/security/la_recaida_kds_security.xml:3-7` |
+| `la_recaida_kds.group_lr_kds_manager` | La Recaida / KDS (gestionar) | `group_lr_kds_user` | sí | `…/la_recaida_kds_security.xml:9-13` |
 | `la_recaida_pos_config.group_lr_config_viewer` | La Recaida / Configuracion POS (lectura) | `point_of_sale.group_pos_user` | sí | `extra-addons/la_recaida_pos_config/security/la_recaida_pos_config_security.xml:3-7` |
 | `la_recaida_pos_config.group_lr_config_manager` | La Recaida / Configuracion POS (edicion) | `group_lr_config_viewer`, `point_of_sale.group_pos_manager` | sí | `…/la_recaida_pos_config_security.xml:9-13` |
 
@@ -31,6 +33,7 @@ Está documentado en el propio código: `extra-addons/la_recaida_inventory/secur
 | `point_of_sale.group_pos_user` | `la_recaida_employees.group_employee_viewer` | `extra-addons/la_recaida_employees/security/la_recaida_employees_security.xml:15-17` |
 | `point_of_sale.group_pos_manager` | `la_recaida_employees.group_employee_manager` | `…/la_recaida_employees_security.xml:19-21` |
 | `point_of_sale.group_pos_manager` | `la_recaida_audit.group_lr_audit_viewer` | `extra-addons/la_recaida_audit/security/la_recaida_audit_security.xml:21-23` |
+| `point_of_sale.group_pos_manager` | `la_recaida_kds.group_lr_kds_manager` | `extra-addons/la_recaida_kds/security/la_recaida_kds_security.xml:15-17` |
 
 Efecto: todo usuario POS tiene lectura de empleados; **no** toda cuenta POS ve auditoría (se retiró `viewer → group_pos_user`). Todo encargado POS gestiona empleados y conserva `group_pos_manager → group_lr_audit_viewer`.
 
@@ -88,6 +91,12 @@ Fuente: `extra-addons/la_recaida_kds/security/ir.access.csv`.
 |---|---|---|---|
 | `kds.printer` | `point_of_sale.group_pos_user` / `point_of_sale.group_pos_manager` | `r` / `crud` | `:2-3` |
 | `kds.print.job` | `point_of_sale.group_pos_manager` | `r` | `:4` |
+
+El controlador `/kds*` no se gobierna por estas ACL: exige
+`la_recaida_kds.group_lr_kds_user` (tablero, avance de estados y cuenta) y
+`la_recaida_kds.group_lr_kds_manager` (recall y reimpresión de comanda). El
+encargado POS hereda gestión; los demás usuarios se asignan a mano. Un usuario
+solo con `point_of_sale.group_pos_user` ya no entra al KDS.
 
 ### `la_recaida_pos_config`
 Fuente: `extra-addons/la_recaida_pos_config/security/ir.access.csv`.

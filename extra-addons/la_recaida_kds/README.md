@@ -12,7 +12,9 @@ No depende del shell o del tema visual del POS para prestar el servicio KDS.
 1. Define las estaciones de preparación que usa el bar.
 2. Asocia cada categoría de producto con Barra o Cocina.
 3. Configura impresoras de preparación y verifica su conectividad.
-4. Abre la pantalla KDS con un usuario que tenga acceso POS.
+4. Abre la pantalla KDS con un usuario del grupo **La Recaída / KDS (operar)**.
+   El grupo **KDS (gestionar)** habilita Recall y la reimpresión de comandas; el
+   encargado POS lo hereda. Un usuario solo con acceso POS general no entra al KDS.
 
 Las estaciones reciben líneas nuevas y sus cambios; el envío no debe impedir el cobro si una impresora no responde.
 
